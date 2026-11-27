@@ -37,19 +37,20 @@ export const searchTools: SearchToolItem[] = [
     "category": "civil",
     "slug": "boq-calculator",
     "icon": "Hammer",
-    "shortDescription": "Generate material quantity estimates for construction projects.",
+    "shortDescription": "Complete 20-category construction BOQ calculator, material takeoff, measurement sheets, regional rate analysis, and 10-sheet Excel/PDF estimator compliant with IS 456, IS 1786 & IS 1200.",
     "keywords": [
       "boq calculator online",
-      "boq calculator",
+      "boq calculator india",
+      "construction boq calculator",
+      "bill of quantities calculator",
       "civil boq format excel free download",
       "building estimation and costing boq calculator",
-      "BOQ Calculator",
-      "Bill of Quantities online",
-      "material estimator",
-      "cement sand steel estimation",
-      "civil BOQ tool",
-      "civil engineering quantity takeoff",
-      "residential building material estimation"
+      "is 1200 measurement sheet calculator",
+      "20 category construction boq",
+      "cement sand steel bricks estimation",
+      "house construction material calculator",
+      "mep hvac fire fighting boq estimator",
+      "regional construction rate analysis india"
     ]
   },
   {

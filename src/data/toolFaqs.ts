@@ -2429,84 +2429,84 @@ export const additionalFaqs: Record<string, FAQItem[]> = {
   ],
   "BOQCalculator": [
     {
-      "question": "What does BOQ stand for?",
-      "answer": "BOQ stands for Bill of Quantities, a document detailing material and labor requirements for a construction project."
+      "question": "What does BOQ stand for in civil engineering?",
+      "answer": "BOQ stands for Bill of Quantities — a structured schedule detailing measurable work items, units, quantities, material and labour rates, and total estimated costs for a construction project."
     },
     {
-      "question": "How does this BOQ Calculator work?",
-      "answer": "It applies civil engineering rules of thumb to estimate total quantities of cement, steel, bricks, aggregate, and sand for a given area."
+      "question": "How does the Toolique BOQ Calculator compute quantities?",
+      "answer": "It operates in two synchronized layers: (1) an instant structural thumb-rule takeoff for Cement, TMT Steel, Sand, Coarse Aggregate, and Bricks based on built-up area and specification grade, and (2) a 20-category Complete Construction BOQ engine with editable item dimensions, opening deductions, and IS 1200 measurement sheets."
     },
     {
-      "question": "How is sand volume calculated?",
-      "answer": "It is based on a standard requirement of 1.8 cubic feet of sand per square foot of construction area."
+      "question": "How is sand and coarse aggregate volume calculated?",
+      "answer": "For Standard RCC residential structures, baseline coefficients estimate 1.8 cu.ft of river/M-sand and 1.35 cu.ft of 10mm/20mm coarse aggregate per sq.ft of built-up area, while detailed RCC/brickwork/plaster BOQ items compute dry sand and aggregate using IS 456 (1.54 factor) and IS 2212 (1.33 mortar factor)."
     },
     {
-      "question": "What is the steel requirement per square foot?",
-      "answer": "The calculator assumes a standard residential benchmark of 4.0 kg of steel per square foot."
+      "question": "What is the TMT steel requirement per square foot and how is bar weight calculated?",
+      "answer": "Baseline residential thumb-rules range from 3.2 kg/sq.ft (Economic) to 4.0 kg/sq.ft (Standard) and 4.8 kg/sq.ft (Heavy), with higher values for hospitals, IT parks, and PEB structures. For individual bar measurements, rebar weight is computed using the IS 1786 formula: Weight (kg) = (D² / 162.28) × Length (m) × Bar Count."
     },
     {
-      "question": "How are brick quantities calculated?",
-      "answer": "It estimates 1.4 modular bricks per square foot of total built-up area as a thumb-rule guideline."
+      "question": "How are brick and AAC block quantities calculated?",
+      "answer": "The structural baseline estimates 10.0 to 12.0 clay bricks per sq.ft depending on specification grade, while Category 04 Masonry computes exact net masonry volume ((Length × Height × Thickness) − Opening Deductions) for clay bricks, fly ash bricks, AAC blocks, and concrete blocks."
     },
     {
-      "question": "Does this calculator create a legal BOQ document?",
-      "answer": "No, it is a quick estimation tool. For legal bidding, a civil engineer must draft a custom BOQ based on structural drawings."
+      "question": "Does this calculator produce a certified tender BOQ or structural design?",
+      "answer": "No. It generates preliminary estimates based on configurable engineering assumptions and indicative reference rates. Foundation types, structural member sizes, rebar detailing, HVAC tonnage, and fire-fighting systems must be verified by licensed engineers and a quantity surveyor."
     },
     {
-      "question": "Are finishing aggregates included?",
-      "answer": "Yes, concrete aggregates (20mm and 10mm) are computed at 1.35 cubic feet per square foot."
+      "question": "What building presets are included in the BOQ Calculator?",
+      "answer": "It includes 89 presets across 7 categories: Residential (1 BHK to Luxury Villa, Hostels), Commercial (Offices, IT Parks, Malls, Multiplexes), Institutional (Schools, Colleges, Hospitals, Labs), Industrial (PEB Sheds, Warehouses, Cold Storage), Hospitality & Recreation, Government & Public Buildings, and Other Civil Works (Boundary Walls, Water Tanks, STP, Roads)."
     },
     {
-      "question": "Can I adjust the materials ratio?",
-      "answer": "This tool uses standard thumb-rules. For custom ratios, use the Concrete or Brick calculators."
+      "question": "Can I customize material consumption coefficients and concrete/steel grades?",
+      "answer": "Yes. Expand Building & Structural Specifications to configure Concrete Grade (M15–M35), Steel Grade (Fe415–Fe550D), Foundation Type, Structural System, Wall Thickness, and edit the cement, steel, sand, aggregate, and brick consumption coefficients directly."
     },
     {
       "question": "How many cement bags are needed per sq ft?",
-      "answer": "Approximately 0.4 bags of standard Portland Pozoalna Cement (PPC) are estimated per square foot."
+      "answer": "Baseline residential estimates use 0.35 bags/sq.ft (Economic), 0.40 bags/sq.ft (Standard), and 0.48 bags/sq.ft (Heavy) of 50 kg OPC/PPC cement, while industrial PEB structures and retaining/water-tank civil works adjust cement factors accordingly."
     },
     {
-      "question": "Does the BOQ include painting materials?",
-      "answer": "No, it focuses strictly on core structural elements: cement, steel, aggregate, sand, and bricks."
+      "question": "Does this BOQ include finishing, plumbing, electrical, HVAC, and fire fighting?",
+      "answer": "Yes. All 20 construction work categories are built in, including Masonry, Plastering, Waterproofing, Flooring, Doors & Windows, Painting, False Ceiling, Plumbing, Drainage, Electrical, ELV Systems, HVAC, Fire Fighting, Lifts, External Development, Kitchen & Utility, and Testing & Commissioning."
     },
     {
-      "question": "Is water requirement estimated in this BOQ?",
-      "answer": "Water is calculated dynamically in the concrete sub-module, but excluded from the high-level BOQ."
+      "question": "What measurement units are supported by the BOQ engine?",
+      "answer": "The calculator supports 12 standard measurement units: Cum (m³), Sqm (m²), Rmt (RM), Kg, MT, Nos., Set, Litre, Bag, Piece, Cft, and Sqft, with built-in unit compatibility checks to prevent mixing incompatible dimensions."
     },
     {
-      "question": "What is the margin of error for these thumb rules?",
-      "answer": "Routinely, these rules are within 10-15% of actual structural drawings."
+      "question": "Which Indian cities are available for regional rate customization?",
+      "answer": "Indicative editable reference profiles are included for Delhi NCR, Mumbai, Pune, Bengaluru, Hyderabad, Chennai, Kolkata, Jaipur, Lucknow, Ahmedabad, plus an Other / Custom profile where you can edit material, labour, equipment, transport, wastage, overhead, contractor profit, and GST rates."
     },
     {
-      "question": "Are foundation materials part of the BOQ?",
-      "answer": "Yes, they are factored into the comprehensive residential built-up multipliers."
+      "question": "How do I export the BOQ to Excel, PDF, CSV, or JSON?",
+      "answer": "Use the export buttons in the right-side Project Estimate card to download a 10-worksheet Excel (.xlsx) workbook, a formatted PDF report, a UTF-8 CSV file, or a JSON project backup (which can also be re-imported later)."
     },
     {
-      "question": "How do I print the BOQ report?",
-      "answer": "Use the Copy button to copy the text to your clipboard and paste it into any text editor or printer tool."
+      "question": "Does the calculator support both Square Feet (Sq Ft) and Square Meters (Sq M)?",
+      "answer": "Yes. You can toggle the building footprint area between Sq Ft and Sq M at any time, and the Cost Dashboard displays unit rates in both ₹/sq.ft and ₹/sq.m."
     },
     {
-      "question": "Does it support metric units?",
-      "answer": "Yes, it supports input in square feet, which is standard in the Indian real estate market."
+      "question": "How are Overhead, Contractor Profit, Contingency, and GST handled?",
+      "answer": "Each BOQ line item computes direct cost (Material with wastage + Labour + Equipment + Transport). Site Overhead, Contractor Profit, Contingency, and GST are then added once in the Cost Reconciliation Waterfall so taxes and markups are never double-counted."
     },
     {
-      "question": "What grade of cement is assumed?",
-      "answer": "Standard 43 or 53-grade OPC/PPC cement is assumed."
+      "question": "Is wastage applied twice on concrete or masonry materials?",
+      "answer": "No. Wastage is applied once on the material procurement quantity of each item and is never compounded inside concrete/mortar dry volume factors."
     },
     {
-      "question": "Is waste factor included in the BOQ?",
-      "answer": "Yes, a standard 5% wastage allowance is integrated into the material estimations."
+      "question": "Why does the Material Takeoff hide categories like HVAC or Lifts on small homes?",
+      "answer": "The expanded Material Takeoff is scope-aware: it only displays materials required by the active BOQ categories selected for your building preset or custom scope."
     },
     {
-      "question": "Who uses a BOQ?",
-      "answer": "Contractors, builders, estimators, and homeowners to compare quotations from local builders."
+      "question": "Who should use this BOQ Calculator?",
+      "answer": "Civil engineers, architects, contractors, builders, project managers, quantity surveyors, and homeowners comparing contractor quotes or preparing preliminary construction budgets."
     },
     {
-      "question": "Can I edit the material unit prices?",
-      "answer": "Yes, you can edit the price inputs to customize the total billing estimate."
+      "question": "Are my project quantities and rates uploaded to a server?",
+      "answer": "No. All calculations, 10-sheet Excel generation, PDF rendering, and local rate storage happen 100% client-side inside your browser."
     },
     {
-      "question": "Are structural columns factored in?",
-      "answer": "Yes, average column density is covered under the total area steel and concrete ratios."
+      "question": "How do I inspect the exact formula for any BOQ line item?",
+      "answer": "Click the calculator icon in the Sheet column of any row in the Complete Construction BOQ table to expand its Measurement Sheet, edit Length, Width, Height/Depth, Units, Openings Deduction, Bar Diameter, and verify the exact formula and IS 1200 reference."
     }
   ],
   "ConcreteCalculator": [

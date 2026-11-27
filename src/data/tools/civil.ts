@@ -56,60 +56,82 @@ export const civilTools: Tool[] = [
   "slug": "boq-calculator",
   "name": "BOQ (Bill of Quantities) Calculator",
   "category": "civil",
-  "shortDescription": "Generate material quantity estimates for construction projects.",
-  "metaTitle": "BOQ Calculator Online: Bill of Quantities & Material Estimator (India)",
-  "metaDescription": "Free online BOQ Calculator for Indian construction. Estimate cement bags, steel rebar kg, sand cft, aggregate & bricks from built-up area with standard civil thumb rules & cost breakdown.",
+  "shortDescription": "Complete 20-category construction BOQ calculator, material takeoff, measurement sheets, regional rate analysis, and 10-sheet Excel/PDF estimator compliant with IS 456, IS 1786 & IS 1200.",
+  "metaTitle": "BOQ Calculator Online (India): 20-Category Construction BOQ, Material Takeoff & Excel/PDF",
+  "metaDescription": "Free online Bill of Quantities (BOQ) Calculator for Indian construction. Calculate cement, steel rebar (D²/162.28), sand, aggregate, bricks & 20 work categories across 89 building presets with 11 city rate profiles and 10-sheet Excel/PDF export.",
   "keywords": [
     "boq calculator online",
-    "boq calculator",
+    "boq calculator india",
+    "construction boq calculator",
+    "bill of quantities calculator",
     "civil boq format excel free download",
     "building estimation and costing boq calculator",
-    "BOQ Calculator",
-    "Bill of Quantities online",
-    "material estimator",
-    "cement sand steel estimation",
-    "civil BOQ tool",
-    "civil engineering quantity takeoff",
-    "residential building material estimation"
+    "is 1200 measurement sheet calculator",
+    "20 category construction boq",
+    "cement sand steel bricks estimation",
+    "house construction material calculator",
+    "mep hvac fire fighting boq estimator",
+    "regional construction rate analysis india"
   ],
   "icon": "Hammer",
   "howToUse": [
-    "Enter the total proposed built-up area of your building in square feet.",
-    "Select a preconfigured property preset (1 BHK, 2 BHK, Duplex Villa) or custom specifications.",
-    "Modify the estimated unit rates for cement, steel, sand, aggregate, and bricks according to local market prices.",
-    "Review itemized structural material requirements and cost breakdowns instantly.",
-    "Copy the material indent summary or launch Advanced BOQ for multi-floor takeoffs and Excel export."
+    "Choose from 89 categorized presets across Residential, Commercial, Institutional, Industrial/PEB, Hospitality, Government, and Other Civil Works — or enter custom dimensions.",
+    "Configure Structure Parameters including plot area, footprint area (Sq Ft or Sq M), floors (G+N), basements, concrete grade (M15–M35), steel grade (Fe415–Fe550D), foundation type, and structural system.",
+    "Select a regional reference profile (Delhi NCR, Mumbai, Pune, Bengaluru, Hyderabad, Chennai, Kolkata, Jaipur, Lucknow, Ahmedabad, or Custom) and adjust local material rates, labour, equipment, transport, wastage, overhead, profit, and GST.",
+    "Review the right-side Itemized Material Takeoff for core structural commodities and expand active BOQ categories (Structural, Masonry, Finishing, Plumbing, Electrical).",
+    "Customize any of the 20 Complete Construction BOQ categories (01 Site Preparation to 20 Testing & Commissioning), edit line-item rates or opening deductions, and inspect individual Measurement Sheets.",
+    "Download a 10-sheet Excel workbook (.xlsx), detailed PDF report, CSV, JSON backup, or share the BOQ summary directly via WhatsApp."
   ],
   "faqs": [
     {
-      "question": "What is a Bill of Quantities (BOQ)?",
-      "answer": "A BOQ (Bill of Quantities) is a comprehensive construction document that itemizes materials, parts, and labor required for a building project. It establishes an objective baseline for contractor tenders, milestone billing, and site material requisition."
+      "question": "What is a Bill of Quantities (BOQ) in construction?",
+      "answer": "A Bill of Quantities (BOQ) is a structured construction document that itemizes all measurable work packages, quantities, units (Cum, Sqm, Rmt, Kg, Nos.), and unit rates (material, labour, equipment, transport) required for a building project. It provides an objective baseline for budgeting, contractor bidding, milestone billing, and material procurement."
     },
     {
-      "question": "What are the standard thumb rules for residential building material estimation in India?",
-      "answer": "Standard civil engineering thumb rules for residential construction in India per square foot of built-up area are:\n• Cement: 0.40 to 0.45 Bags (50kg) / sq.ft\n• Reinforcement Steel: 3.5 to 4.5 Kg / sq.ft\n• Fine River/M-Sand: 1.8 to 2.0 cu.ft / sq.ft\n• Coarse Aggregate (10mm/20mm): 1.35 to 1.5 cu.ft / sq.ft\n• Red Bricks (or AAC Blocks): 1.2 to 1.4 Bricks / sq.ft"
+      "question": "How much cement, steel, sand, aggregate, and bricks are needed for a 1,000 sq ft house in India?",
+      "answer": "For a standard 1,000 sq ft residential RCC building (IS 456 Standard specification), preliminary thumb-rule quantities are:\n• Cement: ~400 bags (0.40 bags/sq ft, 50 kg per bag)\n• TMT Reinforcement Steel: ~4,000 kg / 4.0 MT (4.0 kg/sq ft)\n• Fine River / M-Sand: ~1,800 cu ft (18 Brass, at 1.8 cu ft/sq ft)\n• Coarse Aggregate (10mm & 20mm): ~1,350 cu ft (13.5 Brass, at 1.35 cu ft/sq ft)\n• Red Clay Bricks: ~11,200 pieces (11.2 bricks/sq ft for 9-inch external and 4.5-inch internal walls).\nAll coefficients in this calculator are configurable by specification grade and building type."
     },
     {
-      "question": "How much cement and steel is needed for a 1,000 sq ft house?",
-      "answer": "For a 1,000 sq ft single-story residential building:\n• Cement: ~400 to 450 bags\n• TMT Steel: ~3,800 to 4,200 kg (3.8 to 4.2 metric tonnes)\n• Sand: ~1,800 cu.ft (18 Brass)\n• Aggregate: ~1,350 cu.ft (13.5 Brass)\n• Bricks: ~1,300 to 1,500 red clay bricks (or equivalent AAC blocks)."
+      "question": "What 20 construction work categories are covered in this BOQ Calculator?",
+      "answer": "The Complete Construction BOQ covers 20 work categories: 01 Site Preparation, 02 Foundation, 03 RCC & Structural, 04 Masonry, 05 Plastering, 06 Waterproofing, 07 Flooring, 08 Doors & Windows, 09 Painting, 10 False Ceiling & Interior, 11 Plumbing, 12 Drainage & Sewerage, 13 Electrical, 14 ELV Systems, 15 HVAC, 16 Fire Fighting, 17 Lifts, 18 External Development, 19 Kitchen & Utility, and 20 Testing & Commissioning."
+    },
+    {
+      "question": "Which measurement formulas and IS codes does this BOQ engine use?",
+      "answer": "Calculations follow Indian Standard conventions: Concrete dry volume factor = 1.54 (IS 456:2000); Masonry mortar dry factor = 1.33 (IS 2212); Plaster dry factor = 1.60; TMT Steel rebar weight = (D² / 162.28) × Length × Count (IS 1786:2008); Brickwork, plastering, and painting deduct door/window openings per IS 1200."
+    },
+    {
+      "question": "How does the calculator avoid double counting materials and wastage?",
+      "answer": "Reinforcement steel is tracked as a dedicated line item (03.09) rather than inside RCC concrete items, preventing steel from being counted twice. Wastage is applied once on material procurement quantities only, while Overhead, Contractor Profit, Contingency, and GST are applied once at the project cost waterfall after summing direct category costs."
     },
     {
       "question": "How do you convert sand and aggregate from cubic feet (cu.ft) to Brass?",
-      "answer": "In Indian civil construction markets (Maharashtra, Gujarat, Karnataka), 1 Brass is equal to exactly 100 cubic feet (cu.ft), which equals approximately 2.83 cubic meters (m\u00b3). For example, 1,800 cu.ft of sand equals 18 Brass."
+      "answer": "In Indian civil construction trade practice, 1 Brass equals exactly 100 cubic feet (cu.ft), which equals approximately 2.8317 cubic meters (m³). For example, 1,800 cu.ft of sand equals 18 Brass."
     },
     {
-      "question": "Can I export this BOQ estimate to Excel?",
-      "answer": "Yes! You can copy the itemized material summary directly to your clipboard or use our companion Advanced BOQ Calculator India to download a multi-sheet Microsoft Excel (.xlsx) workbook with CPWD DSR rate analysis."
+      "question": "Are the city-wise rates (Delhi NCR, Mumbai, Pune, Bengaluru, etc.) live market prices?",
+      "answer": "No. All 11 regional rate profiles are indicative, editable reference baselines derived from typical regional cost indices. Always verify local vendor quotes for cement, TMT steel, sand, aggregate, bricks, and labour before issuing tenders."
+    },
+    {
+      "question": "What does the 10-sheet Excel BOQ and PDF export include?",
+      "answer": "The Excel (.xlsx) download generates 10 separate worksheets: Project Summary, Structural BOQ, Civil BOQ, Finishing BOQ, Electrical BOQ, Plumbing BOQ, HVAC & Fire BOQ, Material Summary, Rate Analysis, and Assumptions. The PDF report includes project parameters, category summaries, itemized BOQ quantities and rates, material totals, calculation assumptions, and engineering disclaimers."
     }
   ],
   "sections": [
     {
-      "title": "What is a BOQ (Bill of Quantities)?",
-      "content": "A Bill of Quantities is a comprehensive schedule of materials, labor, and equipment needed for a construction contract, allowing builders to estimate accurate tender proposals."
+      "title": "What is a Construction BOQ & Complete 20-Category Scope",
+      "content": "A Bill of Quantities (BOQ) translates architectural and structural plans into itemized work packages, measurable quantities, and rate analyses. Beyond raw structural materials (cement, TMT rebar, sand, coarse aggregate, bricks), a complete project estimate must account for substructure foundations, waterproofing, flooring, joinery, painting, false ceilings, MEP services (plumbing, drainage, electrical, ELV, HVAC, fire fighting, lifts), external development, and statutory testing & commissioning."
     },
     {
-      "title": "BOQ Estimation Thumb-Rule Formula",
-      "content": "Our calculator utilizes standard residential material coefficients:\n- Cement: 0.4 Bags per sq ft\n- Steel: 4.0 Kg per sq ft\n- Sand: 1.8 Cubic feet per sq ft\n- Aggregate: 1.35 Cubic feet per sq ft\n- Bricks: 1.4 Bricks per sq ft"
+      "title": "Standard Material Consumption Coefficients (Editable Preliminary Norms)",
+      "content": "For rapid preliminary budgeting in India per square foot of built-up area:\n• Economic (Low-Rise Frame): 0.35 bags Cement | 3.2 kg Steel | 1.6 cu.ft Sand | 1.2 cu.ft Aggregate | 10.0 Bricks\n• Standard (IS 456 RCC Frame): 0.40 bags Cement | 4.0 kg Steel | 1.8 cu.ft Sand | 1.35 cu.ft Aggregate | 11.2 Bricks\n• Heavy Structural RCC: 0.48 bags Cement | 4.8 kg Steel | 2.1 cu.ft Sand | 1.55 cu.ft Aggregate | 12.0 Bricks\nNote: Industrial PEB sheds, hospitals, high-rise towers, water tanks, and boundary walls use distinct structural systems and reinforcement ratios."
+    },
+    {
+      "title": "IS 1200 Measurement Formulas & Unit Conversions",
+      "content": "• RCC Volume = Length × Width × Thickness × Number of Units (Dry Volume Factor = 1.54 per IS 456)\n• Steel Rebar Weight (IS 1786) = (D² / 162.28) × Length (m) × Bars Count (8mm: 0.394 kg/m, 10mm: 0.616 kg/m, 12mm: 0.887 kg/m, 16mm: 1.578 kg/m, 20mm: 2.465 kg/m)\n• Brickwork Net Volume = (Length × Height × Thickness × Count) − Opening Deductions (Mortar Dry Factor = 1.33)\n• Plastering & Painting Net Area = Wall Surface Area − Openings Area\n• Unit Conversions: 1 m³ = 35.3147 cu.ft | 1 Brass = 100 cu.ft = 2.8317 m³ | 1 m² = 10.7639 sq.ft | 1 Cement Bag = 50 kg"
+    },
+    {
+      "title": "Project Cost Reconciliation & Engineering Disclaimer",
+      "content": "Every BOQ line item separates Material (with single-pass wastage), Labour, Equipment, and Transport into Direct Construction Cost. Site Overhead, Contractor Profit, Contingency, and GST are then added transparently at the project summary level so the grand total reconciles exactly with category subtotals. This tool produces preliminary estimates based on configurable assumptions and is not a substitute for structural engineering design, geotechnical soil testing, or a certified quantity survey."
     }
   ]
 },

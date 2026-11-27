@@ -6,6 +6,11 @@ Toolique (https://www.toolique.in) is a free, privacy-focused online suite of in
 ## Categories & Tools
 
 ### Architecture & Statutory Bye-Laws (Flagship Indian Feasibility Engine)
+- BOQ (Bill of Quantities) Calculator: https://www.toolique.in/civil/boq-calculator
+  - Description: Complete 20-category Indian construction BOQ calculator and material takeoff engine operating 100% client-side.
+  - Preset Library: 89 categorized presets across Residential, Commercial, Institutional, Industrial/PEB, Hospitality, Government, and Other Civil Works.
+  - Engineering Standards: IS 456:2000 (1.54 dry concrete factor), IS 1786:2008 (D²/162.28 rebar weight), IS 2212 (1.33 mortar factor), and IS 1200 measurement deductions across 12 supported units (Cum, Sqm, Rmt, Kg, MT, Nos., Set, Litre, Bag, Piece, Cft, Sqft).
+  - Exports: 10-worksheet Excel workbook (.xlsx), formatted PDF report, CSV, JSON backup, and WhatsApp summary.
 - Building Feasibility & Bye-Law Checker: https://www.toolique.in/architecture/building-feasibility-checker
   - Description: Location-aware preliminary architectural feasibility assessment tool evaluating 172+ verified Indian statutory bye-law documents.
   - Multi-Tier Legal Hierarchy: NBC 2016 (National), 36 States/UTs Unified Building Codes, 50 City Master Plans, and 66 Local Municipal Authorities & Statutory Overlays.

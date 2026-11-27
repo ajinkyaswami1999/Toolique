@@ -1033,7 +1033,15 @@ export default function ToolPage({ overrideSlug }: ToolPageProps = {}) {
     categoryPath = '/architecture';
   }
 
-  const mergedFaqs = [...tool.faqs, ...(additionalFaqs[tool.id] || [])];
+  const rawMergedFaqs = [...tool.faqs, ...(additionalFaqs[tool.id] || [])];
+  const seenFaqQuestions = new Set<string>();
+  const mergedFaqs = rawMergedFaqs.filter((faq) => {
+    if (!faq?.question || !faq?.answer) return false;
+    const key = faq.question.trim().toLowerCase();
+    if (seenFaqQuestions.has(key)) return false;
+    seenFaqQuestions.add(key);
+    return true;
+  });
 
   // Combined Schema markup for Answer Engine Optimization (AEO)
   const toolUrl = `https://www.toolique.in${getToolCanonicalPath(tool.category, tool.slug)}`;
@@ -1108,6 +1116,8 @@ export default function ToolPage({ overrideSlug }: ToolPageProps = {}) {
         'applicationCategory': tool.category === 'finance' ? 'FinanceApplication' : tool.category === 'developer' ? 'DeveloperApplication' : 'UtilityApplication',
         'operatingSystem': 'All',
         'browserRequirements': 'Requires JavaScript. Requires HTML5.',
+        'isAccessibleForFree': true,
+        ...(tool.keywords && tool.keywords.length > 0 ? { 'featureList': tool.keywords.slice(0, 8).join(', ') } : {}),
         'offers': {
           '@type': 'Offer',
           'price': '0',
