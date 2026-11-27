@@ -2739,8 +2739,16 @@ export const additionalFaqs: Record<string, FAQItem[]> = {
       "answer": "Aggregation splits if dropped from over 1.5 meters, weakening structural strength."
     },
     {
-      "question": "Does it run offline?",
-      "answer": "Yes, all computations are processed locally in your browser."
+      "question": "Which concrete grades and mix modes are supported in the RCC Calculator?",
+      "answer": "It supports M10, M15, M20, M25, M30, M35, and M40 in both Nominal Mix mode (permitted up to M20 per IS 456:2000 Table 9) and IS 10262 Design Mix mode where you enter approved cement, aggregate, water-cement ratio, density, and admixture dosage."
+    },
+    {
+      "question": "What bar shapes and diameters does the Bar Bending Schedule (BBS) generator support?",
+      "answer": "The BBS generator supports 6, 8, 10, 12, 16, 20, 25, and 32 mm TMT bars across 7 shapes (Straight, L-shaped, U-shaped, Cranked, Rectangular Stirrup, Circular Stirrup, and Custom), computing cutting lengths and weights (D² / 162) with editable bend allowances, hooks, laps, and clear cover."
+    },
+    {
+      "question": "Does it support multi-floor BOQ estimation and Excel/PDF exports?",
+      "answer": "Yes, you can manage Basement, Ground, First, Second, Third, and Custom floors, duplicate or copy members across floors, and export consolidated PDF reports, multi-sheet Excel (.xlsx) workbooks, CSVs, and JSON project backups locally in your browser."
     }
   ],
   "SteelWeightCalculator": [

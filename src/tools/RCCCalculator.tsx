@@ -1,833 +1,924 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  RotateCcw, Plus, Trash2,
-  Printer, Box,
-  Layers, ShieldCheck, Download,
-  FileText, Truck, Clock
+  AlertTriangle,
+  Box,
+  Calculator,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  FlaskConical,
+  Layers,
+  Plus,
+  Printer,
+  RotateCcw,
+  ShieldCheck,
+  Truck,
 } from 'lucide-react';
-import { getStoredRates, saveStoredRates, DEFAULT_CIVIL_RATES } from '../data/civilRatesData';
 import MaterialTrendGraph from '../components/MaterialTrendGraph';
-import { downloadPdfReport } from '../utils/pdf';
-import { UnitSwitcher, ShareWhatsApp, CopyButton } from '../components/common';
+import { CopyButton, ShareWhatsApp, UnitSwitcher } from '../components/common';
+import BBSGeneratorPanel from '../components/rcc/BBSGeneratorPanel';
+import ConcreteAndShutteringLab from '../components/rcc/ConcreteAndShutteringLab';
+import MemberDimensionInputs from '../components/rcc/MemberDimensionInputs';
+import ProcurementAndCostPanel from '../components/rcc/ProcurementAndCostPanel';
+import ProjectBOQSchedulePanel from '../components/rcc/ProjectBOQSchedulePanel';
+import ProjectHeaderAndPresets, {
+  type SavedRCCProjectRecord,
+} from '../components/rcc/ProjectHeaderAndPresets';
+import { DEFAULT_CIVIL_RATES, getStoredRates, saveStoredRates } from '../data/civilRatesData';
 import {
-  SQFT_PER_SQM,
-  CEMENT_DENSITY_KG_M3,
-  STEEL_DENSITY_KG_M3,
-  SAND_DENSITY_KG_M3,
-  AGGREGATE_DENSITY_KG_M3,
-  AGGREGATE_20MM_SPLIT,
-  AGGREGATE_10MM_SPLIT,
-  cumToCft,
-  cftToCum,
-  cftToBrass,
-  wetToDryVolumeConcrete,
-  calculateCementBags,
-} from '../utils/civilMath';
+  type BBSRowInput,
+  type ConcreteGradeCode,
+  type ConcreteMixMode,
+  type DesignMixInputs,
+  type EvaluateMemberParams,
+  type MemberDimensionsPayload,
+  type ProjectFloor,
+  type RCCBOQMemberItem,
+  type RCCCostMarkupConfig,
+  type RCCElementType,
+  type RCCProjectMetadata,
+  type RCCProjectPreset,
+  type RCCRateSettings,
+  type RCCReportPayload,
+  type ShutteringMaterialType,
+  type ShutteringRateUnit,
+  type SteelGradeCode,
+  type UnitMode,
+  DEFAULT_DESIGN_MIX_BY_GRADE,
+  DEFAULT_RCC_MARKUPS,
+  DEFAULT_RCC_RATES,
+  RCC_MEMBER_CATALOG,
+  RCC_MIX_GRADES,
+  aggregateBOQItems,
+  buildMaterialProcurementSchedule,
+  calculateConcreteMaterials,
+  calculateProjectCostBreakdown,
+  calculateShutteringStatement,
+  calculateSteelFromRatio,
+  createBOQMemberItem,
+  duplicateFloorWithMembers,
+  evaluateRCCMember,
+  exportRCCToCSV,
+  exportRCCToExcel,
+  exportRCCToPDF,
+  reindexBOQItems,
+  reorderBOQItem,
+  summarizeBBS,
+} from '../utils/rcc';
 
-// -------------------------------------------------------------
-// Structural Elements & Mix Specifications (IS 456:2000)
-// -------------------------------------------------------------
-export type RCCElementType =
-  | 'slab'
-  | 'beam'
-  | 'column_rect'
-  | 'column_round'
-  | 'footing'
-  | 'retaining_wall'
-  | 'stairs'
-  | 'lintel_chajja'
-  | 'direct_volume';
+export { RCC_MIX_GRADES, type RCCElementType };
 
-export interface ConcreteGradeMix {
-  grade: string;
-  name: string;
-  cement: number;
-  sand: number;
-  aggregate: number;
-  strengthMpa: number;
-  waterCementRatio: number; // liters / cement wt
-  recommendedFor: string;
-}
+const SAVED_PROJECTS_KEY = 'toolique_rcc_projects_v1';
 
-export const RCC_MIX_GRADES: Record<string, ConcreteGradeMix> = {
-  M15: { grade: 'M15', name: 'M15 (1:2:4)', cement: 1, sand: 2, aggregate: 4, strengthMpa: 15, waterCementRatio: 0.60, recommendedFor: 'Light PCC, pathways, non-load bearing members' },
-  M20: { grade: 'M20', name: 'M20 (1:1.5:3)', cement: 1, sand: 1.5, aggregate: 3, strengthMpa: 20, waterCementRatio: 0.55, recommendedFor: 'Standard residential RCC slabs, beams, columns (IS 456 min)' },
-  M25: { grade: 'M25', name: 'M25 (1:1:2)', cement: 1, sand: 1, aggregate: 2, strengthMpa: 25, waterCementRatio: 0.50, recommendedFor: 'High-rise columns, heavy footings, water retaining tanks' },
-  M30: { grade: 'M30', name: 'M30 (1:0.75:1.5)', cement: 1, sand: 0.75, aggregate: 1.5, strengthMpa: 30, waterCementRatio: 0.45, recommendedFor: 'Commercial buildings, cantilever slabs, pre-stressed members' },
-  M35: { grade: 'M35', name: 'M35 (Design Mix)', cement: 1, sand: 0.65, aggregate: 1.35, strengthMpa: 35, waterCementRatio: 0.42, recommendedFor: 'Heavy infrastructure, industrial slabs, bridge piers' },
+const DEFAULT_DIMENSIONS: MemberDimensionsPayload = {
+  length: 6.0,
+  width: 4.5,
+  depthOrThick: 125,
+  height: 3.0,
+  diameter: 350,
+  stepsCount: 10,
+  tread: 250,
+  riser: 150,
+  waistThick: 125,
+  chajjaProj: 600,
+  chajjaThick: 75,
+  tankHeight: 2.5,
+  tankBaseThick: 200,
+  includeTopSlab: true,
+  directVolume: 10,
 };
 
-// Standard Steel Reinforcement Rules of Thumb (IS 456)
-export const DEFAULT_STEEL_RATIOS: Record<RCCElementType, { min: number; max: number; std: number; kgPerM3: number; shutteringFactor: number; clearCoverMm: number }> = {
-  slab: { min: 0.7, max: 1.2, std: 1.0, kgPerM3: 78.5, shutteringFactor: 11.5, clearCoverMm: 20 },
-  beam: { min: 1.0, max: 2.5, std: 1.8, kgPerM3: 141.3, shutteringFactor: 12.0, clearCoverMm: 25 },
-  column_rect: { min: 1.5, max: 4.0, std: 2.5, kgPerM3: 196.25, shutteringFactor: 13.5, clearCoverMm: 40 },
-  column_round: { min: 1.5, max: 4.0, std: 2.5, kgPerM3: 196.25, shutteringFactor: 14.0, clearCoverMm: 40 },
-  footing: { min: 0.5, max: 1.0, std: 0.8, kgPerM3: 62.8, shutteringFactor: 4.5, clearCoverMm: 50 },
-  retaining_wall: { min: 0.8, max: 1.8, std: 1.2, kgPerM3: 94.2, shutteringFactor: 10.0, clearCoverMm: 30 },
-  stairs: { min: 0.9, max: 1.5, std: 1.2, kgPerM3: 94.2, shutteringFactor: 14.5, clearCoverMm: 20 },
-  lintel_chajja: { min: 1.0, max: 2.0, std: 1.4, kgPerM3: 109.9, shutteringFactor: 15.0, clearCoverMm: 20 },
-  direct_volume: { min: 0.5, max: 4.0, std: 1.2, kgPerM3: 94.2, shutteringFactor: 10.0, clearCoverMm: 25 },
-};
-
-// Bill of Quantities (BOQ) Schedule Item
-export interface RCCTakeoffItem {
-  id: string;
-  elementType: RCCElementType;
-  elementLabel: string;
-  specs: string;
-  quantity: number;
-  concreteVolM3: number;
-  cementBags: number;
-  sandBrass: number;
-  aggregateBrass: number;
-  steelKg: number;
-  steelTonnes: number;
-  shutteringSqFt: number;
-  totalCost: number;
+function getMemberDefaultDimensions(type: RCCElementType, mode: UnitMode): MemberDimensionsPayload {
+  const isFt = mode === 'feet';
+  const base: MemberDimensionsPayload = { ...DEFAULT_DIMENSIONS };
+  if (type === 'beam' || type === 'combined_beam' || type === 'cantilever_beam') {
+    return {
+      ...base,
+      length: isFt ? 15 : 4.5,
+      width: isFt ? 9 : 230,
+      depthOrThick: isFt ? 15 : 375,
+      tipDepth: isFt ? 10 : 250,
+      slabThicknessDeduct: 0,
+    };
+  }
+  if (type === 'column_rect' || type === 'column_round') {
+    return {
+      ...base,
+      width: isFt ? 12 : 300,
+      depthOrThick: isFt ? 12 : 300,
+      diameter: isFt ? 14 : 350,
+      height: isFt ? 10 : 3.0,
+    };
+  }
+  if (
+    type === 'footing' ||
+    type === 'combined_footing' ||
+    type === 'strip_footing' ||
+    type === 'raft_foundation' ||
+    type === 'pile_cap' ||
+    type === 'stepped_footing'
+  ) {
+    return {
+      ...base,
+      length: type === 'raft_foundation' ? (isFt ? 40 : 12) : type === 'combined_footing' ? (isFt ? 10 : 3.2) : isFt ? 5 : 1.5,
+      width: type === 'raft_foundation' ? (isFt ? 30 : 9) : isFt ? 5 : 1.5,
+      depthOrThick: isFt ? 16 : 400,
+    };
+  }
+  if (type === 'retaining_wall' || type === 'rcc_wall' || type === 'compound_wall') {
+    return {
+      ...base,
+      length: isFt ? 20 : 6.0,
+      height: isFt ? 9 : 2.7,
+      depthOrThick: isFt ? 8 : 200,
+    };
+  }
+  if (type === 'stairs') {
+    return {
+      ...base,
+      width: isFt ? 4 : 1.2,
+      stepsCount: 10,
+      tread: isFt ? 10 : 250,
+      riser: isFt ? 6 : 150,
+      waistThick: isFt ? 5 : 125,
+      landingLength: 0,
+    };
+  }
+  if (type === 'lintel_chajja') {
+    return {
+      ...base,
+      length: isFt ? 7 : 2.1,
+      width: isFt ? 9 : 230,
+      depthOrThick: isFt ? 6 : 150,
+      chajjaProj: isFt ? 24 : 600,
+      chajjaThick: isFt ? 3 : 75,
+    };
+  }
+  if (type === 'water_tank') {
+    return {
+      ...base,
+      length: isFt ? 16 : 5.0,
+      width: isFt ? 12 : 3.5,
+      tankHeight: isFt ? 8 : 2.5,
+      depthOrThick: isFt ? 8 : 200,
+      tankBaseThick: isFt ? 8 : 200,
+      includeTopSlab: true,
+    };
+  }
+  return {
+    ...base,
+    length: isFt ? 20 : 6.0,
+    width: isFt ? 15 : 4.5,
+    depthOrThick: isFt ? 5 : 125,
+  };
 }
 
 export default function RCCCalculator() {
-  // Global & Active Unit Settings
+  // Project Metadata & Persistence
+  const [project, setProject] = useState<RCCProjectMetadata>(() => ({
+    projectName: 'Sample RCC Structural Estimate',
+    clientName: '',
+    projectLocation: 'India',
+    projectType: 'Residential',
+    calculationDate: new Date().toISOString().slice(0, 10),
+    unitMode: 'metric',
+  }));
+  const [savedProjects, setSavedProjects] = useState<SavedRCCProjectRecord[]>(() => {
+    try {
+      const raw = localStorage.getItem(SAVED_PROJECTS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [activeSavedId, setActiveSavedId] = useState<string>('');
+  const [statusBanner, setStatusBanner] = useState<string>('');
+
+  // Floors
+  const [floors, setFloors] = useState<ProjectFloor[]>([
+    { id: 'fl_1', name: 'Ground Floor', order: 1 },
+  ]);
+  const [activeFloorId, setActiveFloorId] = useState<string>('fl_1');
+
+  // Active Member Form State
+  const [memberGroupTab, setMemberGroupTab] = useState<string>('all');
   const [elementType, setElementType] = useState<RCCElementType>('slab');
-  const [unitMode, setUnitMode] = useState<'metric' | 'feet'>('metric');
-  const [mixGrade, setMixGrade] = useState<string>('M20');
+  const [unitMode, setUnitMode] = useState<UnitMode>('metric');
+  const [mixGrade, setMixGrade] = useState<ConcreteGradeCode>('M20');
+  const [mixMode, setMixMode] = useState<ConcreteMixMode>('nominal');
+  const [designMix, setDesignMix] = useState<DesignMixInputs>(DEFAULT_DESIGN_MIX_BY_GRADE.M20);
   const [quantity, setQuantity] = useState<number>(1);
-  const [wastagePercent, setWastagePercent] = useState<number>(5); // 5% standard concrete wastage
+  const [wastagePercent, setWastagePercent] = useState<number>(5);
+  const [steelWastagePercent, setSteelWastagePercent] = useState<number>(3);
   const [steelPercent, setSteelPercent] = useState<number>(1.0);
-  const [steelGrade, setSteelGrade] = useState<string>('Fe 500D'); // Fe 500D standard
+  const [steelGrade, setSteelGrade] = useState<SteelGradeCode>('Fe 500D');
   const [includeAdmixture, setIncludeAdmixture] = useState<boolean>(true);
+  const [memberCustomDesc, setMemberCustomDesc] = useState<string>('');
+  const [dimensions, setDimensions] = useState<MemberDimensionsPayload>(() =>
+    getMemberDefaultDimensions('slab', 'metric')
+  );
+  const [editingBoqItemId, setEditingBoqItemId] = useState<string | null>(null);
+  const [showFormulaDetails, setShowFormulaDetails] = useState<boolean>(false);
 
-  // Material Prices & Rates
+  // Shuttering Settings
+  const [shutteringMaterial, setShutteringMaterial] = useState<ShutteringMaterialType>('plywood_12mm');
+  const [shutteringRateUnit, setShutteringRateUnit] = useState<ShutteringRateUnit>('sqft');
+  const [shutteringReuseCycles, setShutteringReuseCycles] = useState<number>(1);
+  const [shutteringWastagePercent, setShutteringWastagePercent] = useState<number>(5);
+
+  // Rates & Markups (synced with localStorage civil_material_rates)
   const [prices, setPrices] = useState(getStoredRates());
-  const [admixtureRate] = useState<number>(130); // ₹/Liter
+  const [rates, setRates] = useState<RCCRateSettings>(() => {
+    const stored = getStoredRates();
+    return {
+      ...DEFAULT_RCC_RATES,
+      cementBag: stored.cement || DEFAULT_CIVIL_RATES.cement,
+      sandCft: stored.sand || DEFAULT_CIVIL_RATES.sand,
+      aggregateCft: stored.aggregate || DEFAULT_CIVIL_RATES.aggregate,
+      steelKg: stored.steel || DEFAULT_CIVIL_RATES.steel,
+      shutteringMaterialPerUnit: stored.shuttering || DEFAULT_RCC_RATES.shutteringMaterialPerUnit,
+    };
+  });
+  const [markups, setMarkups] = useState<RCCCostMarkupConfig>(DEFAULT_RCC_MARKUPS);
 
-  // Multi-element BOQ Takeoff List
-  const [takeoffList, setTakeoffList] = useState<RCCTakeoffItem[]>([]);
+  // Multi-element BOQ & BBS
+  const [boqItems, setBoqItems] = useState<RCCBOQMemberItem[]>([]);
+  const [bbsRows, setBbsRows] = useState<BBSRowInput[]>([]);
+  const [bbsWastagePercent, setBbsWastagePercent] = useState<number>(3);
+  const [bindingWireKgPerMT, setBindingWireKgPerMT] = useState<number>(9);
+  const [useBBSForProcurement, setUseBBSForProcurement] = useState<boolean>(false);
+  const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<'boq' | 'bbs' | 'mix_shutter' | 'cost'>('boq');
 
-  // -------------------------------------------------------------
-  // Dimension States (Element Specific)
-  // -------------------------------------------------------------
-  // 1. Slab
-  const [slabLength, setSlabLength] = useState<number>(6.0); // m or ft (20 ft)
-  const [slabWidth, setSlabWidth] = useState<number>(4.5);   // m or ft (15 ft)
-  const [slabThickMm, setSlabThickMm] = useState<number>(125); // 125mm (5 inches)
+  const notify = (msg: string) => {
+    setStatusBanner(msg);
+    setTimeout(() => setStatusBanner(''), 3000);
+  };
 
-  // 2. Beam
-  const [beamLength, setBeamLength] = useState<number>(4.5); // m or ft (15 ft)
-  const [beamWidthMm, setBeamWidthMm] = useState<number>(230); // 230mm (9 inches)
-  const [beamDepthMm, setBeamDepthMm] = useState<number>(375); // 375mm (15 inches)
-
-  // 3. Rectangular Column
-  const [colWidthMm, setColWidthMm] = useState<number>(300); // 300mm (12 inches)
-  const [colDepthMm, setColDepthMm] = useState<number>(300); // 300mm (12 inches)
-  const [colHeight, setColHeight] = useState<number>(3.0);   // 3.0 m (10 ft)
-
-  // 4. Circular Column
-  const [roundColDiaMm, setRoundColDiaMm] = useState<number>(350); // mm (14 inches)
-  const [roundColHeight, setRoundColHeight] = useState<number>(3.0); // m
-
-  // 5. Footing
-  const [footingLength, setFootingLength] = useState<number>(1.5); // m
-  const [footingWidth, setFootingWidth] = useState<number>(1.5);   // m
-  const [footingDepthMm, setFootingDepthMm] = useState<number>(400); // mm
-
-  // 6. Retaining / Shear Wall
-  const [wallLength, setWallLength] = useState<number>(6.0); // m
-  const [wallHeight, setWallHeight] = useState<number>(2.7); // m
-  const [wallThickMm, setWallThickMm] = useState<number>(200); // mm
-
-  // 7. Staircase
-  const [stairWidth, setStairWidth] = useState<number>(1.2); // m
-  const [stairStepsCount, setStairStepsCount] = useState<number>(10);
-  const [stairTreadMm, setStairTreadMm] = useState<number>(250); // mm
-  const [stairRiserMm, setStairRiserMm] = useState<number>(150); // mm
-  const [stairWaistMm, setStairWaistMm] = useState<number>(125); // mm
-
-  // 8. Lintel & Chajja
-  const [lintelLength, setLintelLength] = useState<number>(2.1); // m (including bearing)
-  const [lintelWidthMm, setLintelWidthMm] = useState<number>(230); // mm
-  const [lintelDepthMm, setLintelDepthMm] = useState<number>(150); // mm
-  const [chajjaProjMm, setChajjaProjMm] = useState<number>(600); // mm
-  const [chajjaThickMm, setChajjaThickMm] = useState<number>(75); // mm
-
-  // 9. Direct Volume
-  const [directVolume, setDirectVolume] = useState<number>(10); // m3 or ft3
-
-  // Sync Storage Rates
+  // Sync Storage Rates across calculators
   useEffect(() => {
-    const handleStorage = () => setPrices(getStoredRates());
+    const handleStorage = () => {
+      const s = getStoredRates();
+      setPrices(s);
+      setRates((prev) => ({
+        ...prev,
+        cementBag: s.cement || prev.cementBag,
+        sandCft: s.sand || prev.sandCft,
+        aggregateCft: s.aggregate || prev.aggregateCft,
+        steelKg: s.steel || prev.steelKg,
+      }));
+    };
     window.addEventListener('storage', handleStorage);
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
-  // Update default steel ratio when element changes
-  useEffect(() => {
-    const def = DEFAULT_STEEL_RATIOS[elementType];
-    if (def) {
-      setSteelPercent(def.std);
-    }
-  }, [elementType]);
-
-  // Handle Price Changes
-  const handlePriceChange = (key: keyof typeof DEFAULT_CIVIL_RATES, val: number) => {
-    const updated = { ...prices, [key]: val };
-    setPrices(updated);
-    saveStoredRates({ [key]: val });
+  const handleSelectElementType = (nextType: RCCElementType) => {
+    setElementType(nextType);
+    setEditingBoqItemId(null);
+    setMemberCustomDesc('');
+    setSteelPercent(RCC_MEMBER_CATALOG[nextType].stdSteelPct);
+    setDimensions(getMemberDefaultDimensions(nextType, unitMode));
   };
 
-  // -------------------------------------------------------------
-  // Comprehensive RCC Math Engine
-  // -------------------------------------------------------------
-  const activeCalc = useMemo(() => {
-    let rawWetVolumeM3 = 0;
-    let shutteringAreaSqFt = 0;
-    let specDescription = '';
+  const handleUnitModeChange = (nextMode: UnitMode) => {
+    setUnitMode(nextMode);
+    setProject((p) => ({ ...p, unitMode: nextMode }));
+    setDimensions(getMemberDefaultDimensions(elementType, nextMode));
+  };
 
-    // Unit conversion helpers
-    const isFeet = unitMode === 'feet';
+  const handleMixGradeChange = (nextGrade: ConcreteGradeCode) => {
+    setMixGrade(nextGrade);
+    setDesignMix(DEFAULT_DESIGN_MIX_BY_GRADE[nextGrade]);
+  };
 
-    if (isFeet) {
-      // FEET INPUTS
-      if (elementType === 'slab') {
-        const l_m = slabLength * 0.3048;
-        const w_m = slabWidth * 0.3048;
-        const t_m = (slabThickMm / 12) * 0.3048; // slabThickMm acts as inches in feet mode
-        rawWetVolumeM3 = l_m * w_m * t_m * quantity;
-        shutteringAreaSqFt = (slabLength * slabWidth + 2 * (slabLength + slabWidth) * (slabThickMm / 12)) * quantity;
-        specDescription = `Slab ${slabLength}' x ${slabWidth}' x ${slabThickMm}" (${quantity} Nos)`;
-      } else if (elementType === 'beam') {
-        const l_m = beamLength * 0.3048;
-        const w_m = (beamWidthMm / 12) * 0.3048;
-        const d_m = (beamDepthMm / 12) * 0.3048;
-        rawWetVolumeM3 = l_m * w_m * d_m * quantity;
-        shutteringAreaSqFt = (2 * (beamDepthMm / 12) + (beamWidthMm / 12)) * beamLength * quantity;
-        specDescription = `Beam ${beamLength}' x ${beamWidthMm}" x ${beamDepthMm}" (${quantity} Nos)`;
-      } else if (elementType === 'column_rect') {
-        const w_m = (colWidthMm / 12) * 0.3048;
-        const d_m = (colDepthMm / 12) * 0.3048;
-        const h_m = colHeight * 0.3048;
-        rawWetVolumeM3 = w_m * d_m * h_m * quantity;
-        shutteringAreaSqFt = 2 * ((colWidthMm / 12) + (colDepthMm / 12)) * colHeight * quantity;
-        specDescription = `Column ${colWidthMm}" x ${colDepthMm}" x ${colHeight}' (${quantity} Nos)`;
-      } else if (elementType === 'column_round') {
-        const r_m = ((roundColDiaMm / 12) / 2) * 0.3048;
-        const h_m = roundColHeight * 0.3048;
-        rawWetVolumeM3 = Math.PI * Math.pow(r_m, 2) * h_m * quantity;
-        shutteringAreaSqFt = Math.PI * (roundColDiaMm / 12) * roundColHeight * quantity;
-        specDescription = `Circular Column Ø${roundColDiaMm}" x ${roundColHeight}' (${quantity} Nos)`;
-      } else if (elementType === 'footing') {
-        const l_m = footingLength * 0.3048;
-        const w_m = footingWidth * 0.3048;
-        const d_m = (footingDepthMm / 12) * 0.3048;
-        rawWetVolumeM3 = l_m * w_m * d_m * quantity;
-        shutteringAreaSqFt = 2 * (footingLength + footingWidth) * (footingDepthMm / 12) * quantity;
-        specDescription = `Footing ${footingLength}' x ${footingWidth}' x ${footingDepthMm}" (${quantity} Nos)`;
-      } else if (elementType === 'retaining_wall') {
-        const l_m = wallLength * 0.3048;
-        const h_m = wallHeight * 0.3048;
-        const t_m = (wallThickMm / 12) * 0.3048;
-        rawWetVolumeM3 = l_m * h_m * t_m * quantity;
-        shutteringAreaSqFt = 2 * (wallLength * wallHeight) * quantity;
-        specDescription = `Wall ${wallLength}' x ${wallHeight}' x ${wallThickMm}" (${quantity} Nos)`;
-      } else if (elementType === 'stairs') {
-        const w_m = stairWidth * 0.3048;
-        const t_m = (stairTreadMm / 12) * 0.3048;
-        const r_m = (stairRiserMm / 12) * 0.3048;
-        const waist_m = (stairWaistMm / 12) * 0.3048;
-        const stepsVol = stairStepsCount * (0.5 * t_m * r_m) * w_m;
-        const horizontalLen = stairStepsCount * t_m;
-        const verticalLen = stairStepsCount * r_m;
-        const inclineFlightLen = Math.sqrt(Math.pow(horizontalLen, 2) + Math.pow(verticalLen, 2));
-        const waistVol = inclineFlightLen * w_m * waist_m;
-        rawWetVolumeM3 = (stepsVol + waistVol) * quantity;
-        shutteringAreaSqFt = (inclineFlightLen * stairWidth * 3.28084 * 3.28084 + stairStepsCount * (stairRiserMm / 12) * stairWidth) * quantity;
-        specDescription = `Stairs ${stairStepsCount} Steps (${stairWidth}' flight) (${quantity} Nos)`;
-      } else if (elementType === 'lintel_chajja') {
-        const l_m = lintelLength * 0.3048;
-        const w_m = (lintelWidthMm / 12) * 0.3048;
-        const d_m = (lintelDepthMm / 12) * 0.3048;
-        const c_proj_m = (chajjaProjMm / 12) * 0.3048;
-        const c_thick_m = (chajjaThickMm / 12) * 0.3048;
-        const lintelVol = l_m * w_m * d_m;
-        const chajjaVol = l_m * c_proj_m * c_thick_m;
-        rawWetVolumeM3 = (lintelVol + chajjaVol) * quantity;
-        shutteringAreaSqFt = (2 * (lintelDepthMm / 12) + (lintelWidthMm / 12)) * lintelLength * quantity + (lintelLength * (chajjaProjMm / 12)) * quantity;
-        specDescription = `Lintel & Chajja ${lintelLength}' x ${chajjaProjMm}" Proj (${quantity} Nos)`;
-      } else {
-        // Direct Volume in cu ft
-        rawWetVolumeM3 = cftToCum(directVolume);
-        shutteringAreaSqFt = directVolume * 0.35; // approx 10 sq.m per m3 -> ~0.35 sq.ft per cu.ft
-        specDescription = `Direct RCC Volume: ${directVolume} cu.ft`;
-      }
-    } else {
-      // METRIC INPUTS (m, mm, cm)
-      if (elementType === 'slab') {
-        const t_m = slabThickMm / 1000;
-        rawWetVolumeM3 = slabLength * slabWidth * t_m * quantity;
-        const contactSqm = (slabLength * slabWidth + 2 * (slabLength + slabWidth) * t_m) * quantity;
-        shutteringAreaSqFt = contactSqm * SQFT_PER_SQM;
-        specDescription = `Slab ${slabLength}m x ${slabWidth}m x ${slabThickMm}mm (${quantity} Nos)`;
-      } else if (elementType === 'beam') {
-        const w_m = beamWidthMm / 1000;
-        const d_m = beamDepthMm / 1000;
-        rawWetVolumeM3 = beamLength * w_m * d_m * quantity;
-        const contactSqm = (2 * d_m + w_m) * beamLength * quantity;
-        shutteringAreaSqFt = contactSqm * SQFT_PER_SQM;
-        specDescription = `Beam ${beamLength}m x ${beamWidthMm}mm x ${beamDepthMm}mm (${quantity} Nos)`;
-      } else if (elementType === 'column_rect') {
-        const w_m = colWidthMm / 1000;
-        const d_m = colDepthMm / 1000;
-        rawWetVolumeM3 = w_m * d_m * colHeight * quantity;
-        const contactSqm = 2 * (w_m + d_m) * colHeight * quantity;
-        shutteringAreaSqFt = contactSqm * SQFT_PER_SQM;
-        specDescription = `Column ${colWidthMm}mm x ${colDepthMm}mm x ${colHeight}m (${quantity} Nos)`;
-      } else if (elementType === 'column_round') {
-        const r_m = (roundColDiaMm / 1000) / 2;
-        rawWetVolumeM3 = Math.PI * Math.pow(r_m, 2) * roundColHeight * quantity;
-        const contactSqm = Math.PI * (roundColDiaMm / 1000) * roundColHeight * quantity;
-        shutteringAreaSqFt = contactSqm * SQFT_PER_SQM;
-        specDescription = `Circular Column Ø${roundColDiaMm}mm x ${roundColHeight}m (${quantity} Nos)`;
-      } else if (elementType === 'footing') {
-        const d_m = footingDepthMm / 1000;
-        rawWetVolumeM3 = footingLength * footingWidth * d_m * quantity;
-        const contactSqm = 2 * (footingLength + footingWidth) * d_m * quantity;
-        shutteringAreaSqFt = contactSqm * SQFT_PER_SQM;
-        specDescription = `Footing ${footingLength}m x ${footingWidth}m x ${footingDepthMm}mm (${quantity} Nos)`;
-      } else if (elementType === 'retaining_wall') {
-        const t_m = wallThickMm / 1000;
-        rawWetVolumeM3 = wallLength * wallHeight * t_m * quantity;
-        const contactSqm = 2 * (wallLength * wallHeight) * quantity;
-        shutteringAreaSqFt = contactSqm * SQFT_PER_SQM;
-        specDescription = `Wall ${wallLength}m x ${wallHeight}m x ${wallThickMm}mm (${quantity} Nos)`;
-      } else if (elementType === 'stairs') {
-        const t_m = stairTreadMm / 1000;
-        const r_m = stairRiserMm / 1000;
-        const waist_m = stairWaistMm / 1000;
-        const stepsVol = stairStepsCount * (0.5 * t_m * r_m) * stairWidth;
-        const horizontalLen = stairStepsCount * t_m;
-        const verticalLen = stairStepsCount * r_m;
-        const inclineFlightLen = Math.sqrt(Math.pow(horizontalLen, 2) + Math.pow(verticalLen, 2));
-        const waistVol = inclineFlightLen * stairWidth * waist_m;
-        rawWetVolumeM3 = (stepsVol + waistVol) * quantity;
-        const contactSqm = (inclineFlightLen * stairWidth + stairStepsCount * r_m * stairWidth) * quantity;
-        shutteringAreaSqFt = contactSqm * SQFT_PER_SQM;
-        specDescription = `Stairs ${stairStepsCount} Steps (${stairWidth}m flight) (${quantity} Nos)`;
-      } else if (elementType === 'lintel_chajja') {
-        const w_m = lintelWidthMm / 1000;
-        const d_m = lintelDepthMm / 1000;
-        const c_proj_m = chajjaProjMm / 1000;
-        const c_thick_m = chajjaThickMm / 1000;
-        const lintelVol = lintelLength * w_m * d_m;
-        const chajjaVol = lintelLength * c_proj_m * c_thick_m;
-        rawWetVolumeM3 = (lintelVol + chajjaVol) * quantity;
-        const contactSqm = ((2 * d_m + w_m) * lintelLength + lintelLength * c_proj_m) * quantity;
-        shutteringAreaSqFt = contactSqm * SQFT_PER_SQM;
-        specDescription = `Lintel & Chajja ${lintelLength}m x ${chajjaProjMm}mm Proj (${quantity} Nos)`;
-      } else {
-        // Direct Volume in m3
-        rawWetVolumeM3 = directVolume;
-        shutteringAreaSqFt = directVolume * (DEFAULT_STEEL_RATIOS.direct_volume.shutteringFactor * SQFT_PER_SQM);
-        specDescription = `Direct RCC Volume: ${directVolume} m³`;
-      }
-    }
+  const handlePriceChange = (key: keyof typeof DEFAULT_CIVIL_RATES, val: number) => {
+    const clean = Math.max(0, val || 0);
+    const updated = { ...prices, [key]: clean };
+    setPrices(updated);
+    saveStoredRates({ [key]: clean });
+    setRates((prev) => ({
+      ...prev,
+      ...(key === 'cement' ? { cementBag: clean } : {}),
+      ...(key === 'sand' ? { sandCft: clean } : {}),
+      ...(key === 'aggregate' ? { aggregateCft: clean } : {}),
+      ...(key === 'steel' ? { steelKg: clean } : {}),
+      ...(key === 'shuttering' ? { shutteringMaterialPerUnit: clean } : {}),
+    }));
+  };
 
-    // Concrete Wet and Dry Volumes
-    const wetVolumeWithWastageM3 = rawWetVolumeM3 * (1 + wastagePercent / 100);
-    const dryVolumeM3 = wetToDryVolumeConcrete(wetVolumeWithWastageM3); // IS 456 void and dry bulkage factor (1.54)
-    const wetVolumeCuFt = cumToCft(wetVolumeWithWastageM3);
+  const handleRateSettingChange = (key: keyof RCCRateSettings, val: number) => {
+    const clean = Math.max(0, val || 0);
+    setRates((prev) => ({ ...prev, [key]: clean }));
+    if (key === 'cementBag') saveStoredRates({ cement: clean });
+    if (key === 'sandCft') saveStoredRates({ sand: clean });
+    if (key === 'aggregateCft') saveStoredRates({ aggregate: clean });
+    if (key === 'steelKg') saveStoredRates({ steel: clean });
+    if (key === 'shutteringMaterialPerUnit') saveStoredRates({ shuttering: clean });
+  };
 
-    // Mix Ratios Calculation
-    const activeMix = RCC_MIX_GRADES[mixGrade] || RCC_MIX_GRADES.M20;
-    const totalParts = activeMix.cement + activeMix.sand + activeMix.aggregate;
+  const currentEvalParams: EvaluateMemberParams = useMemo(
+    () => ({
+      elementType,
+      unitMode,
+      quantity,
+      mixGrade,
+      mixMode,
+      designMix,
+      concreteWastagePercent: wastagePercent,
+      steelPercent,
+      steelWastagePercent,
+      includeAdmixture,
+      dimensions,
+      rates,
+      shutteringMaterial,
+      shutteringRateUnit,
+      shutteringReuseCycles,
+      shutteringWastagePercent,
+    }),
+    [
+      elementType,
+      unitMode,
+      quantity,
+      mixGrade,
+      mixMode,
+      designMix,
+      wastagePercent,
+      steelPercent,
+      steelWastagePercent,
+      includeAdmixture,
+      dimensions,
+      rates,
+      shutteringMaterial,
+      shutteringRateUnit,
+      shutteringReuseCycles,
+      shutteringWastagePercent,
+    ]
+  );
 
-    // 1. Cement Calculation
-    const cementVolumeM3 = (activeMix.cement / totalParts) * dryVolumeM3;
-    const cementWeightKg = cementVolumeM3 * CEMENT_DENSITY_KG_M3; // 1440 kg/m3 density of cement
-    const cementBags = calculateCementBags(cementVolumeM3);
-    const cementTonnes = Number((cementWeightKg / 1000).toFixed(3));
+  // Active member live calculation
+  const activeEval = useMemo(() => evaluateRCCMember(currentEvalParams), [currentEvalParams]);
 
-    // 2. Sand Calculation
-    const sandVolumeM3 = (activeMix.sand / totalParts) * dryVolumeM3;
-    const sandCuFt = cumToCft(sandVolumeM3);
-    const sandBrass = Number(cftToBrass(sandCuFt).toFixed(2));
-    const sandTonnes = Number(((sandVolumeM3 * SAND_DENSITY_KG_M3) / 1000).toFixed(2));
+  // Consolidated BOQ & BBS calculations
+  const consolidatedBOQ = useMemo(() => aggregateBOQItems(boqItems), [boqItems]);
+  const bbsSummary = useMemo(
+    () => summarizeBBS(bbsRows, bbsWastagePercent, bindingWireKgPerMT),
+    [bbsRows, bbsWastagePercent, bindingWireKgPerMT]
+  );
 
-    // 3. Coarse Aggregate Calculation
-    const aggVolumeM3 = (activeMix.aggregate / totalParts) * dryVolumeM3;
-    const aggCuFt = cumToCft(aggVolumeM3);
-    const aggBrass = Number(cftToBrass(aggCuFt).toFixed(2));
-    const aggTonnes = Number(((aggVolumeM3 * AGGREGATE_DENSITY_KG_M3) / 1000).toFixed(2));
-    const agg20mmTonnes = Number((aggTonnes * AGGREGATE_20MM_SPLIT).toFixed(2));
-    const agg10mmTonnes = Number((aggTonnes * AGGREGATE_10MM_SPLIT).toFixed(2));
+  // Project-level Procurement & Cost Breakdown (uses consolidated BOQ when items exist, otherwise active member)
+  const projectConcreteResult = useMemo(() => {
+    if (boqItems.length === 0) return activeEval.concrete;
+    return calculateConcreteMaterials({
+      rawWetVolumeM3: consolidatedBOQ.rawWetVolumeM3,
+      wastagePercent,
+      grade: mixGrade,
+      mixMode,
+      includeAdmixture,
+      designMix,
+    });
+  }, [boqItems.length, activeEval.concrete, consolidatedBOQ.rawWetVolumeM3, wastagePercent, mixGrade, mixMode, includeAdmixture, designMix]);
 
-    // 4. Mixing Water
-    const waterLiters = Math.round(cementWeightKg * activeMix.waterCementRatio);
-
-    // 5. Admixture (200 ml per 50kg bag)
-    const admixtureLiters = Number(((cementBags * 200) / 1000).toFixed(1));
-
-    // 6. Steel Reinforcement Calculation (IS 456 / SP 34)
-    // Steel Volume = Concrete Volume * Steel %
-    // Steel Weight = Steel Volume * 7850 kg/m3
-    const steelVolumeM3 = rawWetVolumeM3 * (steelPercent / 100);
-    const steelWeightKg = Math.round(steelVolumeM3 * STEEL_DENSITY_KG_M3);
-    const steelTonnes = Number((steelWeightKg / 1000).toFixed(3));
-    const steelQuintals = Number((steelWeightKg / 100).toFixed(2));
-    const bindingWireKg = Math.max(1, Math.round(steelWeightKg * 0.009)); // 9kg per ton
-    const coverBlocksCount = Math.ceil(rawWetVolumeM3 * 18); // ~18 blocks per m3
-
-    // Rebar Diameter Splits (Realistic distribution for the structural element)
-    let rebarSplits = {
-      dia8mmKg: 0,
-      dia10mmKg: 0,
-      dia12mmKg: 0,
-      dia16mmKg: 0,
-      dia20mmKg: 0,
-    };
-
-    if (elementType === 'slab') {
-      rebarSplits = {
-        dia8mmKg: Math.round(steelWeightKg * 0.4),  // Distribution bars
-        dia10mmKg: Math.round(steelWeightKg * 0.5), // Main bars
-        dia12mmKg: Math.round(steelWeightKg * 0.1), // Cranked/support bars
-        dia16mmKg: 0,
-        dia20mmKg: 0,
-      };
-    } else if (elementType === 'beam') {
-      rebarSplits = {
-        dia8mmKg: Math.round(steelWeightKg * 0.25), // 2-legged stirrups
-        dia10mmKg: 0,
-        dia12mmKg: Math.round(steelWeightKg * 0.25), // Hangar bars
-        dia16mmKg: Math.round(steelWeightKg * 0.35), // Main bottom bars
-        dia20mmKg: Math.round(steelWeightKg * 0.15), // Heavy bottom bars
-      };
-    } else if (elementType === 'column_rect' || elementType === 'column_round') {
-      rebarSplits = {
-        dia8mmKg: Math.round(steelWeightKg * 0.2),  // Lateral ties / rings
-        dia10mmKg: 0,
-        dia12mmKg: Math.round(steelWeightKg * 0.2),
-        dia16mmKg: Math.round(steelWeightKg * 0.4),  // Main vertical bars
-        dia20mmKg: Math.round(steelWeightKg * 0.2),  // Corner vertical bars
-      };
-    } else if (elementType === 'footing') {
-      rebarSplits = {
-        dia8mmKg: 0,
-        dia10mmKg: Math.round(steelWeightKg * 0.3),
-        dia12mmKg: Math.round(steelWeightKg * 0.6), // Mat mesh
-        dia16mmKg: Math.round(steelWeightKg * 0.1), // Dowel bars
-        dia20mmKg: 0,
-      };
-    } else {
-      rebarSplits = {
-        dia8mmKg: Math.round(steelWeightKg * 0.3),
-        dia10mmKg: Math.round(steelWeightKg * 0.3),
-        dia12mmKg: Math.round(steelWeightKg * 0.4),
-        dia16mmKg: 0,
-        dia20mmKg: 0,
-      };
-    }
-
-    // 7. Shuttering / Formwork Calculation
-    const shutteringSqM = Number((shutteringAreaSqFt / 10.7639).toFixed(1));
-    const shutteringPlySheets = Math.ceil(shutteringAreaSqFt / 32); // 8x4 ft plywood = 32 sq.ft
-    const shutteringPropsCount = Math.ceil(shutteringAreaSqFt / 12); // ~1 prop per 12 sq.ft
-    const formworkOilLiters = Number((shutteringSqM / 35).toFixed(1)); // 1L per 35 m2
-
-    // 8. Ready-Mix Transit Truck Loads
-    const rmcTrucks6m3 = Math.ceil(wetVolumeWithWastageM3 / 6);
-
-    // 9. Cost Itemization
-    const cementCost = cementBags * (prices.cement || DEFAULT_CIVIL_RATES.cement);
-    const sandCost = Math.round(sandCuFt * (prices.sand || DEFAULT_CIVIL_RATES.sand));
-    const aggregateCost = Math.round(aggCuFt * (prices.aggregate || DEFAULT_CIVIL_RATES.aggregate));
-    const steelCost = Math.round(steelWeightKg * (prices.steel || DEFAULT_CIVIL_RATES.steel));
-    const shutteringCost = Math.round(shutteringAreaSqFt * (prices.shuttering || DEFAULT_CIVIL_RATES.shuttering));
-    const admixtureCost = includeAdmixture ? Math.round(admixtureLiters * admixtureRate) : 0;
-    const waterCost = Math.round((waterLiters / 1000) * 80); // ₹80 per 1000L tanker
-
-    const materialSubtotal = cementCost + sandCost + aggregateCost + steelCost + shutteringCost + admixtureCost + waterCost;
-    const totalCost = materialSubtotal;
-
-    return {
-      specDescription,
-      rawWetVolumeM3: Number(rawWetVolumeM3.toFixed(3)),
-      wetVolumeWithWastageM3: Number(wetVolumeWithWastageM3.toFixed(3)),
-      wetVolumeCuFt: Number(wetVolumeCuFt.toFixed(1)),
-      dryVolumeM3: Number(dryVolumeM3.toFixed(3)),
-      cementBags,
-      cementWeightKg: Math.round(cementWeightKg),
-      cementTonnes,
-      sandCuFt: Math.round(sandCuFt),
-      sandBrass,
-      sandTonnes,
-      aggCuFt: Math.round(aggCuFt),
-      aggBrass,
-      aggTonnes,
-      agg20mmTonnes,
-      agg10mmTonnes,
-      waterLiters,
-      admixtureLiters,
-      steelWeightKg,
-      steelTonnes,
-      steelQuintals,
-      bindingWireKg,
-      coverBlocksCount,
-      rebarSplits,
-      shutteringAreaSqFt: Math.round(shutteringAreaSqFt),
-      shutteringSqM,
-      shutteringPlySheets,
-      shutteringPropsCount,
-      formworkOilLiters,
-      rmcTrucks6m3,
-      cementCost,
-      sandCost,
-      aggregateCost,
-      steelCost,
-      shutteringCost,
-      admixtureCost,
-      waterCost,
-      materialSubtotal,
-      totalCost,
-    };
+  const projectShutteringResult = useMemo(() => {
+    if (boqItems.length === 0) return activeEval.shuttering;
+    return calculateShutteringStatement({
+      netContactAreaSqM: consolidatedBOQ.totalShutteringSqM,
+      materialType: shutteringMaterial,
+      rateUnit: shutteringRateUnit,
+      materialRatePerUnit: rates.shutteringMaterialPerUnit,
+      labourRatePerUnit: rates.shutteringLabourPerUnit,
+      reuseCycles: shutteringReuseCycles,
+      wastagePercent: shutteringWastagePercent,
+    });
   }, [
-    elementType, unitMode, mixGrade, quantity, wastagePercent, steelPercent, includeAdmixture,
-    slabLength, slabWidth, slabThickMm,
-    beamLength, beamWidthMm, beamDepthMm,
-    colWidthMm, colDepthMm, colHeight,
-    roundColDiaMm, roundColHeight,
-    footingLength, footingWidth, footingDepthMm,
-    wallLength, wallHeight, wallThickMm,
-    stairWidth, stairStepsCount, stairTreadMm, stairRiserMm, stairWaistMm,
-    lintelLength, lintelWidthMm, lintelDepthMm, chajjaProjMm, chajjaThickMm,
-    directVolume, prices, admixtureRate
+    boqItems.length,
+    activeEval.shuttering,
+    consolidatedBOQ.totalShutteringSqM,
+    shutteringMaterial,
+    shutteringRateUnit,
+    rates.shutteringMaterialPerUnit,
+    rates.shutteringLabourPerUnit,
+    shutteringReuseCycles,
+    shutteringWastagePercent,
   ]);
 
-  // Add Item to Takeoff List
-  const handleAddToTakeoff = () => {
-    const newItem: RCCTakeoffItem = {
-      id: 'rcc_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+  const projectSteelRatioResult = useMemo(() => {
+    if (boqItems.length === 0) return activeEval.steel;
+    return calculateSteelFromRatio(
+      consolidatedBOQ.rawWetVolumeM3,
+      consolidatedBOQ.rawWetVolumeM3 > 0
+        ? (consolidatedBOQ.totalSteelKg / (consolidatedBOQ.rawWetVolumeM3 * 7850)) * 100
+        : 0,
       elementType,
-      elementLabel: elementType.toUpperCase().replace('_', ' '),
-      specs: activeCalc.specDescription,
-      quantity,
-      concreteVolM3: activeCalc.wetVolumeWithWastageM3,
-      cementBags: activeCalc.cementBags,
-      sandBrass: activeCalc.sandBrass,
-      aggregateBrass: activeCalc.aggBrass,
-      steelKg: activeCalc.steelWeightKg,
-      steelTonnes: activeCalc.steelTonnes,
-      shutteringSqFt: activeCalc.shutteringAreaSqFt,
-      totalCost: activeCalc.totalCost,
+      0
+    );
+  }, [boqItems.length, activeEval.steel, consolidatedBOQ.rawWetVolumeM3, consolidatedBOQ.totalSteelKg, elementType]);
+
+  const projectProcurement = useMemo(
+    () =>
+      buildMaterialProcurementSchedule({
+        concrete: projectConcreteResult,
+        steelRatioResult: projectSteelRatioResult,
+        shuttering: projectShutteringResult,
+        rates,
+        bbsSummary,
+        useBBSSteelIfAvailable: useBBSForProcurement,
+      }),
+    [projectConcreteResult, projectSteelRatioResult, projectShutteringResult, rates, bbsSummary, useBBSForProcurement]
+  );
+
+  const projectCostBreakdown = useMemo(
+    () =>
+      calculateProjectCostBreakdown({
+        procurement: projectProcurement,
+        concreteVolM3: projectConcreteResult.wetVolumeWithWastageM3,
+        rates,
+        markups,
+      }),
+    [projectProcurement, projectConcreteResult.wetVolumeWithWastageM3, rates, markups]
+  );
+
+  // Add or Save Edited BOQ Item
+  const handleAddOrUpdateBOQ = () => {
+    const activeFloor = floors.find((f) => f.id === activeFloorId) || floors[0];
+    if (editingBoqItemId) {
+      setBoqItems((prev) =>
+        prev.map((it) =>
+          it.id === editingBoqItemId
+            ? createBOQMemberItem({
+                id: it.id,
+                itemNumber: it.itemNumber,
+                floorId: activeFloor.id,
+                floorName: activeFloor.name,
+                description: memberCustomDesc,
+                evalParams: currentEvalParams,
+                steelGrade,
+              })
+            : it
+        )
+      );
+      setEditingBoqItemId(null);
+      setMemberCustomDesc('');
+      notify('BOQ member updated!');
+      return;
+    }
+
+    const newItem = createBOQMemberItem({
+      itemNumber: boqItems.length + 1,
+      floorId: activeFloor.id,
+      floorName: activeFloor.name,
+      description: memberCustomDesc,
+      evalParams: currentEvalParams,
+      steelGrade,
+    });
+    setBoqItems((prev) => [...prev, newItem]);
+    setMemberCustomDesc('');
+    notify(`Added ${newItem.memberLabel} to ${activeFloor.name}`);
+  };
+
+  const handleEditBOQItem = (item: RCCBOQMemberItem) => {
+    setEditingBoqItemId(item.id);
+    setActiveFloorId(item.floorId);
+    setElementType(item.elementType);
+    setUnitMode(item.unitMode);
+    setQuantity(item.quantity);
+    setMixGrade(item.mixGrade);
+    setMixMode(item.mixMode);
+    if (item.designMix) setDesignMix(item.designMix);
+    setSteelGrade(item.steelGrade);
+    setSteelPercent(item.steelPercent);
+    setSteelWastagePercent(item.steelWastagePercent);
+    setWastagePercent(item.concreteWastagePercent);
+    setIncludeAdmixture(item.includeAdmixture);
+    setDimensions(item.dimensions);
+    setMemberCustomDesc(item.description);
+    window.scrollTo({ top: 180, behavior: 'smooth' });
+  };
+
+  const handleDuplicateBOQItem = (itemId: string) => {
+    const src = boqItems.find((i) => i.id === itemId);
+    if (!src) return;
+    const copy: RCCBOQMemberItem = {
+      ...src,
+      id: `rcc_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      description: `${src.description} (Copy)`,
     };
-
-    setTakeoffList(prev => [...prev, newItem]);
+    setBoqItems((prev) => reindexBOQItems([...prev, copy]));
   };
 
-  const handleRemoveTakeoffItem = (id: string) => {
-    setTakeoffList(prev => prev.filter(it => it.id !== id));
+  const handleRecalculateBOQItem = (itemId: string) => {
+    setBoqItems((prev) =>
+      prev.map((it) =>
+        it.id === itemId
+          ? createBOQMemberItem({
+              id: it.id,
+              itemNumber: it.itemNumber,
+              floorId: it.floorId,
+              floorName: it.floorName,
+              description: it.description,
+              steelGrade: it.steelGrade,
+              evalParams: {
+                elementType: it.elementType,
+                unitMode: it.unitMode,
+                quantity: it.quantity,
+                mixGrade: it.mixGrade,
+                mixMode: it.mixMode,
+                designMix: it.designMix,
+                concreteWastagePercent: it.concreteWastagePercent,
+                steelPercent: it.steelPercent,
+                steelWastagePercent: it.steelWastagePercent,
+                includeAdmixture: it.includeAdmixture,
+                dimensions: it.dimensions,
+                rates,
+                shutteringMaterial,
+                shutteringRateUnit,
+                shutteringReuseCycles,
+                shutteringWastagePercent,
+              },
+            })
+          : it
+      )
+    );
   };
 
-  const handleClearTakeoff = () => {
-    if (window.confirm('Clear all items from the RCC Takeoff schedule?')) {
-      setTakeoffList([]);
+  const handleRecalculateAllBOQ = () => {
+    setBoqItems((prev) =>
+      prev.map((it) =>
+        createBOQMemberItem({
+          id: it.id,
+          itemNumber: it.itemNumber,
+          floorId: it.floorId,
+          floorName: it.floorName,
+          description: it.description,
+          steelGrade: it.steelGrade,
+          evalParams: {
+            elementType: it.elementType,
+            unitMode: it.unitMode,
+            quantity: it.quantity,
+            mixGrade: it.mixGrade,
+            mixMode: it.mixMode,
+            designMix: it.designMix,
+            concreteWastagePercent: it.concreteWastagePercent,
+            steelPercent: it.steelPercent,
+            steelWastagePercent: it.steelWastagePercent,
+            includeAdmixture: it.includeAdmixture,
+            dimensions: it.dimensions,
+            rates,
+            shutteringMaterial,
+            shutteringRateUnit,
+            shutteringReuseCycles,
+            shutteringWastagePercent,
+          },
+        })
+      )
+    );
+    notify('All BOQ members recalculated with current rates.');
+  };
+
+  // Floor Management
+  const handleAddFloor = (name: string) => {
+    const newFl: ProjectFloor = {
+      id: `fl_${Date.now()}`,
+      name,
+      order: floors.length + 1,
+    };
+    setFloors((prev) => [...prev, newFl]);
+    setActiveFloorId(newFl.id);
+  };
+
+  const handleDuplicateFloor = (sourceFloorId: string, newName: string) => {
+    const res = duplicateFloorWithMembers({
+      floors,
+      items: boqItems,
+      sourceFloorId,
+      newFloorName: newName,
+    });
+    setFloors(res.floors);
+    setBoqItems(res.items);
+    setActiveFloorId(res.newFloor.id);
+    notify(`Duplicated floor as ${newName}`);
+  };
+
+  const handleCopyFloorMembers = (sourceFloorId: string, targetFloorId: string) => {
+    const targetFloor = floors.find((f) => f.id === targetFloorId);
+    if (!targetFloor) return;
+    const srcItems = boqItems.filter((it) => it.floorId === sourceFloorId);
+    const copied = srcItems.map((it) => ({
+      ...it,
+      id: `rcc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      floorId: targetFloor.id,
+      floorName: targetFloor.name,
+    }));
+    setBoqItems((prev) => reindexBOQItems([...prev, ...copied]));
+    notify(`Copied ${copied.length} member(s) to ${targetFloor.name}`);
+  };
+
+  const handleDeleteFloor = (floorId: string) => {
+    if (floors.length <= 1) return;
+    const remaining = floors.filter((f) => f.id !== floorId);
+    setFloors(remaining);
+    setBoqItems((prev) => reindexBOQItems(prev.filter((it) => it.floorId !== floorId)));
+    if (activeFloorId === floorId) {
+      setActiveFloorId(remaining[0].id);
     }
   };
 
-  // Cumulative Takeoff Stats
-  const takeoffSummary = useMemo(() => {
-    const totalConcreteM3 = takeoffList.reduce((acc, it) => acc + it.concreteVolM3, 0);
-    const totalCementBags = takeoffList.reduce((acc, it) => acc + it.cementBags, 0);
-    const totalSandBrass = takeoffList.reduce((acc, it) => acc + it.sandBrass, 0);
-    const totalAggBrass = takeoffList.reduce((acc, it) => acc + it.aggregateBrass, 0);
-    const totalSteelKg = takeoffList.reduce((acc, it) => acc + it.steelKg, 0);
-    const totalSteelTonnes = totalSteelKg / 1000;
-    const totalShutteringSqFt = takeoffList.reduce((acc, it) => acc + it.shutteringSqFt, 0);
-    const totalCost = takeoffList.reduce((acc, it) => acc + it.totalCost, 0);
+  // Preset Loader
+  const handleApplyPreset = (preset: RCCProjectPreset) => {
+    setProject((p) => ({
+      ...p,
+      projectName: `${preset.name} RCC Estimate`,
+      projectType: preset.projectTypeLabel,
+      unitMode: 'metric',
+    }));
+    setUnitMode('metric');
+    setMixGrade(preset.defaultMixGrade);
+    setMixMode(preset.defaultMixGrade === 'M20' || preset.defaultMixGrade === 'M15' || preset.defaultMixGrade === 'M10' ? 'nominal' : 'design');
+    setDesignMix(DEFAULT_DESIGN_MIX_BY_GRADE[preset.defaultMixGrade]);
+    setSteelGrade(preset.defaultSteelGrade);
+    setFloors(preset.floors);
+    setActiveFloorId(preset.floors[0].id);
 
-    return {
-      totalConcreteM3: Number(totalConcreteM3.toFixed(2)),
-      totalCementBags,
-      totalSandBrass: Number(totalSandBrass.toFixed(2)),
-      totalAggBrass: Number(totalAggBrass.toFixed(2)),
-      totalSteelKg,
-      totalSteelTonnes: Number(totalSteelTonnes.toFixed(3)),
-      totalShutteringSqFt,
-      totalCost,
-      itemCount: takeoffList.length,
-    };
-  }, [takeoffList]);
-
-  // Generate BOQ Summary Text for Clipboard
-  const getBOQSummaryText = (): string => {
-    return `*RCC Structural BOQ & Reinforcement Schedule (Toolique)*
-----------------------------------------
-*Element:* ${activeCalc.specDescription}
-*Concrete Grade:* ${mixGrade} (${RCC_MIX_GRADES[mixGrade]?.name})
-*Concrete Volume:* ${activeCalc.wetVolumeWithWastageM3} m³ (${activeCalc.wetVolumeCuFt} cu.ft incl. ${wastagePercent}% wastage)
-*Steel Ratio:* ${steelPercent}% (${steelGrade}) -> *${activeCalc.steelWeightKg.toLocaleString()} kg* (${activeCalc.steelTonnes} MT)
-*Shuttering Area:* ${activeCalc.shutteringAreaSqFt.toLocaleString()} sq.ft (${activeCalc.shutteringSqM} m²)
-----------------------------------------
-*MATERIALS BREAKDOWN:*
-• Cement (50kg): ${activeCalc.cementBags} Bags (${activeCalc.cementTonnes} MT) - ₹${activeCalc.cementCost.toLocaleString('en-IN')}
-• Sand: ${activeCalc.sandBrass} Brass (${activeCalc.sandCuFt} cu.ft) - ₹${activeCalc.sandCost.toLocaleString('en-IN')}
-• Aggregate (10/20mm): ${activeCalc.aggBrass} Brass (${activeCalc.aggCuFt} cu.ft) - ₹${activeCalc.aggregateCost.toLocaleString('en-IN')}
-• Steel Rebar: ${activeCalc.steelWeightKg.toLocaleString()} kg (${activeCalc.steelTonnes} MT) - ₹${activeCalc.steelCost.toLocaleString('en-IN')}
-• Shuttering Formwork: ${activeCalc.shutteringAreaSqFt} sq.ft (~${activeCalc.shutteringPlySheets} sheets) - ₹${activeCalc.shutteringCost.toLocaleString('en-IN')}
-• GI Binding Wire: ~${activeCalc.bindingWireKg} kg | Cover Blocks: ~${activeCalc.coverBlocksCount} pcs
-• Mixing Water: ~${activeCalc.waterLiters} Liters
-----------------------------------------
-*TOTAL ESTIMATED COST: ₹${activeCalc.totalCost.toLocaleString('en-IN')}*
-----------------------------------------
-Calculated per IS 456:2000 & SP 34 standard civil engineering codes.`;
-  };
-
-  // WhatsApp Share Requisition Message
-  const getWhatsAppMessage = (): string => {
-    let msg = `*🏗️ RCC STRUCTURAL BOQ & PROCUREMENT SCHEDULE*\n`;
-    msg += `*Code Standard:* IS 456:2000 & SP 34 Reinforcement Detailing\n\n`;
-
-    if (takeoffList.length > 0) {
-      msg += `*📋 PROJECT TAKE OFF (${takeoffList.length} Elements):*\n`;
-      takeoffList.forEach((it, idx) => {
-        msg += `${idx + 1}. *${it.specs}*\n`;
-        msg += `   • Concrete: ${it.concreteVolM3} m³ | Cement: ${it.cementBags} Bags\n`;
-        msg += `   • Steel: ${it.steelKg.toLocaleString()} kg (${it.steelTonnes} MT)\n`;
-        msg += `   • Shuttering: ${it.shutteringSqFt} sq.ft | Cost: ₹${it.totalCost.toLocaleString('en-IN')}\n\n`;
+    const createdItems = preset.members.map((m, idx) => {
+      const fl = preset.floors.find((f) => f.name === m.floorName) || preset.floors[0];
+      return createBOQMemberItem({
+        itemNumber: idx + 1,
+        floorId: fl.id,
+        floorName: fl.name,
+        description: m.description,
+        steelGrade: preset.defaultSteelGrade,
+        evalParams: {
+          elementType: m.elementType,
+          unitMode: 'metric',
+          quantity: m.quantity,
+          mixGrade: m.mixGrade,
+          mixMode: m.mixGrade === 'M20' || m.mixGrade === 'M15' || m.mixGrade === 'M10' ? 'nominal' : 'design',
+          designMix: DEFAULT_DESIGN_MIX_BY_GRADE[m.mixGrade],
+          concreteWastagePercent: wastagePercent,
+          steelPercent: m.steelPercent,
+          steelWastagePercent,
+          includeAdmixture,
+          dimensions: m.dimensions,
+          rates,
+          shutteringMaterial,
+          shutteringRateUnit,
+          shutteringReuseCycles,
+          shutteringWastagePercent,
+        },
       });
-      msg += `*📊 CUMULATIVE PROCUREMENT TOTALS:*\n`;
-      msg += `• Total Concrete: *${takeoffSummary.totalConcreteM3} m³*\n`;
-      msg += `• Cement (50kg bags): *${takeoffSummary.totalCementBags} Bags*\n`;
-      msg += `• Sand: *${takeoffSummary.totalSandBrass} Brass*\n`;
-      msg += `• Aggregate: *${takeoffSummary.totalAggBrass} Brass*\n`;
-      msg += `• Steel Rebar: *${takeoffSummary.totalSteelKg.toLocaleString()} kg* (*${takeoffSummary.totalSteelTonnes} MT*)\n`;
-      msg += `• Formwork Shuttering: *${takeoffSummary.totalShutteringSqFt.toLocaleString()} sq.ft*\n`;
-      msg += `• Total Budget: *₹${takeoffSummary.totalCost.toLocaleString('en-IN')}*\n`;
-    } else {
-      msg += `*Element:* ${activeCalc.specDescription}\n`;
-      msg += `*Mix Grade:* ${mixGrade} (${RCC_MIX_GRADES[mixGrade]?.name})\n`;
-      msg += `*Concrete Volume:* ${activeCalc.wetVolumeWithWastageM3} m³ (${activeCalc.wetVolumeCuFt} cu.ft)\n\n`;
-      msg += `*Material Requirements:*\n`;
-      msg += `• Cement: *${activeCalc.cementBags} Bags* (${activeCalc.cementTonnes} T)\n`;
-      msg += `• Sand: *${activeCalc.sandBrass} Brass* (${activeCalc.sandCuFt} cu.ft)\n`;
-      msg += `• Coarse Aggregate: *${activeCalc.aggBrass} Brass* (${activeCalc.aggCuFt} cu.ft)\n`;
-      msg += `• Steel Rebar (${steelGrade}): *${activeCalc.steelWeightKg.toLocaleString()} kg* (${activeCalc.steelTonnes} MT)\n`;
-      msg += `• Shuttering Contact: *${activeCalc.shutteringAreaSqFt} sq.ft* (~${activeCalc.shutteringPlySheets} sheets)\n`;
-      msg += `• Total Cost: *₹${activeCalc.totalCost.toLocaleString('en-IN')}*\n`;
-    }
+    });
 
-    msg += `\n_Generated via Toolique.in RCC Calculator_`;
-    return msg;
+    setBoqItems(createdItems);
+    notify(`Loaded sample ${preset.name} preset (${createdItems.length} editable members).`);
   };
 
-  // Generate Professional Standardized PDF RCC BOQ & BBS Report
-  const generatePDF = () => {
+  // LocalStorage Project Save / Load / Delete / JSON
+  const persistSavedProjects = (nextList: SavedRCCProjectRecord[]) => {
+    setSavedProjects(nextList);
     try {
-      const displayCost = takeoffList.length > 0 ? takeoffSummary.totalCost : activeCalc.totalCost;
-      const displayConcrete = takeoffList.length > 0 ? takeoffSummary.totalConcreteM3 : activeCalc.wetVolumeWithWastageM3;
-      const displaySteel = takeoffList.length > 0 ? takeoffSummary.totalSteelKg : activeCalc.steelWeightKg;
-      const displaySteelT = takeoffList.length > 0 ? takeoffSummary.totalSteelTonnes : activeCalc.steelTonnes;
-      const displayShuttering = takeoffList.length > 0 ? takeoffSummary.totalShutteringSqFt : activeCalc.shutteringAreaSqFt;
-
-      const materialRows = [
-        {
-          item: 'OPC / PPC Cement (50kg bags)',
-          qty: `${activeCalc.cementBags} Bags (${activeCalc.cementTonnes} MT)`,
-          rate: `₹${prices.cement}/bag`,
-          total: `₹${activeCalc.cementCost.toLocaleString('en-IN')}`,
-        },
-        {
-          item: 'Fine Sand (River / M-Sand)',
-          qty: `${activeCalc.sandBrass} Brass (${activeCalc.sandCuFt} cu.ft)`,
-          rate: `₹${prices.sand}/cu.ft`,
-          total: `₹${activeCalc.sandCost.toLocaleString('en-IN')}`,
-        },
-        {
-          item: 'Coarse Aggregate (10mm + 20mm)',
-          qty: `${activeCalc.aggBrass} Brass (${activeCalc.aggCuFt} cu.ft)`,
-          rate: `₹${prices.aggregate}/cu.ft`,
-          total: `₹${activeCalc.aggregateCost.toLocaleString('en-IN')}`,
-        },
-        {
-          item: `TMT Rebar Steel (${steelGrade})`,
-          qty: `${activeCalc.steelWeightKg.toLocaleString()} kg (${activeCalc.steelTonnes} MT)`,
-          rate: `₹${prices.steel}/kg`,
-          total: `₹${activeCalc.steelCost.toLocaleString('en-IN')}`,
-        },
-        {
-          item: 'Shuttering / Formwork Contact Area',
-          qty: `${activeCalc.shutteringAreaSqFt.toLocaleString()} sq.ft (~${activeCalc.shutteringPlySheets} sheets)`,
-          rate: `₹${prices.shuttering}/sq.ft`,
-          total: `₹${activeCalc.shutteringCost.toLocaleString('en-IN')}`,
-        },
-        {
-          item: 'GI Binding Wire (18 Gauge)',
-          qty: `${activeCalc.bindingWireKg} kg (included in BBS)`,
-          rate: 'Site Std',
-          total: '-',
-        },
-        {
-          item: 'PVC / Concrete Cover Blocks',
-          qty: `${activeCalc.coverBlocksCount} Pcs (${DEFAULT_STEEL_RATIOS[elementType]?.clearCoverMm || 20}mm Cover)`,
-          rate: 'Included',
-          total: '-',
-        },
-      ];
-
-      if (includeAdmixture) {
-        materialRows.push({
-          item: 'Waterproofing Admixture',
-          qty: `${activeCalc.admixtureLiters} Liters (200ml/bag)`,
-          rate: `₹${admixtureRate}/L`,
-          total: `₹${activeCalc.admixtureCost.toLocaleString('en-IN')}`,
-        });
-      }
-
-      const bbsRows = [
-        {
-          dia: 'Ø8 mm',
-          app: 'Stirrups, Column Ties & Distribution Bars',
-          kg: `${activeCalc.rebarSplits.dia8mmKg.toLocaleString()} kg`,
-          mt: `${(activeCalc.rebarSplits.dia8mmKg / 1000).toFixed(3)} MT`,
-        },
-        {
-          dia: 'Ø10 mm',
-          app: 'Slab Main / Distribution & Mesh Reinforcement',
-          kg: `${activeCalc.rebarSplits.dia10mmKg.toLocaleString()} kg`,
-          mt: `${(activeCalc.rebarSplits.dia10mmKg / 1000).toFixed(3)} MT`,
-        },
-        {
-          dia: 'Ø12 mm',
-          app: 'Slab Main Rebar, Column Longitudinal & Footing Mat',
-          kg: `${activeCalc.rebarSplits.dia12mmKg.toLocaleString()} kg`,
-          mt: `${(activeCalc.rebarSplits.dia12mmKg / 1000).toFixed(3)} MT`,
-        },
-        {
-          dia: 'Ø16 mm',
-          app: 'Beam Tension / Compression & Column Main Bars',
-          kg: `${activeCalc.rebarSplits.dia16mmKg.toLocaleString()} kg`,
-          mt: `${(activeCalc.rebarSplits.dia16mmKg / 1000).toFixed(3)} MT`,
-        },
-      ];
-
-      if (activeCalc.rebarSplits.dia20mmKg > 0) {
-        bbsRows.push({
-          dia: 'Ø20 mm',
-          app: 'Heavy Structural Member & Foundation Columns',
-          kg: `${activeCalc.rebarSplits.dia20mmKg.toLocaleString()} kg`,
-          mt: `${(activeCalc.rebarSplits.dia20mmKg / 1000).toFixed(3)} MT`,
-        });
-      }
-
-      downloadPdfReport({
-        title: 'RCC Structural BOQ & Reinforcement Schedule',
-        subtitle: 'IS 456:2000 & SP 34 Reinforced Cement Concrete Procurement Indent',
-        category: 'civil',
-        complianceBadge: 'IS 456 & SP 34 COMPLIANT',
-        referenceId: `RCC-BOQ-${Date.now().toString().slice(-6)}`,
-        theme: 'brand',
-        kpis: [
-          {
-            label: 'Total Estimated Budget',
-            value: `₹${displayCost.toLocaleString('en-IN')}`,
-            subtext: 'Market Material & Formwork Rates',
-            highlight: true,
-          },
-          {
-            label: 'Total Concrete Volume',
-            value: `${displayConcrete} m³`,
-            subtext: `Grade ${mixGrade} (${RCC_MIX_GRADES[mixGrade]?.name || mixGrade})`,
-          },
-          {
-            label: 'TMT Steel Reinforcement',
-            value: `${displaySteel.toLocaleString()} kg`,
-            subtext: `${displaySteelT} MT • ${steelGrade}`,
-          },
-          {
-            label: 'Shuttering Contact Area',
-            value: `${displayShuttering.toLocaleString()} sq.ft`,
-            subtext: `~${Math.ceil(displayShuttering / 32)} Plywood Sheets`,
-          },
-        ],
-        parameters: [
-          { label: 'Structural Member', value: elementType.toUpperCase().replace('_', ' ') },
-          { label: 'Mix Grade Design', value: `${mixGrade} (${RCC_MIX_GRADES[mixGrade]?.name})` },
-          { label: 'Rebar Steel Grade', value: steelGrade },
-          { label: 'Wastage Allowance', value: `${wastagePercent}% Included` },
-          { label: 'Clear Cover', value: `${DEFAULT_STEEL_RATIOS[elementType]?.clearCoverMm || 20} mm (IS 456)` },
-          { label: 'Admixture', value: includeAdmixture ? 'Integral Waterproofing (200ml/bag)' : 'None' },
-        ],
-        tables: [
-          {
-            title: '1. Material Procurement & Indent Schedule',
-            badge: 'SCHEDULE A',
-            columns: [
-              { header: 'Material / Item Description', dataKey: 'item', width: 66 },
-              { header: 'Quantity / Packaging', dataKey: 'qty', width: 48 },
-              { header: 'Unit Rate', dataKey: 'rate', width: 34, align: 'right' },
-              { header: 'Total (₹)', dataKey: 'total', width: 34, align: 'right' },
-            ],
-            rows: materialRows,
-            totalsRow: [
-              { dataKey: 'item', value: 'TOTAL ESTIMATED PROCUREMENT COST' },
-              { dataKey: 'total', value: `₹${displayCost.toLocaleString('en-IN')}` },
-            ],
-          },
-          {
-            title: '2. Bar Bending Schedule (BBS) Diameter Estimates',
-            badge: 'SP 34',
-            columns: [
-              { header: 'Bar Diameter', dataKey: 'dia', width: 32 },
-              { header: 'Standard Structural Application', dataKey: 'app', width: 82 },
-              { header: 'Weight (kg)', dataKey: 'kg', width: 34, align: 'right' },
-              { header: 'Metric Tonnes', dataKey: 'mt', width: 34, align: 'right' },
-            ],
-            rows: bbsRows,
-          },
-        ],
-        disclaimers: [
-          'Calculated strictly per Indian Standards IS 456:2000 (Plain and Reinforced Concrete Code of Practice) and SP 34 (Handbook on Concrete Reinforcement and Detailing).',
-          'Quantities include standard dry-to-wet conversion factor (1.54) and specified wastage allowance. Site verification required for lap lengths, crank bars, and hook deductions.',
-          'Material rates reflect standard regional benchmark averages. Procuring contractors must confirm real-time quotes with local suppliers prior to purchase.',
-        ],
-        includeSignoff: true,
-        fileName: `RCC_BOQ_${elementType}_${Date.now().toString().slice(-4)}.pdf`,
-      });
-    } catch (e) {
-      alert('Error generating RCC BOQ PDF: ' + e);
+      localStorage.setItem(SAVED_PROJECTS_KEY, JSON.stringify(nextList));
+    } catch {
+      // ignore storage quota errors
     }
+  };
+
+  const handleSaveProject = () => {
+    const id = activeSavedId || `rcc_proj_${Date.now()}`;
+    const rec: SavedRCCProjectRecord = {
+      id,
+      updatedAt: new Date().toISOString(),
+      metadata: project,
+      floors,
+      boqItems,
+    };
+    const exists = savedProjects.some((p) => p.id === id);
+    const next = exists
+      ? savedProjects.map((p) => (p.id === id ? rec : p))
+      : [rec, ...savedProjects];
+    persistSavedProjects(next);
+    setActiveSavedId(id);
+    notify('Project saved locally!');
+  };
+
+  const handleLoadProject = (recordId: string) => {
+    const found = savedProjects.find((p) => p.id === recordId);
+    if (!found) return;
+    setActiveSavedId(found.id);
+    setProject(found.metadata);
+    setUnitMode(found.metadata.unitMode || 'metric');
+    setFloors(found.floors);
+    setActiveFloorId(found.floors[0]?.id || 'fl_1');
+    setBoqItems(found.boqItems);
+    notify(`Loaded project "${found.metadata.projectName}"`);
+  };
+
+  const handleNewProject = () => {
+    setActiveSavedId('');
+    setProject({
+      projectName: 'New RCC Estimate',
+      clientName: '',
+      projectLocation: 'India',
+      projectType: 'Residential',
+      calculationDate: new Date().toISOString().slice(0, 10),
+      unitMode: 'metric',
+    });
+    setFloors([{ id: 'fl_1', name: 'Ground Floor', order: 1 }]);
+    setActiveFloorId('fl_1');
+    setBoqItems([]);
+    setBbsRows([]);
+    notify('Started new blank project');
+  };
+
+  const handleDuplicateProject = () => {
+    setActiveSavedId('');
+    setProject((p) => ({ ...p, projectName: `${p.projectName} (Copy)` }));
+    notify('Duplicated current project in workspace (click Save to store).');
+  };
+
+  const handleDeleteSavedProject = (recordId: string) => {
+    const next = savedProjects.filter((p) => p.id !== recordId);
+    persistSavedProjects(next);
+    if (activeSavedId === recordId) setActiveSavedId('');
+    notify('Saved project deleted');
+  };
+
+  const handleExportProjectJSON = () => {
+    const data = {
+      schemaVersion: 'toolique-rcc-v2',
+      project,
+      floors,
+      boqItems,
+      bbsRows,
+      rates,
+      markups,
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${project.projectName.replace(/\s+/g, '_')}_RCC_Project.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportProjectJSON = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(String(ev.target?.result || ''));
+        if (parsed?.project && Array.isArray(parsed?.boqItems)) {
+          setProject(parsed.project);
+          if (Array.isArray(parsed.floors) && parsed.floors.length > 0) {
+            setFloors(parsed.floors);
+            setActiveFloorId(parsed.floors[0].id);
+          }
+          setBoqItems(parsed.boqItems);
+          if (Array.isArray(parsed.bbsRows)) setBbsRows(parsed.bbsRows);
+          if (parsed.rates) setRates(parsed.rates);
+          if (parsed.markups) setMarkups(parsed.markups);
+          notify('RCC Project JSON imported!');
+        } else {
+          notify('Invalid RCC JSON file.');
+        }
+      } catch {
+        notify('Could not parse JSON file.');
+      }
+    };
+    reader.readAsText(file);
   };
 
   const handleReset = () => {
     setElementType('slab');
     setUnitMode('metric');
     setMixGrade('M20');
+    setMixMode('nominal');
+    setDesignMix(DEFAULT_DESIGN_MIX_BY_GRADE.M20);
     setQuantity(1);
     setWastagePercent(5);
+    setSteelWastagePercent(3);
     setSteelPercent(1.0);
-    setSlabLength(6.0);
-    setSlabWidth(4.5);
-    setSlabThickMm(125);
+    setSteelGrade('Fe 500D');
+    setEditingBoqItemId(null);
+    setDimensions(getMemberDefaultDimensions('slab', 'metric'));
     setPrices(DEFAULT_CIVIL_RATES);
     saveStoredRates(DEFAULT_CIVIL_RATES);
+    setRates(DEFAULT_RCC_RATES);
+    setMarkups(DEFAULT_RCC_MARKUPS);
   };
 
+  const reportPayload: RCCReportPayload = {
+    project,
+    floors,
+    boqItems,
+    consolidatedTotals: consolidatedBOQ,
+    activeConcrete: projectConcreteResult,
+    activeMixMode: mixMode,
+    activeShuttering: projectShutteringResult,
+    shutteringMaterialType: shutteringMaterial,
+    shutteringReuseCycles,
+    bbsSummary,
+    procurement: projectProcurement,
+    costBreakdown: projectCostBreakdown,
+    rates,
+    markups,
+  };
+
+  // Clipboard & WhatsApp Generators (Preserved)
+  const getBOQSummaryText = (): string => {
+    return `*RCC Structural BOQ & Reinforcement Schedule (Toolique)*
+----------------------------------------
+*Element:* ${activeEval.geometry.specDescription}
+*Concrete Grade:* ${mixGrade} (${RCC_MIX_GRADES[mixGrade]?.name}) [${mixMode.toUpperCase()}]
+*Concrete Volume:* ${activeEval.concrete.wetVolumeWithWastageM3} m³ (${activeEval.concrete.wetVolumeCuFt} cu.ft incl. ${wastagePercent}% wastage)
+*Steel Ratio:* ${steelPercent}% (${steelGrade}) -> *${activeEval.steel.procurementSteelWeightKg.toLocaleString()} kg* (${activeEval.steel.steelTonnes} MT)
+*Shuttering Area:* ${activeEval.shuttering.netContactAreaSqFt.toLocaleString()} sq.ft (${activeEval.shuttering.netContactAreaSqM} m²)
+----------------------------------------
+*MATERIALS BREAKDOWN:*
+• Cement (50kg): ${activeEval.concrete.cementBags} Bags (${activeEval.concrete.cementTonnes} MT)
+• Sand: ${activeEval.concrete.sandBrass} Brass (${activeEval.concrete.sandCuFt} cu.ft)
+• Aggregate (10/20mm): ${activeEval.concrete.aggBrass} Brass (${activeEval.concrete.aggCuFt} cu.ft)
+• Steel Rebar: ${activeEval.steel.procurementSteelWeightKg.toLocaleString()} kg (${activeEval.steel.steelTonnes} MT)
+• Shuttering Formwork: ${activeEval.shuttering.netContactAreaSqFt} sq.ft (~${activeEval.shuttering.plywoodSheets32SqFt} sheets)
+• GI Binding Wire: ~${activeEval.steel.bindingWireKg} kg | Cover Blocks: ~${activeEval.steel.coverBlocksCount} pcs
+• Mixing Water: ~${activeEval.concrete.waterLiters} Liters
+----------------------------------------
+*ESTIMATED DIRECT COST (Mat + Lab + Equip + Trans): ₹${activeEval.totalCost.toLocaleString('en-IN')}*
+----------------------------------------
+Preliminary estimation per IS 456:2000, IS 10262 & IS 1786.`;
+  };
+
+  const getWhatsAppMessage = (): string => {
+    let msg = `*🏗️ RCC STRUCTURAL BOQ & PROCUREMENT SCHEDULE*\n`;
+    msg += `*Project:* ${project.projectName}\n`;
+    msg += `*Standards:* IS 456:2000, IS 10262 & IS 2502\n\n`;
+    if (boqItems.length > 0) {
+      msg += `*📋 CONSOLIDATED PROJECT (${boqItems.length} Members across ${floors.length} Floor/s):*\n`;
+      msg += `• Total Concrete: *${consolidatedBOQ.totalConcreteM3} m³*\n`;
+      msg += `• Cement (50kg): *${projectProcurement.cement.bags} Bags*\n`;
+      msg += `• Sand: *${projectProcurement.sand.brass} Brass* | Agg: *${projectProcurement.aggregate.brass} Brass*\n`;
+      msg += `• Steel Rebar: *${projectProcurement.steel.procurementKg.toLocaleString()} kg* (*${projectProcurement.steel.tonnes} MT*)\n`;
+      msg += `• Shuttering: *${consolidatedBOQ.totalShutteringSqFt.toLocaleString()} sq.ft*\n`;
+      msg += `• Grand Total (incl. Markups & GST): *₹${projectCostBreakdown.grandTotal.toLocaleString('en-IN')}*\n`;
+    } else {
+      msg += `*Element:* ${activeEval.geometry.specDescription}\n`;
+      msg += `*Concrete:* ${activeEval.concrete.wetVolumeWithWastageM3} m³ (${mixGrade})\n`;
+      msg += `*Cement:* ${activeEval.concrete.cementBags} Bags | *Sand:* ${activeEval.concrete.sandBrass} Brass | *Agg:* ${activeEval.concrete.aggBrass} Brass\n`;
+      msg += `*Steel (${steelGrade}):* ${activeEval.steel.procurementSteelWeightKg.toLocaleString()} kg (${activeEval.steel.steelTonnes} MT)\n`;
+      msg += `*Estimated Direct Cost:* ₹${activeEval.totalCost.toLocaleString('en-IN')}\n`;
+    }
+    msg += `\n_Generated via Toolique.in RCC Calculator_`;
+    return msg;
+  };
+
+  const memberGroupTabs = [
+    { id: 'all', label: 'All (22)' },
+    { id: 'foundation', label: 'Foundation (6)' },
+    { id: 'columns', label: 'Columns (2)' },
+    { id: 'beams', label: 'Beams (4)' },
+    { id: 'slabs', label: 'Slabs (3)' },
+    { id: 'walls_stairs', label: 'Walls & Stairs (4)' },
+    { id: 'special', label: 'Special / Custom (3)' },
+  ];
+
+  const visibleCatalogMembers = useMemo(() => {
+    const all = Object.values(RCC_MEMBER_CATALOG);
+    if (memberGroupTab === 'all') return all;
+    return all.filter((m) => m.groupTab === memberGroupTab);
+  }, [memberGroupTab]);
+
+  const activeMemberMeta = RCC_MEMBER_CATALOG[elementType];
+
   return (
-    <div className="max-w-5xl mx-auto space-y-8 text-left">
-      {/* Action Toolbar */}
-      <div className="flex flex-wrap justify-between items-center gap-3 pb-4 border-b border-zinc-200 dark:border-zinc-800">
-        <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-            IS 456 &amp; SP 34 Compliant
+    <div className="max-w-5xl mx-auto space-y-6 text-left">
+      {statusBanner && (
+        <div className="p-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold text-center shadow-sm">
+          {statusBanner}
+        </div>
+      )}
+
+      {/* Action Toolbar (Preserved + Polished Carded Command Bar) */}
+      <div className="p-3 sm:px-4 rounded-2xl bg-white/95 dark:bg-zinc-900/95 border border-zinc-200 dark:border-zinc-800 shadow-xs flex flex-wrap justify-between items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60">
+            IS 456 • IS 10262 • IS 1786 • IS 2502
           </span>
+          {boqItems.length > 0 && (
+            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 font-mono">
+              Project: ₹{projectCostBreakdown.grandTotal.toLocaleString('en-IN')}
+            </span>
+          )}
         </div>
 
-        {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Unit Switcher Component */}
           <UnitSwitcher<'metric' | 'feet'>
             value={unitMode}
-            onChange={setUnitMode}
+            onChange={handleUnitModeChange}
             options={[
               { id: 'metric', label: 'Metric (m/mm)', shortLabel: 'Metric' },
               { id: 'feet', label: 'Imperial (ft/in)', shortLabel: 'Imperial' },
@@ -835,79 +926,193 @@ Calculated per IS 456:2000 & SP 34 standard civil engineering codes.`;
           />
 
           <button
-            onClick={generatePDF}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60 text-xs font-bold hover:bg-indigo-100 transition shadow-sm"
+            type="button"
+            onClick={() => exportRCCToPDF(reportPayload)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition shadow-xs"
           >
-            <Printer className="w-3.5 h-3.5" />
-            <span>PDF Indent</span>
+            <Download className="w-3.5 h-3.5" />
+            <span>PDF Report</span>
           </button>
 
-          <ShareWhatsApp
-            text={getWhatsAppMessage}
-            label="Share Requisition"
-          />
+          <button
+            type="button"
+            onClick={() => exportRCCToExcel(reportPayload)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold hover:bg-emerald-100 transition shadow-2xs"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>Excel</span>
+          </button>
 
           <button
+            type="button"
+            onClick={() => exportRCCToCSV(reportPayload)}
+            className="px-2.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-xs font-bold hover:bg-zinc-200 dark:hover:bg-zinc-700 transition"
+          >
+            CSV
+          </button>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="p-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition"
+            title="Print Report"
+          >
+            <Printer className="w-4 h-4" />
+          </button>
+
+          <ShareWhatsApp text={getWhatsAppMessage} label="Share" />
+
+          <button
+            type="button"
             onClick={handleReset}
-            className="p-1.5 rounded-xl text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
-            title="Reset"
+            className="p-1.5 rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
+            title="Reset Calculator"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* 1. Structural Element Selector */}
-      <div className="space-y-2">
-        <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider block">
-          1. Select RCC Structural Member
-        </label>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-          {[
-            { id: 'slab', name: 'Roof / Floor Slab', desc: '1.0% Steel • 20mm Cover' },
-            { id: 'beam', name: 'RCC Beam', desc: '1.8% Steel • Stirrups' },
-            { id: 'column_rect', name: 'Rect Column', desc: '2.5% Steel • 40mm Cover' },
-            { id: 'column_round', name: 'Round Column', desc: '2.5% Steel • Spiral Ties' },
-            { id: 'footing', name: 'Isolated Footing', desc: '0.8% Steel • 50mm Cover' },
-            { id: 'retaining_wall', name: 'Retaining Wall', desc: '1.2% Steel • 2 Faces' },
-            { id: 'stairs', name: 'RCC Staircase', desc: 'Waist Slab + Steps' },
-            { id: 'lintel_chajja', name: 'Lintel & Chajja', desc: 'Door Lintel + Sunshade' },
-            { id: 'direct_volume', name: 'Direct Volume (m³)', desc: 'Custom Mix & Ratio' },
-          ].map((el) => (
-            <button
-              key={el.id}
-              onClick={() => setElementType(el.id as RCCElementType)}
-              className={`p-2.5 rounded-xl border text-left transition ${
-                elementType === el.id
-                  ? 'bg-indigo-500/10 border-indigo-500 text-indigo-600 dark:text-indigo-400 ring-2 ring-indigo-500/20 shadow-sm'
-                  : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800/60'
-              }`}
-            >
-              <div className="text-xs font-bold truncate">{el.name}</div>
-              <div className="text-[10px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">{el.desc}</div>
-            </button>
-          ))}
+      {/* Project Manager, Presets & Multi-Floor Switcher */}
+      <ProjectHeaderAndPresets
+        project={project}
+        onUpdateProject={(patch) => setProject((p) => ({ ...p, ...patch }))}
+        savedProjects={savedProjects}
+        activeSavedId={activeSavedId}
+        onNewProject={handleNewProject}
+        onSaveProject={handleSaveProject}
+        onLoadProject={handleLoadProject}
+        onDuplicateProject={handleDuplicateProject}
+        onDeleteProject={handleDeleteSavedProject}
+        onExportProjectJSON={handleExportProjectJSON}
+        onImportProjectJSON={handleImportProjectJSON}
+        onApplyPreset={handleApplyPreset}
+        floors={floors}
+        activeFloorId={activeFloorId}
+        boqItems={boqItems}
+        onSelectFloor={setActiveFloorId}
+        onAddFloor={handleAddFloor}
+        onDuplicateFloor={handleDuplicateFloor}
+        onCopyFloorMembers={handleCopyFloorMembers}
+        onDeleteFloor={handleDeleteFloor}
+      />
+
+      {/* 1. Structural Element Selector (Expanded 22 Members with Polished Card Grid) */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+              <Layers className="w-4 h-4" />
+            </div>
+            <div>
+              <label className="text-xs font-extrabold text-zinc-800 dark:text-zinc-100 uppercase tracking-wider block">
+                1. Select RCC Structural Member
+              </label>
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                Active: <strong className="text-indigo-600 dark:text-indigo-400">{activeMemberMeta.name}</strong> ({activeMemberMeta.boqCategory} • {activeMemberMeta.clearCoverMm}mm clear cover)
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1">
+            {memberGroupTabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setMemberGroupTab(t.id)}
+                className={`px-3 py-1 rounded-full text-[11px] font-bold border transition ${
+                  memberGroupTab === t.id
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                    : 'bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:border-indigo-400'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+          {visibleCatalogMembers.map((el) => {
+            const isSelected = elementType === el.id;
+            return (
+              <button
+                key={el.id}
+                type="button"
+                onClick={() => handleSelectElementType(el.id)}
+                className={`group relative p-3 rounded-2xl border text-left transition-all duration-150 hover:-translate-y-0.5 flex flex-col justify-between min-h-[84px] ${
+                  isSelected
+                    ? 'bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-500 text-indigo-700 dark:text-indigo-300 ring-2 ring-indigo-500/20 shadow-sm'
+                    : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/40 text-zinc-700 dark:text-zinc-300 hover:border-indigo-300 hover:bg-white dark:hover:bg-zinc-900'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1 mb-1.5">
+                  <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md ${
+                    isSelected
+                      ? 'bg-indigo-600/15 text-indigo-700 dark:text-indigo-300'
+                      : 'bg-zinc-200/70 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400'
+                  }`}>
+                    {el.boqCategory.split(' ')[0]}
+                  </span>
+                  {isSelected ? (
+                    <span className="w-4 h-4 rounded-full bg-indigo-600 text-white inline-flex items-center justify-center shrink-0">
+                      <Check className="w-2.5 h-2.5" />
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-mono text-zinc-400">{el.clearCoverMm}mm</span>
+                  )}
+                </div>
+
+                <div>
+                  <div className="text-xs font-extrabold truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                    {el.name}
+                  </div>
+                  <div className="text-[10px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5 font-mono">
+                    ~{el.stdSteelPct}% steel
+                  </div>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Main Grid: Parameters & Results */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {/* Main 2-Column Layout: Parameters (7) & Results (5) (Preserved) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left 7 Columns: Form Controls */}
         <div className="lg:col-span-7 space-y-5 p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm">
-          {/* Concrete Mix Grade Selector */}
+          {/* Concrete Mix Grade & Mode + TMT Steel Rebar Grade */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                Concrete Mix Grade (IS 456)
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                  Concrete Mix Grade (IS 456)
+                </label>
+                <div className="flex items-center bg-zinc-100 dark:bg-zinc-800 p-0.5 rounded-md text-[10px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setMixMode('nominal')}
+                    className={`px-1.5 py-0.5 rounded ${mixMode === 'nominal' ? 'bg-white dark:bg-zinc-900 text-indigo-600' : 'text-zinc-500'}`}
+                  >
+                    Nominal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMixMode('design')}
+                    className={`px-1.5 py-0.5 rounded ${mixMode === 'design' ? 'bg-white dark:bg-zinc-900 text-indigo-600' : 'text-zinc-500'}`}
+                  >
+                    Design
+                  </button>
+                </div>
+              </div>
               <select
                 value={mixGrade}
-                onChange={(e) => setMixGrade(e.target.value)}
+                onChange={(e) => handleMixGradeChange(e.target.value as ConcreteGradeCode)}
                 className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
               >
                 {Object.values(RCC_MIX_GRADES).map((g) => (
                   <option key={g.grade} value={g.grade}>
-                    {g.name} - {g.strengthMpa} MPa ({g.recommendedFor.substring(0, 32)}...)
+                    {g.name} - {g.strengthMpa} MPa
                   </option>
                 ))}
               </select>
@@ -915,14 +1120,14 @@ Calculated per IS 456:2000 & SP 34 standard civil engineering codes.`;
 
             <div>
               <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                TMT Steel Rebar Grade
+                TMT Steel Rebar Grade (IS 1786)
               </label>
               <select
                 value={steelGrade}
-                onChange={(e) => setSteelGrade(e.target.value)}
+                onChange={(e) => setSteelGrade(e.target.value as SteelGradeCode)}
                 className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
               >
-                <option value="Fe 500D">Fe 500D (Super Ductile / Earthquake Std)</option>
+                <option value="Fe 500D">Fe 500D (Super Ductile / Seismic Std)</option>
                 <option value="Fe 550D">Fe 550D (High Tensile Heavy RCC)</option>
                 <option value="Fe 500">Fe 500 (Standard Commercial)</option>
                 <option value="Fe 415">Fe 415 (General Low-Rise)</option>
@@ -930,386 +1135,43 @@ Calculated per IS 456:2000 & SP 34 standard civil engineering codes.`;
             </div>
           </div>
 
+          {activeEval.concrete.modeWarning && (
+            <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 text-[11px] text-amber-800 dark:text-amber-300 flex items-start gap-2">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>{activeEval.concrete.modeWarning}</span>
+            </div>
+          )}
+
           {/* Dynamic Element Inputs */}
-          <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800/80 space-y-4">
-            {/* 1. Slab */}
-            {elementType === 'slab' && (
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Length ({unitMode === 'metric' ? 'm' : 'ft'})
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={slabLength || ''}
-                    onChange={(e) => setSlabLength(Math.max(0.1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Width ({unitMode === 'metric' ? 'm' : 'ft'})
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={slabWidth || ''}
-                    onChange={(e) => setSlabWidth(Math.max(0.1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Thickness ({unitMode === 'metric' ? 'mm' : 'in'})
-                  </label>
-                  <input
-                    type="number"
-                    value={slabThickMm || ''}
-                    onChange={(e) => setSlabThickMm(Math.max(1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-            )}
+          <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800/80 space-y-3">
+            <MemberDimensionInputs
+              elementType={elementType}
+              unitMode={unitMode}
+              dimensions={dimensions}
+              onChange={(patch) => setDimensions((d) => ({ ...d, ...patch }))}
+            />
 
-            {/* 2. Beam */}
-            {elementType === 'beam' && (
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Length ({unitMode === 'metric' ? 'm' : 'ft'})
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={beamLength || ''}
-                    onChange={(e) => setBeamLength(Math.max(0.1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Width ({unitMode === 'metric' ? 'mm' : 'in'})
-                  </label>
-                  <input
-                    type="number"
-                    value={beamWidthMm || ''}
-                    onChange={(e) => setBeamWidthMm(Math.max(1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Depth ({unitMode === 'metric' ? 'mm' : 'in'})
-                  </label>
-                  <input
-                    type="number"
-                    value={beamDepthMm || ''}
-                    onChange={(e) => setBeamDepthMm(Math.max(1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* 3. Column Rect */}
-            {elementType === 'column_rect' && (
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Width ({unitMode === 'metric' ? 'mm' : 'in'})
-                  </label>
-                  <input
-                    type="number"
-                    value={colWidthMm || ''}
-                    onChange={(e) => setColWidthMm(Math.max(1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Depth ({unitMode === 'metric' ? 'mm' : 'in'})
-                  </label>
-                  <input
-                    type="number"
-                    value={colDepthMm || ''}
-                    onChange={(e) => setColDepthMm(Math.max(1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Height ({unitMode === 'metric' ? 'm' : 'ft'})
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={colHeight || ''}
-                    onChange={(e) => setColHeight(Math.max(0.1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* 4. Column Round */}
-            {elementType === 'column_round' && (
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Diameter ({unitMode === 'metric' ? 'mm' : 'in'})
-                  </label>
-                  <input
-                    type="number"
-                    value={roundColDiaMm || ''}
-                    onChange={(e) => setRoundColDiaMm(Math.max(1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Height ({unitMode === 'metric' ? 'm' : 'ft'})
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={roundColHeight || ''}
-                    onChange={(e) => setRoundColHeight(Math.max(0.1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* 5. Footing */}
-            {elementType === 'footing' && (
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Length ({unitMode === 'metric' ? 'm' : 'ft'})
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={footingLength || ''}
-                    onChange={(e) => setFootingLength(Math.max(0.1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Width ({unitMode === 'metric' ? 'm' : 'ft'})
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={footingWidth || ''}
-                    onChange={(e) => setFootingWidth(Math.max(0.1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Depth ({unitMode === 'metric' ? 'mm' : 'in'})
-                  </label>
-                  <input
-                    type="number"
-                    value={footingDepthMm || ''}
-                    onChange={(e) => setFootingDepthMm(Math.max(1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* 6. Retaining Wall */}
-            {elementType === 'retaining_wall' && (
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Length ({unitMode === 'metric' ? 'm' : 'ft'})
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={wallLength || ''}
-                    onChange={(e) => setWallLength(Math.max(0.1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Height ({unitMode === 'metric' ? 'm' : 'ft'})
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={wallHeight || ''}
-                    onChange={(e) => setWallHeight(Math.max(0.1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Thickness ({unitMode === 'metric' ? 'mm' : 'in'})
-                  </label>
-                  <input
-                    type="number"
-                    value={wallThickMm || ''}
-                    onChange={(e) => setWallThickMm(Math.max(1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* 7. Stairs */}
-            {elementType === 'stairs' && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Flight Width ({unitMode === 'metric' ? 'm' : 'ft'})
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={stairWidth || ''}
-                    onChange={(e) => setStairWidth(Math.max(0.1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Step Count (Risers)
-                  </label>
-                  <input
-                    type="number"
-                    value={stairStepsCount || ''}
-                    onChange={(e) => setStairStepsCount(Math.max(1, parseInt(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Tread ({unitMode === 'metric' ? 'mm' : 'in'})
-                  </label>
-                  <input
-                    type="number"
-                    value={stairTreadMm || ''}
-                    onChange={(e) => setStairTreadMm(Math.max(1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Riser ({unitMode === 'metric' ? 'mm' : 'in'})
-                  </label>
-                  <input
-                    type="number"
-                    value={stairRiserMm || ''}
-                    onChange={(e) => setStairRiserMm(Math.max(1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Waist Slab ({unitMode === 'metric' ? 'mm' : 'in'})
-                  </label>
-                  <input
-                    type="number"
-                    value={stairWaistMm || ''}
-                    onChange={(e) => setStairWaistMm(Math.max(1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* 8. Lintel & Chajja */}
-            {elementType === 'lintel_chajja' && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Lintel Length ({unitMode === 'metric' ? 'm' : 'ft'})
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={lintelLength || ''}
-                    onChange={(e) => setLintelLength(Math.max(0.1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Wall Width ({unitMode === 'metric' ? 'mm' : 'in'})
-                  </label>
-                  <input
-                    type="number"
-                    value={lintelWidthMm || ''}
-                    onChange={(e) => setLintelWidthMm(Math.max(1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Lintel Depth ({unitMode === 'metric' ? 'mm' : 'in'})
-                  </label>
-                  <input
-                    type="number"
-                    value={lintelDepthMm || ''}
-                    onChange={(e) => setLintelDepthMm(Math.max(1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Chajja Proj ({unitMode === 'metric' ? 'mm' : 'in'})
-                  </label>
-                  <input
-                    type="number"
-                    value={chajjaProjMm || ''}
-                    onChange={(e) => setChajjaProjMm(Math.max(1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                    Chajja Thick ({unitMode === 'metric' ? 'mm' : 'in'})
-                  </label>
-                  <input
-                    type="number"
-                    value={chajjaThickMm || ''}
-                    onChange={(e) => setChajjaThickMm(Math.max(1, parseFloat(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* 9. Direct Volume */}
-            {elementType === 'direct_volume' && (
-              <div>
-                <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1">
-                  Concrete Volume ({unitMode === 'metric' ? 'm³' : 'cu.ft'})
-                </label>
-                <input
-                  type="number"
-                  step="0.1"
-                  value={directVolume || ''}
-                  onChange={(e) => setDirectVolume(Math.max(0.1, parseFloat(e.target.value) || 0))}
-                  className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                />
-              </div>
-            )}
+            <div>
+              <label className="block text-[11px] font-bold text-zinc-500 mb-1">
+                Member Description / Tag (Optional — for BOQ Schedule)
+              </label>
+              <input
+                type="text"
+                value={memberCustomDesc}
+                onChange={(e) => setMemberCustomDesc(e.target.value)}
+                placeholder={`e.g. ${activeMemberMeta.name} (${floors.find((f) => f.id === activeFloorId)?.name || 'Ground Floor'})`}
+                className="saas-input py-1.5 px-3 text-xs"
+              />
+            </div>
           </div>
 
           {/* Steel Percentage, Element Count, and Wastage */}
-          <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800/80 grid grid-cols-3 gap-3">
+          <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800/80 grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
               <div className="flex justify-between items-center mb-1">
-                <label className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300">Steel Ratio (%)</label>
+                <label className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300" title={activeMemberMeta.is456Note}>
+                  Steel Ratio (%)
+                </label>
                 <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-mono font-bold">
                   {(steelPercent * 78.5).toFixed(0)} kg/m³
                 </span>
@@ -1317,8 +1179,8 @@ Calculated per IS 456:2000 & SP 34 standard civil engineering codes.`;
               <input
                 type="number"
                 step="0.1"
-                min="0.4"
-                max="6.0"
+                min="0.1"
+                max="8.0"
                 value={steelPercent || ''}
                 onChange={(e) => setSteelPercent(Math.max(0.1, parseFloat(e.target.value) || 0))}
                 className="w-full px-2.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
@@ -1331,7 +1193,7 @@ Calculated per IS 456:2000 & SP 34 standard civil engineering codes.`;
                 type="number"
                 min="1"
                 value={quantity || ''}
-                onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 0))}
+                onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value, 10) || 1))}
                 className="w-full px-2.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
               />
             </div>
@@ -1340,20 +1202,35 @@ Calculated per IS 456:2000 & SP 34 standard civil engineering codes.`;
               <label className="block text-[11px] font-bold text-zinc-600 dark:text-zinc-300 mb-1">Concrete Wastage</label>
               <select
                 value={wastagePercent}
-                onChange={(e) => setWastagePercent(parseInt(e.target.value) || 0)}
+                onChange={(e) => setWastagePercent(parseInt(e.target.value, 10) || 0)}
                 className="w-full px-2 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-bold focus:outline-none"
               >
+                <option value={0}>0% (Net Vol)</option>
                 <option value={3}>+3% (Precise RMC)</option>
                 <option value={5}>+5% (Standard Site)</option>
                 <option value={8}>+8% (Manual Mix)</option>
                 <option value={10}>+10% (High Wastage)</option>
               </select>
             </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-zinc-600 dark:text-zinc-300 mb-1">Steel Wastage</label>
+              <select
+                value={steelWastagePercent}
+                onChange={(e) => setSteelWastagePercent(parseInt(e.target.value, 10) || 0)}
+                className="w-full px-2 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-bold focus:outline-none"
+              >
+                <option value={0}>0% (Net)</option>
+                <option value={2}>+2% (Pre-cut)</option>
+                <option value={3}>+3% (Standard)</option>
+                <option value={5}>+5% (Site Cut)</option>
+              </select>
+            </div>
           </div>
 
-          {/* Unit Rates Config */}
+          {/* Unit Rates Config (Preserved) */}
           <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
-            <div className="flex justify-between items-center mb-2">
+            <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
               <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
                 Live Material Procurement Rates (₹)
               </label>
@@ -1364,7 +1241,7 @@ Calculated per IS 456:2000 & SP 34 standard civil engineering codes.`;
                   onChange={(e) => setIncludeAdmixture(e.target.checked)}
                   className="rounded text-indigo-600 focus:ring-indigo-500"
                 />
-                <span>Include Admixture (₹130/L)</span>
+                <span>Include Admixture (₹{rates.admixtureLitre}/L)</span>
               </label>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -1372,6 +1249,7 @@ Calculated per IS 456:2000 & SP 34 standard civil engineering codes.`;
                 <span className="text-[10px] text-zinc-500 block mb-0.5">Cement (₹/bag)</span>
                 <input
                   type="number"
+                  min="0"
                   value={prices.cement}
                   onChange={(e) => handlePriceChange('cement', parseFloat(e.target.value) || 0)}
                   className="w-full px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 font-mono font-bold text-xs"
@@ -1381,6 +1259,7 @@ Calculated per IS 456:2000 & SP 34 standard civil engineering codes.`;
                 <span className="text-[10px] text-zinc-500 block mb-0.5">Steel (₹/kg)</span>
                 <input
                   type="number"
+                  min="0"
                   value={prices.steel}
                   onChange={(e) => handlePriceChange('steel', parseFloat(e.target.value) || 0)}
                   className="w-full px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 font-mono font-bold text-xs"
@@ -1390,152 +1269,240 @@ Calculated per IS 456:2000 & SP 34 standard civil engineering codes.`;
                 <span className="text-[10px] text-zinc-500 block mb-0.5">Sand (₹/cu ft)</span>
                 <input
                   type="number"
+                  min="0"
                   value={prices.sand}
                   onChange={(e) => handlePriceChange('sand', parseFloat(e.target.value) || 0)}
                   className="w-full px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 font-mono font-bold text-xs"
                 />
               </div>
               <div>
-                <span className="text-[10px] text-zinc-500 block mb-0.5">Shuttering (₹/sq ft)</span>
+                <span className="text-[10px] text-zinc-500 block mb-0.5">Shuttering (₹/{shutteringRateUnit})</span>
                 <input
                   type="number"
-                  value={prices.shuttering}
-                  onChange={(e) => handlePriceChange('shuttering', parseFloat(e.target.value) || 0)}
+                  min="0"
+                  value={rates.shutteringMaterialPerUnit}
+                  onChange={(e) => handleRateSettingChange('shutteringMaterialPerUnit', parseFloat(e.target.value) || 0)}
                   className="w-full px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 font-mono font-bold text-xs"
                 />
               </div>
             </div>
           </div>
 
-          {/* Add to Takeoff Button */}
-          <button
-            type="button"
-            onClick={handleAddToTakeoff}
-            className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add this Element to Structural BOQ Schedule</span>
-          </button>
+          {/* Add / Update Takeoff Button */}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleAddOrUpdateBOQ}
+              className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition shadow-sm"
+            >
+              <Plus className="w-4 h-4" />
+              <span>
+                {editingBoqItemId
+                  ? 'Save Updated Element to BOQ'
+                  : `Add this Element to ${floors.find((f) => f.id === activeFloorId)?.name || 'BOQ'} Schedule`}
+              </span>
+            </button>
+            {editingBoqItemId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingBoqItemId(null);
+                  setMemberCustomDesc('');
+                }}
+                className="px-3 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-bold text-zinc-600 dark:text-zinc-300"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Right 5 Columns: Results & Output Breakdown */}
+        {/* Right 5 Columns: Results & Output Breakdown (Preserved) */}
         <div className="lg:col-span-5 space-y-4">
-          {/* Primary Budget & Volume Card */}
           <div className="p-5 rounded-2xl bg-gradient-to-br from-indigo-50 to-blue-50 dark:from-indigo-950/40 dark:to-blue-950/20 border border-indigo-200 dark:border-indigo-800/80 shadow-sm space-y-4">
             <div className="flex justify-between items-start">
               <div>
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                  Total Estimated Cost
+                  {boqItems.length > 0 ? 'Active Element Direct Cost' : 'Total Estimated Cost'}
                 </span>
                 <div className="text-3xl font-black text-zinc-900 dark:text-white mt-1 font-mono tracking-tight">
-                  ₹{activeCalc.totalCost.toLocaleString('en-IN')}
+                  ₹{activeEval.totalCost.toLocaleString('en-IN')}
+                </div>
+                <div className="text-[10px] text-zinc-500 mt-0.5 font-mono">
+                  Mat ₹{activeEval.materialCost.toLocaleString('en-IN')} • Lab ₹{activeEval.labourCost.toLocaleString('en-IN')} • Equip/Trans ₹{(activeEval.equipmentCost + activeEval.transportCost).toLocaleString('en-IN')}
                 </div>
               </div>
 
-              <CopyButton
-                text={getBOQSummaryText}
-                label="Copy"
-                variant="primary"
-                size="sm"
-              />
+              <CopyButton text={getBOQSummaryText} label="Copy" variant="primary" size="sm" />
             </div>
 
-            {/* Quick Metrics */}
+            {activeEval.totalCost > 0 && (() => {
+              const tot = activeEval.totalCost;
+              const matPct = Math.round((activeEval.materialCost / tot) * 100);
+              const labPct = Math.round((activeEval.labourCost / tot) * 100);
+              const eqPct = Math.max(0, 100 - matPct - labPct);
+              return (
+                <div className="space-y-1.5">
+                  <div className="h-2 w-full rounded-full overflow-hidden flex bg-white/70 dark:bg-zinc-900/80 border border-indigo-200/60 dark:border-indigo-800/50">
+                    <div style={{ width: `${matPct}%` }} className="bg-indigo-600" title={`Material: ${matPct}%`} />
+                    <div style={{ width: `${labPct}%` }} className="bg-emerald-500" title={`Labour: ${labPct}%`} />
+                    <div style={{ width: `${eqPct}%` }} className="bg-amber-500" title={`Equipment/Transport: ${eqPct}%`} />
+                  </div>
+                  <div className="flex justify-between text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
+                    <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-indigo-600" />Material {matPct}%</span>
+                    <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />Labour {labPct}%</span>
+                    <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-amber-500" />Equip {eqPct}%</span>
+                  </div>
+                </div>
+              );
+            })()}
+
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="p-2 rounded-xl bg-white/80 dark:bg-zinc-900/80 border border-indigo-100 dark:border-indigo-900/40">
                 <span className="text-[10px] text-zinc-400 block font-semibold">Concrete Vol</span>
                 <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 font-mono">
-                  {activeCalc.wetVolumeWithWastageM3} m³
+                  {activeEval.concrete.wetVolumeWithWastageM3} m³
                 </span>
               </div>
               <div className="p-2 rounded-xl bg-white/80 dark:bg-zinc-900/80 border border-indigo-100 dark:border-indigo-900/40">
                 <span className="text-[10px] text-zinc-400 block font-semibold">TMT Rebar</span>
                 <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 font-mono">
-                  {activeCalc.steelWeightKg.toLocaleString()} kg
+                  {activeEval.steel.procurementSteelWeightKg.toLocaleString()} kg
                 </span>
               </div>
               <div className="p-2 rounded-xl bg-white/80 dark:bg-zinc-900/80 border border-indigo-100 dark:border-indigo-900/40">
                 <span className="text-[10px] text-zinc-400 block font-semibold">Shuttering</span>
                 <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 font-mono">
-                  {activeCalc.shutteringAreaSqFt} sq.ft
+                  {activeEval.shuttering.netContactAreaSqFt} sq.ft
                 </span>
               </div>
             </div>
 
-            {/* RMC Truck Pill */}
             <div className="pt-2 border-t border-indigo-200/60 dark:border-indigo-800/60 flex justify-between items-center text-xs">
               <span className="text-zinc-500 font-medium flex items-center gap-1">
                 <Truck className="w-3.5 h-3.5 text-indigo-500" />
                 <span>RMC Transit Mixers (6m³):</span>
               </span>
               <span className="font-bold text-indigo-700 dark:text-indigo-300 font-mono">
-                {activeCalc.rmcTrucks6m3} Trucks
+                {activeEval.concrete.rmcTrucks6m3} Trucks
               </span>
+            </div>
+
+            {/* Inline Formula Breakdown Toggle */}
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setShowFormulaDetails(!showFormulaDetails)}
+                className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 inline-flex items-center gap-1 hover:underline"
+              >
+                <span>{showFormulaDetails ? 'Hide' : 'Show'} Inline Calculation Formulas</span>
+                {showFormulaDetails ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+              </button>
+              {showFormulaDetails && (
+                <div className="mt-2 p-2.5 rounded-xl bg-white/80 dark:bg-zinc-900/80 text-[10px] font-mono text-zinc-600 dark:text-zinc-400 space-y-1">
+                  <div>• Geometry: {activeEval.geometry.formulaNote}</div>
+                  {activeEval.concrete.formulaSteps.map((s, i) => (
+                    <div key={i}>• {s}</div>
+                  ))}
+                  <div>• Steel: {activeEval.geometry.rawWetVolumeM3} m³ × {steelPercent}% × 7850 = {activeEval.steel.rawSteelWeightKg} kg (+{steelWastagePercent}% = {activeEval.steel.procurementSteelWeightKg} kg)</div>
+                  <div className="text-zinc-400 font-sans pt-1">{activeMemberMeta.is456Note}</div>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Itemized Material Indent Card */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 space-y-3">
-            <h4 className="text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
-              <Box className="w-3.5 h-3.5 text-indigo-500" />
-              <span>Material Procurement Schedule</span>
-            </h4>
+          {/* Itemized Material Procurement Schedule Card (Preserved + Framed Icon Rows) */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 space-y-3 shadow-sm">
+            <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-2.5">
+              <h4 className="text-xs font-extrabold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
+                <Box className="w-4 h-4 text-indigo-500" />
+                <span>Material Procurement Schedule ({boqItems.length > 0 ? 'Active Element' : 'Project'})</span>
+              </h4>
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300">
+                {mixGrade} • {steelGrade}
+              </span>
+            </div>
 
             <div className="space-y-2 text-xs">
-              <div className="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-800">
-                <span className="text-zinc-500">OPC / PPC Cement (50kg)</span>
+              <div className="flex items-center justify-between p-2 rounded-xl bg-zinc-50/80 dark:bg-zinc-950/50 border border-zinc-100 dark:border-zinc-800/80">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[10px] font-black inline-flex items-center justify-center shrink-0">C</span>
+                  <span className="text-zinc-600 dark:text-zinc-300 font-semibold">OPC / PPC Cement (50kg)</span>
+                </div>
                 <div className="text-right">
-                  <span className="font-bold text-zinc-800 dark:text-zinc-200 font-mono">
-                    {activeCalc.cementBags} Bags
+                  <span className="font-bold text-zinc-900 dark:text-zinc-100 font-mono">
+                    {activeEval.concrete.cementBags} Bags
                   </span>
-                  <span className="text-[10px] text-zinc-400 block">({activeCalc.cementTonnes} MT) • ₹{activeCalc.cementCost.toLocaleString('en-IN')}</span>
+                  <span className="text-[10px] text-zinc-400 block">
+                    {activeEval.concrete.cementTonnes} MT • ₹{(activeEval.concrete.cementBags * rates.cementBag).toLocaleString('en-IN')}
+                  </span>
                 </div>
               </div>
 
-              <div className="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-800">
-                <span className="text-zinc-500">Fine Sand (River / M-Sand)</span>
+              <div className="flex items-center justify-between p-2 rounded-xl bg-zinc-50/80 dark:bg-zinc-950/50 border border-zinc-100 dark:border-zinc-800/80">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-black inline-flex items-center justify-center shrink-0">S</span>
+                  <span className="text-zinc-600 dark:text-zinc-300 font-semibold">Fine Sand (River / M-Sand)</span>
+                </div>
                 <div className="text-right">
-                  <span className="font-bold text-zinc-800 dark:text-zinc-200 font-mono">
-                    {activeCalc.sandBrass} Brass
+                  <span className="font-bold text-zinc-900 dark:text-zinc-100 font-mono">
+                    {activeEval.concrete.sandBrass} Brass
                   </span>
-                  <span className="text-[10px] text-zinc-400 block">({activeCalc.sandCuFt} cu.ft) • ₹{activeCalc.sandCost.toLocaleString('en-IN')}</span>
+                  <span className="text-[10px] text-zinc-400 block">
+                    {activeEval.concrete.sandM3} m³ ({activeEval.concrete.sandCuFt} cft) • ₹{Math.round(activeEval.concrete.sandCuFt * rates.sandCft).toLocaleString('en-IN')}
+                  </span>
                 </div>
               </div>
 
-              <div className="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-800">
-                <span className="text-zinc-500">Coarse Aggregate (10/20mm)</span>
+              <div className="flex items-center justify-between p-2 rounded-xl bg-zinc-50/80 dark:bg-zinc-950/50 border border-zinc-100 dark:border-zinc-800/80">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-7 h-7 rounded-lg bg-zinc-500/10 text-zinc-600 dark:text-zinc-300 text-[10px] font-black inline-flex items-center justify-center shrink-0">A</span>
+                  <span className="text-zinc-600 dark:text-zinc-300 font-semibold">Coarse Aggregate (10/20mm)</span>
+                </div>
                 <div className="text-right">
-                  <span className="font-bold text-zinc-800 dark:text-zinc-200 font-mono">
-                    {activeCalc.aggBrass} Brass
+                  <span className="font-bold text-zinc-900 dark:text-zinc-100 font-mono">
+                    {activeEval.concrete.aggBrass} Brass
                   </span>
-                  <span className="text-[10px] text-zinc-400 block">({activeCalc.agg20mmTonnes}T 20mm + {activeCalc.agg10mmTonnes}T 10mm)</span>
+                  <span className="text-[10px] text-zinc-400 block">
+                    {activeEval.concrete.aggM3} m³ ({activeEval.concrete.agg20mmTonnes}T 20mm + {activeEval.concrete.agg10mmTonnes}T 10mm)
+                  </span>
                 </div>
               </div>
 
-              <div className="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-800">
-                <span className="text-zinc-500">TMT Steel Rebar ({steelGrade})</span>
+              <div className="flex items-center justify-between p-2 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/25 border border-indigo-200/60 dark:border-indigo-800/40">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-7 h-7 rounded-lg bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center shrink-0">Fe</span>
+                  <span className="text-zinc-700 dark:text-zinc-200 font-bold">TMT Steel Rebar ({steelGrade})</span>
+                </div>
                 <div className="text-right">
-                  <span className="font-bold text-indigo-600 dark:text-indigo-400 font-mono">
-                    {activeCalc.steelWeightKg.toLocaleString()} kg
+                  <span className="font-black text-indigo-600 dark:text-indigo-400 font-mono">
+                    {activeEval.steel.procurementSteelWeightKg.toLocaleString()} kg
                   </span>
-                  <span className="text-[10px] text-zinc-400 block">({activeCalc.steelTonnes} MT / {activeCalc.steelQuintals} Q) • ₹{activeCalc.steelCost.toLocaleString('en-IN')}</span>
+                  <span className="text-[10px] text-zinc-400 block">
+                    {activeEval.steel.steelTonnes} MT ({activeEval.steel.steelQuintals} Q) • ₹{Math.round(activeEval.steel.procurementSteelWeightKg * rates.steelKg).toLocaleString('en-IN')}
+                  </span>
                 </div>
               </div>
 
-              <div className="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-800">
-                <span className="text-zinc-500">Formwork Shuttering Area</span>
+              <div className="flex items-center justify-between p-2 rounded-xl bg-zinc-50/80 dark:bg-zinc-950/50 border border-zinc-100 dark:border-zinc-800/80">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-7 h-7 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 text-[10px] font-black inline-flex items-center justify-center shrink-0">Sh</span>
+                  <span className="text-zinc-600 dark:text-zinc-300 font-semibold">Formwork Shuttering Area</span>
+                </div>
                 <div className="text-right">
-                  <span className="font-bold text-zinc-800 dark:text-zinc-200 font-mono">
-                    {activeCalc.shutteringAreaSqFt} sq.ft
+                  <span className="font-bold text-zinc-900 dark:text-zinc-100 font-mono">
+                    {activeEval.shuttering.netContactAreaSqFt} sq.ft ({activeEval.shuttering.netContactAreaSqM} m²)
                   </span>
-                  <span className="text-[10px] text-zinc-400 block">(~{activeCalc.shutteringPlySheets} Ply Sheets + {activeCalc.shutteringPropsCount} Props)</span>
+                  <span className="text-[10px] text-zinc-400 block">
+                    ~{activeEval.shuttering.plywoodSheets32SqFt} Ply Sheets + {activeEval.shuttering.propsCount} Props
+                  </span>
                 </div>
               </div>
 
-              <div className="flex justify-between py-1">
-                <span className="text-zinc-500">GI Binding Wire & Blocks</span>
+              <div className="flex items-center justify-between px-2 py-1.5 text-[11px] text-zinc-500">
+                <span>GI Binding Wire &amp; Cover Blocks</span>
                 <span className="font-mono text-zinc-700 dark:text-zinc-300 font-semibold">
-                  ~{activeCalc.bindingWireKg} kg wire • ~{activeCalc.coverBlocksCount} blocks
+                  ~{activeEval.steel.bindingWireKg} kg wire • ~{activeEval.steel.coverBlocksCount} pcs
                 </span>
               </div>
             </div>
@@ -1543,119 +1510,160 @@ Calculated per IS 456:2000 & SP 34 standard civil engineering codes.`;
         </div>
       </div>
 
-      {/* Multi-Element Project Takeoff BOQ Table */}
-      {takeoffList.length > 0 && (
-        <div className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 space-y-4 shadow-sm">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-zinc-100 dark:border-zinc-800 pb-3">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-600">
-                <FileText className="w-4 h-4" />
-              </div>
-              <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
-                Building Structural RCC Takeoff Schedule ({takeoffList.length} Elements)
-              </h3>
+      {/* Consolidated Project KPI Banner (when BOQ Schedule has elements) */}
+      {boqItems.length > 0 && (
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-700 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-0.5">
+            <span className="text-[10px] font-black uppercase tracking-wider text-indigo-100">
+              Consolidated Multi-Floor RCC Project ({boqItems.length} Elements • {floors.length} Floor{floors.length > 1 ? 's' : ''})
+            </span>
+            <div className="flex flex-wrap items-baseline gap-3">
+              <span className="text-2xl font-black font-mono">
+                ₹{projectCostBreakdown.grandTotal.toLocaleString('en-IN')}
+              </span>
+              <span className="text-[11px] text-indigo-100 font-mono">
+                incl. {markups.overheadsPercent}% OH, {markups.contingencyPercent}% Cont &amp; {markups.gstPercent}% GST
+              </span>
             </div>
-            <button
-              onClick={handleClearTakeoff}
-              className="text-xs text-red-500 hover:text-red-600 font-semibold px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/20 transition"
-            >
-              Clear All Elements
-            </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-400 font-bold uppercase tracking-wider text-[10px]">
-                  <th className="py-2 px-3">#</th>
-                  <th className="py-2 px-3">Member Details</th>
-                  <th className="py-2 px-3">Qty</th>
-                  <th className="py-2 px-3">Concrete (m³)</th>
-                  <th className="py-2 px-3">Cement (Bags)</th>
-                  <th className="py-2 px-3">Sand (Brass)</th>
-                  <th className="py-2 px-3">Steel (kg)</th>
-                  <th className="py-2 px-3">Shuttering</th>
-                  <th className="py-2 px-3">Est. Cost</th>
-                  <th className="py-2 px-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60 font-medium">
-                {takeoffList.map((it, idx) => (
-                  <tr key={it.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition">
-                    <td className="py-2.5 px-3 font-mono text-zinc-400">{idx + 1}</td>
-                    <td className="py-2.5 px-3 font-bold text-zinc-800 dark:text-zinc-200">{it.specs}</td>
-                    <td className="py-2.5 px-3 font-mono text-indigo-600 font-bold">{it.quantity}</td>
-                    <td className="py-2.5 px-3 font-mono">{it.concreteVolM3}</td>
-                    <td className="py-2.5 px-3 font-mono font-bold text-zinc-800 dark:text-zinc-200">{it.cementBags}</td>
-                    <td className="py-2.5 px-3 font-mono text-zinc-500">{it.sandBrass}</td>
-                    <td className="py-2.5 px-3 font-mono font-bold text-indigo-600">{it.steelKg.toLocaleString()}</td>
-                    <td className="py-2.5 px-3 font-mono text-zinc-500">{it.shutteringSqFt} sq.ft</td>
-                    <td className="py-2.5 px-3 font-mono text-emerald-600 dark:text-emerald-400 font-bold">
-                      ₹{it.totalCost.toLocaleString('en-IN')}
-                    </td>
-                    <td className="py-2.5 px-3 text-right">
-                      <button
-                        onClick={() => handleRemoveTakeoffItem(it.id)}
-                        className="p-1 rounded text-zinc-400 hover:text-red-500 transition"
-                        title="Remove"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Combined Summary Bar */}
-          <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full sm:w-auto text-left">
-              <div>
-                <span className="text-[10px] text-zinc-400 block font-semibold">Total Concrete</span>
-                <span className="text-base font-black text-zinc-800 dark:text-zinc-100 font-mono">
-                  {takeoffSummary.totalConcreteM3} m³
-                </span>
-              </div>
-              <div>
-                <span className="text-[10px] text-zinc-400 block font-semibold">Cement Bags</span>
-                <span className="text-base font-black text-indigo-600 font-mono">
-                  {takeoffSummary.totalCementBags} Bags
-                </span>
-              </div>
-              <div>
-                <span className="text-[10px] text-zinc-400 block font-semibold">Total Steel Rebar</span>
-                <span className="text-base font-black text-indigo-600 font-mono">
-                  {takeoffSummary.totalSteelKg.toLocaleString()} kg ({takeoffSummary.totalSteelTonnes} MT)
-                </span>
-              </div>
-              <div>
-                <span className="text-[10px] text-zinc-400 block font-semibold">Project Budget</span>
-                <span className="text-base font-black text-emerald-600 font-mono">
-                  ₹{takeoffSummary.totalCost.toLocaleString('en-IN')}
-                </span>
-              </div>
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-xs border border-white/15">
+              <span className="text-[10px] text-indigo-100 block">Total Concrete</span>
+              <span className="text-xs font-black font-mono">{consolidatedBOQ.totalConcreteM3} m³</span>
             </div>
-
-            <button
-              onClick={generatePDF}
-              className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download Project BOQ PDF</span>
-            </button>
+            <div className="px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-xs border border-white/15">
+              <span className="text-[10px] text-indigo-100 block">TMT Rebar</span>
+              <span className="text-xs font-black font-mono">{projectProcurement.steel.tonnes} MT</span>
+            </div>
+            <div className="px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-xs border border-white/15">
+              <span className="text-[10px] text-indigo-100 block">Shuttering</span>
+              <span className="text-xs font-black font-mono">{consolidatedBOQ.totalShutteringSqM} m²</span>
+            </div>
           </div>
         </div>
       )}
 
-      {/* IS 456 Structural Reference Guidelines Table */}
+      {/* Multi-Module Engineering Workspace Tabs */}
+      <div className="space-y-4">
+        <div className="p-1.5 rounded-2xl bg-zinc-100/90 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex flex-wrap gap-1.5">
+          {[
+            { id: 'boq', label: 'Project BOQ Schedule', badge: `${boqItems.length}`, icon: FileText },
+            { id: 'bbs', label: 'Detailed BBS Generator', badge: `${bbsRows.length}`, icon: Calculator },
+            { id: 'mix_shutter', label: 'Concrete Mix & Shuttering Lab', badge: mixMode.toUpperCase(), icon: FlaskConical },
+            { id: 'cost', label: 'Procurement & Cost Analysis', badge: `₹${Math.round(projectCostBreakdown.grandTotal / 1000)}k`, icon: Box },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeWorkspaceTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveWorkspaceTab(tab.id as typeof activeWorkspaceTab)}
+                className={`flex-1 min-w-[170px] px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition ${
+                  active
+                    ? 'bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-300 shadow-xs ring-1 ring-indigo-500/20'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-white/60 dark:hover:bg-zinc-800/50'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{tab.label}</span>
+                <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
+                  active
+                    ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300'
+                    : 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-500'
+                }`}>
+                  {tab.badge}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {activeWorkspaceTab === 'boq' && (
+          <ProjectBOQSchedulePanel
+            floors={floors}
+            items={boqItems}
+            editingItemId={editingBoqItemId}
+            onEditItem={handleEditBOQItem}
+            onDuplicateItem={handleDuplicateBOQItem}
+            onDeleteItem={(id) => setBoqItems((prev) => reindexBOQItems(prev.filter((i) => i.id !== id)))}
+            onRecalculateItem={handleRecalculateBOQItem}
+            onReorderItem={(id, dir) => setBoqItems((prev) => reorderBOQItem(prev, id, dir))}
+            onRecalculateAll={handleRecalculateAllBOQ}
+            onClearAll={() => {
+              if (window.confirm('Clear all items from the RCC Project BOQ schedule?')) {
+                setBoqItems([]);
+              }
+            }}
+          />
+        )}
+
+        {activeWorkspaceTab === 'bbs' && (
+          <BBSGeneratorPanel
+            boqItems={boqItems}
+            bbsRows={bbsRows}
+            bbsSummary={bbsSummary}
+            bbsWastagePercent={bbsWastagePercent}
+            bindingWireKgPerMT={bindingWireKgPerMT}
+            useBBSForProcurement={useBBSForProcurement}
+            onToggleUseBBS={setUseBBSForProcurement}
+            onWastageChange={setBbsWastagePercent}
+            onBindingWireRateChange={setBindingWireKgPerMT}
+            onAddRow={(r) => setBbsRows((prev) => [...prev, r])}
+            onUpdateRow={(id, patch) =>
+              setBbsRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)))
+            }
+            onDeleteRow={(id) => setBbsRows((prev) => prev.filter((r) => r.id !== id))}
+            onClearRows={() => setBbsRows([])}
+          />
+        )}
+
+        {activeWorkspaceTab === 'mix_shutter' && (
+          <ConcreteAndShutteringLab
+            mixGrade={mixGrade}
+            mixMode={mixMode}
+            designMix={designMix}
+            concreteResult={projectConcreteResult}
+            onMixGradeChange={handleMixGradeChange}
+            onMixModeChange={setMixMode}
+            onDesignMixChange={(patch) => setDesignMix((d) => ({ ...d, ...patch }))}
+            shutteringMaterial={shutteringMaterial}
+            shutteringRateUnit={shutteringRateUnit}
+            shutteringReuseCycles={shutteringReuseCycles}
+            shutteringWastagePercent={shutteringWastagePercent}
+            shutteringResult={projectShutteringResult}
+            rates={rates}
+            onShutteringConfigChange={(patch) => {
+              if (patch.materialType) setShutteringMaterial(patch.materialType);
+              if (patch.rateUnit) setShutteringRateUnit(patch.rateUnit);
+              if (patch.reuseCycles !== undefined) setShutteringReuseCycles(patch.reuseCycles);
+              if (patch.wastagePercent !== undefined) setShutteringWastagePercent(patch.wastagePercent);
+            }}
+            onRateChange={handleRateSettingChange}
+          />
+        )}
+
+        {activeWorkspaceTab === 'cost' && (
+          <ProcurementAndCostPanel
+            procurement={projectProcurement}
+            costBreakdown={projectCostBreakdown}
+            rates={rates}
+            markups={markups}
+            onRateChange={handleRateSettingChange}
+            onMarkupChange={(patch) => setMarkups((m) => ({ ...m, ...patch }))}
+          />
+        )}
+      </div>
+
+      {/* Indian Standards Reference & Engineering Verification Disclaimer (Preserved + Expanded) */}
       <div className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 space-y-4 shadow-sm">
         <div className="flex items-center gap-2">
           <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-600">
             <Layers className="w-4 h-4" />
           </div>
           <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
-            Quick Reference: Indian Standard (IS 456:2000) RCC Detailing Guidelines
+            Indian Standards Reference (IS 456, IS 10262, IS 1786, IS 2502, IS 13920, IS 383 &amp; IS 875)
           </h3>
         </div>
 
@@ -1663,21 +1671,21 @@ Calculated per IS 456:2000 & SP 34 standard civil engineering codes.`;
           <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/40 border border-zinc-200/80 dark:border-zinc-800/80 space-y-2">
             <h4 className="font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-indigo-500" />
-              <span>Minimum Clear Cover Requirements (IS 456: Cl. 26.4)</span>
+              <span>Minimum Clear Cover Requirements (IS 456:2000 Cl. 26.4)</span>
             </h4>
             <ul className="space-y-1 text-zinc-600 dark:text-zinc-400 list-disc list-inside">
               <li><strong className="text-zinc-800 dark:text-zinc-200">Slabs:</strong> 20 mm (or bar diameter)</li>
               <li><strong className="text-zinc-800 dark:text-zinc-200">Beams:</strong> 25 mm</li>
-              <li><strong className="text-zinc-800 dark:text-zinc-200">Columns:</strong> 40 mm (40mm or diameter of bar)</li>
-              <li><strong className="text-zinc-800 dark:text-zinc-200">Footings & Rafts:</strong> 50 mm (touching soil)</li>
-              <li><strong className="text-zinc-800 dark:text-zinc-200">Retaining Walls:</strong> 30 mm</li>
+              <li><strong className="text-zinc-800 dark:text-zinc-200">Columns:</strong> 40 mm (40mm or bar diameter)</li>
+              <li><strong className="text-zinc-800 dark:text-zinc-200">Footings &amp; Rafts:</strong> 50 mm (60mm for pile caps per IS 2911)</li>
+              <li><strong className="text-zinc-800 dark:text-zinc-200">Retaining &amp; RCC Walls:</strong> 30 mm (35mm liquid tanks per IS 3370)</li>
             </ul>
           </div>
 
           <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/40 border border-zinc-200/80 dark:border-zinc-800/80 space-y-2">
             <h4 className="font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
               <Clock className="w-4 h-4 text-indigo-500" />
-              <span>Formwork Striking / De-Shuttering Times (IS 456: Cl. 11.3)</span>
+              <span>Formwork Striking / De-Shuttering Times (IS 456:2000 Cl. 11.3)</span>
             </h4>
             <ul className="space-y-1 text-zinc-600 dark:text-zinc-400 list-disc list-inside">
               <li><strong className="text-zinc-800 dark:text-zinc-200">Beam sides, Columns, Walls:</strong> 16–24 hours</li>
@@ -1688,10 +1696,24 @@ Calculated per IS 456:2000 & SP 34 standard civil engineering codes.`;
             </ul>
           </div>
         </div>
+
+        <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/50 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="space-y-1 leading-relaxed">
+            <strong>Preliminary Estimation vs Structural Design Notice:</strong>
+            <p>
+              This tool performs <strong>preliminary quantity estimation</strong> (concrete, formwork) and <strong>reinforcement quantity / BBS estimation</strong> (steel ratios and cutting lengths). Default member sizes and steel percentages do <strong>NOT</strong> establish a structurally safe design. Structural safety under dead/live/wind/seismic loads (IS 875, IS 1893, IS 13920), aggregate grading (IS 383), and mix designs (IS 10262) must be certified by a licensed structural engineer.
+            </p>
+          </div>
+        </div>
       </div>
 
-      {/* Historical Price Trend Graph */}
-      <MaterialTrendGraph allowedMaterials={['concreteMix', 'steel', 'sand', 'aggregate', 'shuttering']} defaultMaterial="concreteMix" title="RCC Construction Materials Price Index (5-Year Trend)" />
+      {/* Historical Price Trend Graph (Preserved) */}
+      <MaterialTrendGraph
+        allowedMaterials={['concreteMix', 'steel', 'sand', 'aggregate', 'shuttering']}
+        defaultMaterial="concreteMix"
+        title="RCC Construction Materials Price Index (5-Year Trend)"
+      />
     </div>
   );
 }

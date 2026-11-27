@@ -105,25 +105,20 @@ export const searchTools: SearchToolItem[] = [
     "category": "civil",
     "slug": "rcc-calculator",
     "icon": "Hammer",
-    "shortDescription": "Calculate reinforced cement concrete quantities including mix design (M20/M25), TMT steel rebar (BBS), and shuttering formwork per IS 456.",
+    "shortDescription": "Complete Indian RCC estimation suite: 22 structural members, Nominal & IS 10262 Design Mix (M10–M40), Detailed Bar Bending Schedule (BBS), Shuttering Reuse Analyzer, Multi-Floor BOQ & Excel/PDF export.",
     "keywords": [
       "rcc calculator",
       "rcc material calculator",
+      "bar bending schedule generator",
+      "bbs calculator india",
+      "is 10262 concrete mix design calculator",
+      "is 2502 cutting length calculator",
       "rcc quantity calculation formula",
       "rcc slab material calculator",
       "rcc steel calculation formula",
-      "RCC Calculator",
-      "reinforced cement concrete calculator",
-      "steel reinforcement calculator in RCC",
-      "IS 456 concrete steel ratios",
-      "shuttering area calculator for slab",
-      "RCC slab steel calculation",
-      "column steel rebar weight calculator",
-      "RCC beam concrete and steel quantity",
-      "footing RCC calculation formula",
-      "bar bending schedule BBS calculator",
-      "cement sand aggregate ratio in RCC",
-      "RCC construction cost calculator India"
+      "shuttering area calculator",
+      "multi floor rcc boq calculator",
+      "foundation footing concrete calculator"
     ]
   },
   {
