@@ -3244,7 +3244,7 @@ export const searchTools: SearchToolItem[] = [
     "category": "image",
     "slug": "images-to-zip",
     "icon": "Archive",
-    "shortDescription": "Package and compress multiple images (JPG, PNG, WebP, GIF, SVG, AVIF) into a single ZIP archive locally in your browser with zero file limits.",
+    "shortDescription": "Professional client-side Image Archive Studio: batch convert (JPG, PNG, WebP, AVIF, BMP), resize, deduplicate via SHA-256, and package into encrypted/ZIP64/split ZIPs.",
     "keywords": [
       "multiple images to zip file online",
       "image to zip file",

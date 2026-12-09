@@ -140,6 +140,27 @@ export default function Home() {
     ]);
   }, []);
 
+  const popularTools = useMemo(() => {
+    const items = [
+      { slug: 'car-depreciation-calculator', label: 'Car Depreciation Calculator' },
+      { slug: 'boq-calculator', label: 'BOQ Calculator' },
+      { slug: 'biometric-device-tester', label: 'Biometric Device Tester' },
+      { slug: 'rcc-calculator', label: 'RCC Calculator' },
+      { slug: 'images-to-zip', label: 'Images to ZIP' },
+      { slug: 'far-fsi-calculator', label: 'FAR / FSI Calculator' }
+    ];
+    return items
+      .map((item) => {
+        const tool = searchTools.find((t) => t.slug === item.slug);
+        if (!tool) return null;
+        return {
+          ...item,
+          path: getToolCanonicalPath(tool.category, tool.slug)
+        };
+      })
+      .filter((t): t is { slug: string; label: string; path: string } => Boolean(t));
+  }, []);
+
   const getActiveTabTools = () => {
     if (featuredTab === 'dev') return devTools;
     if (featuredTab === 'finance') return financeTools;
@@ -346,21 +367,17 @@ export default function Home() {
               </div>
             </form>
 
-            {/* Popular Search Chips (Single-line) */}
+            {/* Popular Tool Chips */}
             <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-bold pt-2 text-zinc-500">
               <span className="uppercase text-[9px] tracking-wider text-zinc-500">Popular:</span>
-              {['Building Feasibility', 'GST Invoice', 'SQL Formatter', 'SIP Planner', 'JSON Validator', 'Concrete Mix', 'JWT Decoder'].map((s, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery(s);
-                    navigate(`/tools?q=${encodeURIComponent(s)}`);
-                  }}
+              {popularTools.map((tool) => (
+                <Link
+                  key={tool.slug}
+                  to={tool.path}
                   className="px-2.5 py-0.5 rounded-lg bg-white/90 dark:bg-zinc-900/90 backdrop-blur-xs border border-zinc-200/80 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-indigo-700 hover:bg-pastel-indigo/20 dark:hover:text-indigo-300 text-[10px] transition cursor-pointer shadow-2xs"
                 >
-                  {s}
-                </button>
+                  {tool.label}
+                </Link>
               ))}
             </div>
           </div>

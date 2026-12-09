@@ -631,9 +631,9 @@ export const mediaTools: Tool[] = [
   "slug": "images-to-zip",
   "name": "Convert Multiple Images to ZIP",
   "category": "image",
-  "shortDescription": "Package and compress multiple images (JPG, PNG, WebP, GIF, SVG, AVIF) into a single ZIP archive locally in your browser with zero file limits.",
-  "metaTitle": "Convert Multiple Images to ZIP File Online (Free & Fast) | Toolique",
-  "metaDescription": "Free online tool to convert multiple images to ZIP file instantly. Batch compress JPG, PNG, WebP into a single ZIP archive. 100% private, client-side, no file limits, no server upload.",
+  "shortDescription": "Professional client-side Image Archive Studio: batch convert (JPG, PNG, WebP, AVIF, BMP), resize, deduplicate via SHA-256, and package into encrypted/ZIP64/split ZIPs.",
+  "metaTitle": "Image Archive Studio & Images to ZIP Converter (AES, WebP, ZIP64) | Toolique",
+  "metaDescription": "100% private client-side Image Archive & Batch Processing Studio. Convert PNG, JPG, WebP, AVIF, BMP, detect SHA-256 duplicates, strip EXIF/GPS metadata, and generate DEFLATE, ZIP64, AES-encrypted, or split ZIP files directly in your browser.",
   "keywords": [
     "multiple images to zip file online",
     "image to zip file",

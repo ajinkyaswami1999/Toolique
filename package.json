@@ -17,6 +17,7 @@
     "@monaco-editor/react": "^4.7.0",
     "@types/jsbarcode": "^3.11.4",
     "@types/sql.js": "^1.4.11",
+    "@zip.js/zip.js": "^2.25.1",
     "framer-motion": "^12.42.2",
     "heic2any": "^0.0.4",
     "jsbarcode": "^3.12.3",
