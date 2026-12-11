@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { footerConfig } from '../data/footerConfig';
 import { TooliqueLogo } from './Logo';
+import ChristmasFooterScene from './christmas/ChristmasFooterScene';
+import { useChristmasTheme } from '../utils/festiveTheme';
 
 // Custom Inline SVGs for brand logos to prevent compilation issues with lucide-react brand icons
 const GithubIcon = ({ className = "w-4 h-4" }) => (
@@ -133,6 +135,7 @@ export default function Footer() {
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [email, setEmail] = useState('');
   const [newsletterStatus, setNewsletterStatus] = useState<'idle' | 'success'>('idle');
+  const { isChristmas } = useChristmasTheme();
 
   const isExternalOrStatic = (url: string) => {
     return url.startsWith('http') || url.startsWith('mailto:') || url.endsWith('.xml') || url.includes('#');
@@ -166,7 +169,8 @@ export default function Footer() {
   const buildDate = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
   return (
-    <footer className="relative border-t border-zinc-200/70 dark:border-zinc-800/70 bg-[#fafbfe]/90 dark:bg-[#090d16] text-zinc-500 dark:text-zinc-400 transition-colors duration-300 overflow-hidden text-left content-auto" aria-label="Toolique Platform Footer">
+    <footer className="relative border-t border-zinc-200/70 dark:border-zinc-800/70 christmas:border-red-200/75 christmas:dark:border-emerald-900/60 bg-[#fafbfe]/90 dark:bg-[#090d16] christmas:dark:bg-[#07100d] text-zinc-500 dark:text-zinc-400 transition-colors duration-300 overflow-hidden text-left content-auto" aria-label="Toolique Platform Footer">
+      {isChristmas && <ChristmasFooterScene />}
       
       {/* Decorative ambient pastel background glows */}
       <div 

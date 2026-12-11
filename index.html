@@ -21,6 +21,12 @@
           } else {
             document.documentElement.classList.remove('dark');
           }
+          var savedFestive = localStorage.getItem('festiveTheme');
+          if (savedFestive === 'christmas' || (savedFestive === null && new Date().getMonth() === 11)) {
+            document.documentElement.classList.add('christmas');
+          } else {
+            document.documentElement.classList.remove('christmas');
+          }
         } catch(e) {}
       })();
     </script>

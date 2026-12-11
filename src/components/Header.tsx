@@ -30,12 +30,15 @@ import {
   Lock,
   Layers,
   Phone,
-  FileText
+  FileText,
+  Snowflake
 } from 'lucide-react';
 import { searchTools } from '../data/tools/searchIndex';
 import { TooliqueLogo } from './Logo';
 import LucideIcon from './LucideIcon';
 import { getToolCanonicalPath } from '../utils/canonicalRouting';
+import ChristmasLightsBar from './christmas/ChristmasLightsBar';
+import { useChristmasTheme } from '../utils/festiveTheme';
 
 interface DomainSuite {
   name: string;
@@ -58,6 +61,7 @@ export default function Header() {
     }
     return false;
   });
+  const { isChristmas, setChristmas, toggleChristmas } = useChristmasTheme();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchCategory, setSearchCategory] = useState<string>('all');
@@ -409,8 +413,8 @@ export default function Header() {
         <div 
           className={`max-w-7xl 2xl:max-w-[1440px] mx-auto pointer-events-auto transition-all duration-300 rounded-2xl sm:rounded-3xl lg:rounded-full border px-3.5 sm:px-6 lg:px-7 h-14 sm:h-15 flex items-center justify-between gap-2 sm:gap-4 ${
             isScrolled
-              ? 'bg-white/92 dark:bg-[#0b0f19]/92 backdrop-blur-xl border-zinc-200/90 dark:border-zinc-800/90 shadow-[0_8px_30px_rgb(0,0,0,0.08)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.35)]'
-              : 'bg-white/85 dark:bg-[#0b0f19]/85 backdrop-blur-lg border-zinc-200/70 dark:border-zinc-800/70 shadow-[0_4px_20px_rgb(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgb(0,0,0,0.18)]'
+              ? 'bg-white/92 dark:bg-[#0b0f19]/92 christmas:dark:bg-[#091410]/92 backdrop-blur-xl border-zinc-200/90 dark:border-zinc-800/90 christmas:border-red-200/80 christmas:dark:border-emerald-800/60 shadow-[0_8px_30px_rgb(0,0,0,0.08)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.35)]'
+              : 'bg-white/85 dark:bg-[#0b0f19]/85 christmas:dark:bg-[#091410]/85 backdrop-blur-lg border-zinc-200/70 dark:border-zinc-800/70 christmas:border-red-200/65 christmas:dark:border-emerald-800/50 shadow-[0_4px_20px_rgb(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgb(0,0,0,0.18)]'
           }`}
         >
           
@@ -701,6 +705,21 @@ export default function Header() {
               <span className="hidden sm:inline">Workspace</span>
             </Link>
 
+            {/* Christmas Festive Toggle Button */}
+            <button
+              onClick={toggleChristmas}
+              className={`p-2 rounded-xl border transition-all cursor-pointer shadow-2xs focus:outline-hidden ${
+                isChristmas
+                  ? 'border-red-300/90 dark:border-emerald-600/70 bg-gradient-to-br from-red-50 to-emerald-50 dark:from-red-950/60 dark:to-emerald-950/60 text-red-600 dark:text-emerald-300 hover:brightness-105'
+                  : 'border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-900/60 hover:bg-white dark:hover:bg-zinc-850 text-zinc-650 dark:text-zinc-400 hover:text-red-600 dark:hover:text-emerald-400'
+              }`}
+              title={isChristmas ? 'Disable Christmas Theme' : 'Enable Christmas Theme'}
+              aria-label={isChristmas ? 'Disable Christmas Theme' : 'Enable Christmas Theme'}
+              aria-pressed={isChristmas}
+            >
+              <Snowflake className={`w-4 h-4 ${isChristmas ? 'text-red-600 dark:text-emerald-300' : ''}`} />
+            </button>
+
             {/* Theme Toggle Button */}
             <button
               onClick={toggleTheme}
@@ -731,6 +750,7 @@ export default function Header() {
 
           </div>
         </div>
+        {isChristmas && <ChristmasLightsBar />}
       </header>
 
       {/* ========================================================================= */}
@@ -774,6 +794,19 @@ export default function Header() {
                 </Link>
 
                 <div className="flex items-center gap-2">
+                  <button
+                    onClick={toggleChristmas}
+                    className={`p-2 rounded-xl border transition ${
+                      isChristmas
+                        ? 'border-red-300 dark:border-emerald-700 bg-red-50 dark:bg-emerald-950/60 text-red-600 dark:text-emerald-300'
+                        : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300'
+                    }`}
+                    aria-label={isChristmas ? 'Disable Christmas Theme' : 'Enable Christmas Theme'}
+                    aria-pressed={isChristmas}
+                  >
+                    <Snowflake className="w-4 h-4" />
+                  </button>
+
                   <button
                     onClick={toggleTheme}
                     className="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300"
@@ -1074,7 +1107,34 @@ export default function Header() {
               </div>
 
               {/* Drawer Bottom Bar */}
-              <div className="p-4 border-t border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/90 dark:bg-zinc-950/90 shrink-0 space-y-2">
+              <div className="p-4 border-t border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/90 dark:bg-zinc-950/90 shrink-0 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">Festive Theme</span>
+                  <div className="flex p-0.5 rounded-xl bg-zinc-200/80 dark:bg-zinc-800 border border-zinc-300/50 dark:border-zinc-700">
+                    <button
+                      onClick={() => setChristmas(true)}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                        isChristmas
+                          ? 'bg-gradient-to-r from-red-600 to-emerald-600 text-white shadow-2xs font-extrabold'
+                          : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
+                      }`}
+                    >
+                      <Snowflake className="w-3.5 h-3.5" />
+                      <span>Christmas</span>
+                    </button>
+                    <button
+                      onClick={() => setChristmas(false)}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                        !isChristmas
+                          ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-2xs font-extrabold'
+                          : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
+                      }`}
+                    >
+                      <span>Standard</span>
+                    </button>
+                  </div>
+                </div>
+
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">Theme</span>
                   <div className="flex p-0.5 rounded-xl bg-zinc-200/80 dark:bg-zinc-800 border border-zinc-300/50 dark:border-zinc-700">

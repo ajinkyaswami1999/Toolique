@@ -12,6 +12,7 @@ import {
 import { TooliqueIcon } from '../Logo';
 import { initGoogleTranslate, getActiveLanguage } from '../../utils/translate';
 import { getFavoritesFromDB, getRecentlyUsedToolsFromDB } from '../../utils/indexedDB';
+import { useChristmasTheme } from '../../utils/festiveTheme';
 
 const CalculatorPanel = lazy(() => import('./CalculatorPanel'));
 const NotepadPanel = lazy(() => import('./NotepadPanel'));
@@ -26,6 +27,7 @@ export default function FloatingActionMenu() {
   const [favoritesCount, setFavoritesCount] = useState<number>(0);
   const [recentCount, setRecentCount] = useState<number>(0);
   const [isHovered, setIsHovered] = useState<boolean>(false);
+  const { isChristmas } = useChristmasTheme();
   const menuRef = useRef<HTMLDivElement>(null);
 
   // Initialize counts and only init translator if non-english
@@ -258,7 +260,11 @@ export default function FloatingActionMenu() {
       >
         {/* Ambient Glowing Aura Ring behind FAB */}
         <div 
-          className={`absolute -inset-1 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 opacity-60 blur-md transition-all duration-500 group-hover:opacity-100 ${
+          className={`absolute -inset-1 rounded-full bg-gradient-to-r ${
+            isChristmas
+              ? 'from-red-500 via-amber-400 to-emerald-500'
+              : 'from-indigo-500 via-purple-500 to-pink-500'
+          } opacity-60 blur-md transition-all duration-500 group-hover:opacity-100 ${
             isOpen ? 'opacity-30 blur-sm scale-90' : 'animate-pulse'
           }`}
           aria-hidden="true"
@@ -291,7 +297,9 @@ export default function FloatingActionMenu() {
           className={`relative w-14 h-14 sm:w-15 sm:h-15 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 focus:outline-hidden active:scale-95 cursor-pointer border ${
             isOpen
               ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 rotate-90 shadow-slate-900/40 border-slate-700 dark:border-slate-200'
-              : 'bg-gradient-to-tr from-indigo-600 via-indigo-600 to-violet-500 hover:from-indigo-500 hover:to-violet-400 text-white shadow-indigo-600/35 border-white/20 hover:scale-105'
+              : isChristmas
+                ? 'bg-gradient-to-tr from-red-600 via-rose-600 to-emerald-600 hover:from-red-500 hover:to-emerald-500 text-white shadow-red-600/35 border-amber-200/40 hover:scale-105'
+                : 'bg-gradient-to-tr from-indigo-600 via-indigo-600 to-violet-500 hover:from-indigo-500 hover:to-violet-400 text-white shadow-indigo-600/35 border-white/20 hover:scale-105'
           }`}
         >
           <div className="relative w-7 h-7 flex items-center justify-center">

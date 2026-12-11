@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant christmas (&:where(.christmas, .christmas *));
 
 @theme {
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -63,6 +64,32 @@
       radial-gradient(at 50% 50%, rgba(129, 140, 248, 0.05) 0px, transparent 65%);
   }
 
+  :root.christmas body,
+  .christmas body {
+    @apply selection:bg-red-600 selection:text-white;
+    background-color: #fdfbfa;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(254, 205, 211, 0.72) 0px, transparent 52%),
+      radial-gradient(at 100% 0%, rgba(167, 243, 208, 0.62) 0px, transparent 52%),
+      radial-gradient(at 50% 30%, rgba(224, 242, 254, 0.6) 0px, transparent 55%),
+      radial-gradient(at 0% 80%, rgba(209, 250, 229, 0.58) 0px, transparent 55%),
+      radial-gradient(at 100% 80%, rgba(254, 243, 199, 0.58) 0px, transparent 55%),
+      radial-gradient(at 50% 100%, rgba(254, 202, 202, 0.45) 0px, transparent 55%);
+  }
+
+  :root.christmas.dark body,
+  .christmas.dark body {
+    background-color: #08100d;
+    background-image:
+      radial-gradient(at 0% 10%, rgba(225, 29, 72, 0.24) 0px, transparent 52%),
+      radial-gradient(at 100% 12%, rgba(16, 185, 129, 0.24) 0px, transparent 52%),
+      radial-gradient(at 0% 50%, rgba(14, 165, 233, 0.14) 0px, transparent 50%),
+      radial-gradient(at 100% 55%, rgba(245, 158, 11, 0.14) 0px, transparent 50%),
+      radial-gradient(at 0% 88%, rgba(16, 185, 129, 0.18) 0px, transparent 55%),
+      radial-gradient(at 100% 88%, rgba(225, 29, 72, 0.20) 0px, transparent 55%),
+      radial-gradient(at 50% 50%, rgba(251, 191, 36, 0.05) 0px, transparent 65%);
+  }
+
   @media (max-width: 768px) {
     body,
     :root.dark body,
@@ -106,6 +133,31 @@
     radial-gradient(at 50% 50%, rgba(129, 140, 248, 0.05) 0px, transparent 65%);
 }
 
+:root.christmas .pastel-canvas-bg,
+.christmas .pastel-canvas-bg {
+  background-color: #fdfbfa;
+  background-image:
+    radial-gradient(at 0% 0%, rgba(254, 205, 211, 0.72) 0px, transparent 52%),
+    radial-gradient(at 100% 0%, rgba(167, 243, 208, 0.62) 0px, transparent 52%),
+    radial-gradient(at 50% 30%, rgba(224, 242, 254, 0.6) 0px, transparent 55%),
+    radial-gradient(at 0% 80%, rgba(209, 250, 229, 0.58) 0px, transparent 55%),
+    radial-gradient(at 100% 80%, rgba(254, 243, 199, 0.58) 0px, transparent 55%),
+    radial-gradient(at 50% 100%, rgba(254, 202, 202, 0.45) 0px, transparent 55%);
+}
+
+:root.christmas.dark .pastel-canvas-bg,
+.christmas.dark .pastel-canvas-bg {
+  background-color: #08100d;
+  background-image:
+    radial-gradient(at 0% 10%, rgba(225, 29, 72, 0.24) 0px, transparent 52%),
+    radial-gradient(at 100% 12%, rgba(16, 185, 129, 0.24) 0px, transparent 52%),
+    radial-gradient(at 0% 50%, rgba(14, 165, 233, 0.14) 0px, transparent 50%),
+    radial-gradient(at 100% 55%, rgba(245, 158, 11, 0.14) 0px, transparent 50%),
+    radial-gradient(at 0% 88%, rgba(16, 185, 129, 0.18) 0px, transparent 55%),
+    radial-gradient(at 100% 88%, rgba(225, 29, 72, 0.20) 0px, transparent 55%),
+    radial-gradient(at 50% 50%, rgba(251, 191, 36, 0.05) 0px, transparent 65%);
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
@@ -117,18 +169,30 @@
 ::-webkit-scrollbar-thumb {
   @apply bg-indigo-200/60 dark:bg-zinc-800 rounded-full hover:bg-indigo-300/80 dark:hover:bg-zinc-700 transition;
 }
+.christmas ::-webkit-scrollbar-thumb {
+  @apply bg-red-300/70 dark:bg-emerald-900/70 hover:bg-red-400/80 dark:hover:bg-emerald-800/80;
+}
 
 /* Premium Pastel SaaS Card layouts */
 .saas-card {
   @apply rounded-2xl bg-white/85 dark:bg-zinc-900/60 border border-indigo-100/70 dark:border-zinc-800/80 shadow-[0_4px_20px_-4px_rgba(99,102,241,0.04)] dark:shadow-none backdrop-blur-md transition-all duration-300;
 }
+.christmas .saas-card {
+  @apply border-red-200/65 dark:border-emerald-800/50 shadow-[0_4px_20px_-4px_rgba(220,38,38,0.06)] dark:bg-[#0d1714]/75;
+}
 .saas-card-hover {
   @apply hover:border-indigo-300 dark:hover:border-indigo-400/40 hover:shadow-xl hover:shadow-indigo-500/[0.04] hover:-translate-y-0.5;
+}
+.christmas .saas-card-hover {
+  @apply hover:border-red-300 dark:hover:border-emerald-500/45 hover:shadow-red-500/[0.07];
 }
 
 /* Premium Pastel Inputs */
 .saas-input {
   @apply w-full px-3.5 py-2.5 rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-white/70 dark:bg-zinc-950/50 text-sm text-zinc-900 dark:text-zinc-100 font-medium placeholder-zinc-400 dark:placeholder-zinc-600 focus:border-indigo-400 focus:ring-3 focus:ring-indigo-300/25 focus:outline-none transition;
+}
+.christmas .saas-input {
+  @apply focus:border-red-400 focus:ring-red-300/25 dark:focus:border-emerald-500 dark:focus:ring-emerald-500/20;
 }
 .saas-input-with-prefix {
   padding-left: 2.25rem !important;
@@ -139,6 +203,9 @@
 
 .saas-select {
   @apply w-full px-3.5 py-2.5 rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-white/70 dark:bg-zinc-950/50 text-sm text-zinc-900 dark:text-zinc-100 font-medium focus:border-indigo-400 focus:ring-3 focus:ring-indigo-300/25 focus:outline-none transition;
+}
+.christmas .saas-select {
+  @apply focus:border-red-400 focus:ring-red-300/25 dark:focus:border-emerald-500 dark:focus:ring-emerald-500/20;
 }
 
 select option {
@@ -152,9 +219,15 @@ select option {
 .saas-button-primary {
   @apply flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 via-indigo-600 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-bold text-sm shadow-sm shadow-indigo-500/20 hover:shadow-indigo-500/30 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:pointer-events-none;
 }
+.christmas .saas-button-primary {
+  @apply bg-gradient-to-r from-red-600 via-rose-600 to-emerald-700 hover:from-red-700 hover:via-rose-700 hover:to-emerald-800 shadow-red-500/25 hover:shadow-red-500/35;
+}
 
 .saas-button-secondary {
   @apply flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-indigo-100 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80 text-zinc-700 dark:text-zinc-200 hover:bg-indigo-50/50 dark:hover:bg-zinc-800 hover:border-indigo-200 font-bold text-sm hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200;
+}
+.christmas .saas-button-secondary {
+  @apply border-red-200/75 dark:border-emerald-800/60 hover:bg-red-50/60 dark:hover:bg-emerald-950/50 hover:border-red-300 dark:hover:border-emerald-700;
 }
 
 /* Subtle dot-grid texture for premium section backgrounds */
@@ -232,8 +305,134 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee-left,
-  .animate-marquee-right {
+  .animate-marquee-right,
+  .christmas-snowflake,
+  .christmas-bulb,
+  .christmas-ornament-swing,
+  .christmas-sleigh-fly,
+  .christmas-star-twinkle,
+  .christmas-shimmer {
     animation: none !important;
   }
+}
+
+/* Christmas Snowfall, Ornaments, Sleigh & Twinkling String Lights */
+@keyframes christmas-snowfall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--flake-opacity, 0.7);
+  }
+  50% {
+    transform: translate3d(var(--flake-sway, 22px), 50vh, 0) rotate(180deg);
+  }
+  90% {
+    opacity: var(--flake-opacity, 0.7);
+  }
+  100% {
+    transform: translate3d(calc(var(--flake-sway, 22px) * -0.5), 108vh, 0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes christmas-twinkle {
+  0%, 100% {
+    opacity: 1;
+    filter: brightness(1.18);
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.42;
+    filter: brightness(0.85);
+    transform: scale(0.9);
+  }
+}
+
+@keyframes christmas-swing {
+  0%, 100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes christmas-sleigh {
+  0% {
+    transform: translate3d(-240px, 16px, 0) rotate(-3deg) scale(0.95);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(50vw, -8px, 0) rotate(1deg) scale(1);
+    opacity: 0.9;
+  }
+  92% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(calc(100vw + 240px), 10px, 0) rotate(3deg) scale(0.95);
+    opacity: 0;
+  }
+}
+
+@keyframes christmas-twinkle-star {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.85) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(22deg);
+  }
+}
+
+@keyframes christmas-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.christmas-snowflake {
+  position: fixed;
+  top: -10vh;
+  pointer-events: none;
+  user-select: none;
+  animation: christmas-snowfall linear infinite;
+  will-change: transform, opacity;
+}
+
+.christmas-bulb {
+  animation: christmas-twinkle 2.4s ease-in-out infinite;
+}
+
+.christmas-ornament-swing {
+  transform-origin: top center;
+  animation: christmas-swing 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.christmas-sleigh-fly {
+  animation: christmas-sleigh 34s linear infinite;
+  will-change: transform, opacity;
+}
+
+.christmas-star-twinkle {
+  animation: christmas-twinkle-star 2.8s ease-in-out infinite;
+}
+
+.christmas-shimmer {
+  background-size: 200% 200%;
+  animation: christmas-shimmer 5s ease infinite;
 }
 

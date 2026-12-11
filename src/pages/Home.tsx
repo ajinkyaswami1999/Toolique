@@ -13,6 +13,7 @@ import HeroToolsBackground from '../components/HeroToolsBackground';
 import SEO from '../components/SEO';
 import { Link, useNavigate } from 'react-router-dom';
 import { getToolCanonicalPath } from '../utils/canonicalRouting';
+import { useChristmasTheme } from '../utils/festiveTheme';
 
 const categoryIcons: Record<string, React.ComponentType<any>> = {
   finance: IndianRupee,
@@ -47,6 +48,7 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [featuredTab, setFeaturedTab] = useState<'trending' | 'dev' | 'finance' | 'civil'>('trending');
+  const { isChristmas } = useChristmasTheme();
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -303,18 +305,22 @@ export default function Home() {
 
       {/* SECTION 1: Full-Screen Viewport Flagship Hero with Live Background Tools Ticker */}
       <section className="relative w-full min-h-[calc(100vh-3.75rem)] flex items-center justify-center overflow-hidden text-center py-8 sm:py-12 border-b border-zinc-200/50 dark:border-zinc-800/50">
-        {/* Dark Mode Ambient Pastel Glows: Left Blue, Right Pink */}
+        {/* Dark Mode Ambient Pastel Glows: Left Blue/Crimson, Right Pink/Emerald */}
         <div 
           className="absolute -left-28 sm:-left-44 top-1/2 -translate-y-1/2 w-96 sm:w-[42rem] h-96 sm:h-[42rem] rounded-full pointer-events-none opacity-0 dark:opacity-100 blur-[130px] transition-opacity duration-500 z-0"
           style={{
-            background: 'radial-gradient(circle at center, rgba(56, 189, 248, 0.35) 0%, rgba(99, 102, 241, 0.18) 45%, transparent 75%)'
+            background: isChristmas
+              ? 'radial-gradient(circle at center, rgba(225, 29, 72, 0.34) 0%, rgba(245, 158, 11, 0.16) 45%, transparent 75%)'
+              : 'radial-gradient(circle at center, rgba(56, 189, 248, 0.35) 0%, rgba(99, 102, 241, 0.18) 45%, transparent 75%)'
           }}
           aria-hidden="true"
         />
         <div 
           className="absolute -right-28 sm:-right-44 top-1/2 -translate-y-1/2 w-96 sm:w-[42rem] h-96 sm:h-[42rem] rounded-full pointer-events-none opacity-0 dark:opacity-100 blur-[130px] transition-opacity duration-500 z-0"
           style={{
-            background: 'radial-gradient(circle at center, rgba(244, 114, 182, 0.35) 0%, rgba(251, 113, 133, 0.18) 45%, transparent 75%)'
+            background: isChristmas
+              ? 'radial-gradient(circle at center, rgba(16, 185, 129, 0.34) 0%, rgba(56, 189, 248, 0.16) 45%, transparent 75%)'
+              : 'radial-gradient(circle at center, rgba(244, 114, 182, 0.35) 0%, rgba(251, 113, 133, 0.18) 45%, transparent 75%)'
           }}
           aria-hidden="true"
         />
@@ -332,15 +338,32 @@ export default function Home() {
         <div className="relative z-10 max-w-4xl mx-auto space-y-3.5 sm:space-y-4 px-4 sm:px-6 lg:px-8 my-auto">
           {/* Top Trust Pill */}
           <div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/90 dark:bg-zinc-900/90 text-indigo-800 dark:text-indigo-300 border border-pastel-indigo/50 shadow-xs backdrop-blur-sm">
-              <Sparkles className="w-3 h-3 text-indigo-500 animate-pulse" />
-              <span>✦ 250+ TOOLS • 100% FREE • ZERO SIGN-UP REQUIRED • LOCAL SANDBOX</span>
-            </span>
+            {isChristmas ? (
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-red-50/95 via-amber-50/95 to-emerald-50/95 dark:from-red-950/80 dark:via-emerald-950/80 dark:to-red-950/80 christmas-shimmer text-red-700 dark:text-emerald-300 border border-red-300/70 dark:border-emerald-700/70 shadow-xs backdrop-blur-sm">
+                <span className="christmas-star-twinkle text-amber-500">✦</span>
+                <span>Happy Holidays • 250+ Free Tools • Local Sandbox</span>
+                <span className="christmas-star-twinkle text-amber-500" style={{ animationDelay: '0.9s' }}>✦</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/90 dark:bg-zinc-900/90 text-indigo-800 dark:text-indigo-300 border border-pastel-indigo/50 shadow-xs backdrop-blur-sm">
+                <Sparkles className="w-3 h-3 text-indigo-500 animate-pulse" />
+                <span>✦ 250+ TOOLS • 100% FREE • ZERO SIGN-UP REQUIRED • LOCAL SANDBOX</span>
+              </span>
+            )}
           </div>
           
           {/* Main Heading */}
           <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[2.6rem] font-black tracking-tight text-zinc-900 dark:text-white leading-[1.18] drop-shadow-xs">
-            Free Online Tools for <span className="bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 via-purple-600 to-rose-500 dark:from-indigo-400 dark:via-purple-400 dark:to-pink-400">Work, Engineering, Finance & More</span>
+            Free Online Tools for{' '}
+            <span
+              className={`bg-clip-text text-transparent bg-gradient-to-r ${
+                isChristmas
+                  ? 'from-red-600 via-amber-500 to-emerald-600 dark:from-rose-400 dark:via-amber-300 dark:to-emerald-400 christmas-shimmer'
+                  : 'from-indigo-600 via-purple-600 to-rose-500 dark:from-indigo-400 dark:via-purple-400 dark:to-pink-400'
+              }`}
+            >
+              Work, Engineering, Finance & More
+            </span>
           </h1>
           
           {/* Subtitle */}
