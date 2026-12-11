@@ -100,8 +100,9 @@ export default function StudioMetricsBar({
         </div>
       </div>
 
-      {/* Real-Time Studio KPI Cards & Primary Execution Controls */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-12 gap-3 items-stretch">
+      {/* Real-Time Studio KPI Cards & Primary Execution Controls (shown after images are uploaded) */}
+      {totalCount > 0 && (
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-12 gap-3 items-stretch">
         <div className="lg:col-span-2 saas-card p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">
@@ -326,7 +327,8 @@ export default function StudioMetricsBar({
             </div>
           )}
         </div>
-      </div>
+        </div>
+      )}
     </div>
   );
 }
