@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Calculator, 
   FileText, 
@@ -116,33 +115,25 @@ export default function FloatingActionMenu() {
     <div ref={menuRef} className="fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-[90] select-none">
       
       {/* Dim Backdrop when speed dial is open */}
-      <AnimatePresence>
-        {isMenuOpen && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsMenuOpen(false)}
-            className="fixed inset-0 bg-black/30 dark:bg-black/60 backdrop-blur-xs z-[80] transition-opacity duration-300"
-            aria-hidden="true"
-          />
-        )}
-      </AnimatePresence>
+      {isMenuOpen && (
+        <div 
+          onClick={() => setIsMenuOpen(false)}
+          className="fixed inset-0 bg-black/30 dark:bg-black/60 backdrop-blur-xs z-[80] transition-opacity duration-200"
+          aria-hidden="true"
+        />
+      )}
 
       {/* Speed Dial Actions (Stack expanding upward) */}
       <div 
-        className={`absolute bottom-18 right-0 mb-3 flex flex-col items-end gap-3 z-[85] transition-all duration-300 ${
+        className={`absolute bottom-18 right-0 mb-3 flex flex-col items-end gap-3 z-[85] transition-all duration-200 ${
           isMenuOpen 
             ? 'opacity-100 pointer-events-auto translate-y-0' 
             : 'opacity-0 pointer-events-none translate-y-4'
         }`}
       >
         {/* Action 5: Language (Top of stack) */}
-        <motion.div 
-          initial={false}
-          animate={{ y: isMenuOpen ? 0 : 20, opacity: isMenuOpen ? 1 : 0 }}
-          transition={{ type: 'spring', damping: 20, stiffness: 300, delay: isMenuOpen ? 0.16 : 0 }}
-          className="flex items-center gap-3 group"
+        <div 
+          className={`flex items-center gap-3 group transition-all duration-200 ${isMenuOpen ? 'translate-y-0 opacity-100' : 'translate-y-5 opacity-0'}`}
         >
           <span className="px-3.5 py-1.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-xl border border-slate-200/80 dark:border-slate-800/80 backdrop-blur-md whitespace-nowrap group-hover:scale-105 transition-transform flex items-center gap-1.5">
             <span>Language</span>
@@ -161,14 +152,11 @@ export default function FloatingActionMenu() {
               <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 animate-pulse" />
             )}
           </button>
-        </motion.div>
+        </div>
 
         {/* Action 4: Recently Used Tools */}
-        <motion.div 
-          initial={false}
-          animate={{ y: isMenuOpen ? 0 : 16, opacity: isMenuOpen ? 1 : 0 }}
-          transition={{ type: 'spring', damping: 20, stiffness: 300, delay: isMenuOpen ? 0.12 : 0 }}
-          className="flex items-center gap-3 group"
+        <div 
+          className={`flex items-center gap-3 group transition-all duration-200 ${isMenuOpen ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`}
         >
           <span className="px-3.5 py-1.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-xl border border-slate-200/80 dark:border-slate-800/80 backdrop-blur-md whitespace-nowrap group-hover:scale-105 transition-transform flex items-center gap-1.5">
             <span>Recent Tools</span>
@@ -184,14 +172,11 @@ export default function FloatingActionMenu() {
           >
             <Clock className="w-5 h-5" />
           </button>
-        </motion.div>
+        </div>
 
         {/* Action 3: Favorites */}
-        <motion.div 
-          initial={false}
-          animate={{ y: isMenuOpen ? 0 : 12, opacity: isMenuOpen ? 1 : 0 }}
-          transition={{ type: 'spring', damping: 20, stiffness: 300, delay: isMenuOpen ? 0.08 : 0 }}
-          className="flex items-center gap-3 group"
+        <div 
+          className={`flex items-center gap-3 group transition-all duration-200 ${isMenuOpen ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'}`}
         >
           <span className="px-3.5 py-1.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-xl border border-slate-200/80 dark:border-slate-800/80 backdrop-blur-md whitespace-nowrap group-hover:scale-105 transition-transform flex items-center gap-1.5">
             <span>Starred Favorites</span>
@@ -209,14 +194,11 @@ export default function FloatingActionMenu() {
           >
             <Star className="w-5 h-5 fill-current" />
           </button>
-        </motion.div>
+        </div>
 
         {/* Action 2: Notepad */}
-        <motion.div 
-          initial={false}
-          animate={{ y: isMenuOpen ? 0 : 8, opacity: isMenuOpen ? 1 : 0 }}
-          transition={{ type: 'spring', damping: 20, stiffness: 300, delay: isMenuOpen ? 0.04 : 0 }}
-          className="flex items-center gap-3 group"
+        <div 
+          className={`flex items-center gap-3 group transition-all duration-200 ${isMenuOpen ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
         >
           <span className="px-3.5 py-1.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-xl border border-slate-200/80 dark:border-slate-800/80 backdrop-blur-md whitespace-nowrap group-hover:scale-105 transition-transform">
             Scratch Notepad
@@ -229,14 +211,11 @@ export default function FloatingActionMenu() {
           >
             <FileText className="w-5 h-5" />
           </button>
-        </motion.div>
+        </div>
 
         {/* Action 1: Calculator */}
-        <motion.div 
-          initial={false}
-          animate={{ y: isMenuOpen ? 0 : 4, opacity: isMenuOpen ? 1 : 0 }}
-          transition={{ type: 'spring', damping: 20, stiffness: 300, delay: isMenuOpen ? 0 : 0 }}
-          className="flex items-center gap-3 group"
+        <div 
+          className={`flex items-center gap-3 group transition-all duration-200 ${isMenuOpen ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'}`}
         >
           <span className="px-3.5 py-1.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-xl border border-slate-200/80 dark:border-slate-800/80 backdrop-blur-md whitespace-nowrap group-hover:scale-105 transition-transform">
             Quick Calculator
@@ -249,7 +228,7 @@ export default function FloatingActionMenu() {
           >
             <Calculator className="w-5 h-5" />
           </button>
-        </motion.div>
+        </div>
       </div>
 
       {/* Main Floating Favicon / Action Button (FAB) */}
@@ -271,22 +250,17 @@ export default function FloatingActionMenu() {
         />
 
         {/* Floating Tooltip Pill on Hover */}
-        <AnimatePresence>
-          {isHovered && !isOpen && (
-            <motion.div
-              initial={{ opacity: 0, x: -10, scale: 0.95 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: -10, scale: 0.95 }}
-              className="absolute right-full top-1/2 -translate-y-1/2 mr-3 px-3 py-1.5 rounded-2xl bg-slate-900/95 text-white dark:bg-white dark:text-slate-900 text-[11px] font-bold shadow-2xl backdrop-blur-md border border-slate-700/50 dark:border-slate-200 whitespace-nowrap flex items-center gap-1.5 pointer-events-none"
-            >
-              <Sparkles className="w-3 h-3 text-amber-400" />
-              <span>Toolique Quick Suite</span>
-              <kbd className="text-[9px] font-mono px-1 py-0.5 rounded bg-slate-800 text-slate-300 dark:bg-slate-200 dark:text-slate-700 ml-0.5">
-                Alt+Q
-              </kbd>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {isHovered && !isOpen && (
+          <div
+            className="hidden sm:flex absolute right-full top-1/2 -translate-y-1/2 mr-3 px-3 py-1.5 rounded-2xl bg-slate-900/95 text-white dark:bg-white dark:text-slate-900 text-[11px] font-bold shadow-2xl backdrop-blur-md border border-slate-700/50 dark:border-slate-200 whitespace-nowrap items-center gap-1.5 pointer-events-none"
+          >
+            <Sparkles className="w-3 h-3 text-amber-400" />
+            <span>Toolique Quick Suite</span>
+            <kbd className="text-[9px] font-mono px-1 py-0.5 rounded bg-slate-800 text-slate-300 dark:bg-slate-200 dark:text-slate-700 ml-0.5">
+              Alt+Q
+            </kbd>
+          </div>
+        )}
 
         {/* Main Floating Button */}
         <button

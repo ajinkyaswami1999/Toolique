@@ -5,7 +5,7 @@ import {
   Globe, FileText, Share2, Calendar, Scale, Lock, GraduationCap, Car, Briefcase, Heart, Type,
   Flame, Award, Printer, ShieldCheck, Layers, TrendingUp, Shield, Landmark, Fingerprint, FileCheck
 } from 'lucide-react';
-import { searchTools } from '../data/tools/searchIndex';
+import { homeTools } from '../data/tools/homeTools';
 import { categories } from '../data/categories';
 import { workflows } from '../data/workflows';
 import ToolCard from '../components/ToolCard';
@@ -87,7 +87,7 @@ export default function Home() {
 
   // Filtered tools for Featured Section (Ordered by priority)
   const getOrderedTools = (ids: string[]) => {
-    return ids.map(id => searchTools.find(t => t.id === id)).filter((t): t is typeof searchTools[0] => Boolean(t));
+    return ids.map(id => homeTools.find(t => t.id === id)).filter((t): t is typeof homeTools[0] => Boolean(t));
   };
 
   const trendingTools = useMemo(() => {
@@ -153,7 +153,7 @@ export default function Home() {
     ];
     return items
       .map((item) => {
-        const tool = searchTools.find((t) => t.slug === item.slug);
+        const tool = homeTools.find((t) => t.slug === item.slug);
         if (!tool) return null;
         return {
           ...item,
@@ -305,9 +305,9 @@ export default function Home() {
 
       {/* SECTION 1: Full-Screen Viewport Flagship Hero with Live Background Tools Ticker */}
       <section className="relative w-full min-h-[calc(100vh-3.75rem)] flex items-center justify-center overflow-hidden text-center py-8 sm:py-12 border-b border-zinc-200/50 dark:border-zinc-800/50">
-        {/* Dark Mode Ambient Pastel Glows: Left Blue/Crimson, Right Pink/Emerald */}
+        {/* Dark Mode Ambient Pastel Glows: Left Blue/Crimson, Right Pink/Emerald (desktop only to keep mobile 60fps) */}
         <div 
-          className="absolute -left-28 sm:-left-44 top-1/2 -translate-y-1/2 w-96 sm:w-[42rem] h-96 sm:h-[42rem] rounded-full pointer-events-none opacity-0 dark:opacity-100 blur-[130px] transition-opacity duration-500 z-0"
+          className="hidden sm:block absolute -left-28 sm:-left-44 top-1/2 -translate-y-1/2 w-96 sm:w-[42rem] h-96 sm:h-[42rem] rounded-full pointer-events-none opacity-0 dark:opacity-100 blur-[130px] transition-opacity duration-500 z-0"
           style={{
             background: isChristmas
               ? 'radial-gradient(circle at center, rgba(225, 29, 72, 0.34) 0%, rgba(245, 158, 11, 0.16) 45%, transparent 75%)'
@@ -316,7 +316,7 @@ export default function Home() {
           aria-hidden="true"
         />
         <div 
-          className="absolute -right-28 sm:-right-44 top-1/2 -translate-y-1/2 w-96 sm:w-[42rem] h-96 sm:h-[42rem] rounded-full pointer-events-none opacity-0 dark:opacity-100 blur-[130px] transition-opacity duration-500 z-0"
+          className="hidden sm:block absolute -right-28 sm:-right-44 top-1/2 -translate-y-1/2 w-96 sm:w-[42rem] h-96 sm:h-[42rem] rounded-full pointer-events-none opacity-0 dark:opacity-100 blur-[130px] transition-opacity duration-500 z-0"
           style={{
             background: isChristmas
               ? 'radial-gradient(circle at center, rgba(16, 185, 129, 0.34) 0%, rgba(56, 189, 248, 0.16) 45%, transparent 75%)'
@@ -330,7 +330,7 @@ export default function Home() {
 
         {/* Soft Radial Backing to guarantee 100% text readability over background marquee */}
         <div 
-          className="absolute inset-0 z-5 bg-radial from-white/95 via-white/80 to-transparent dark:from-zinc-950/95 dark:via-zinc-950/80 dark:to-transparent blur-2xl pointer-events-none"
+          className="absolute inset-0 z-5 bg-radial from-white/95 via-white/80 to-transparent dark:from-zinc-950/95 dark:via-zinc-950/80 dark:to-transparent sm:blur-2xl pointer-events-none"
           aria-hidden="true" 
         />
 
@@ -537,7 +537,7 @@ export default function Home() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {spotlightWorkflows.map((wf) => {
-            const firstStepTool = searchTools.find((t) => t.id === wf.steps[0]?.id);
+            const firstStepTool = homeTools.find((t) => t.id === wf.steps[0]?.id);
             const launchPath = firstStepTool ? getToolCanonicalPath(firstStepTool.category, firstStepTool.slug) : '#';
 
             return (

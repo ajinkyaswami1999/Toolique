@@ -52,5 +52,65 @@ export const HERO_MARQUEE_TOOLS: HeroMarqueeTool[] = ${JSON.stringify(heroTools,
 `;
 fs.writeFileSync('src/data/tools/heroTools.ts', heroToolsContent, 'utf8');
 
-console.log('Generated slugMap, searchIndex, and heroTools successfully!');
+const HOME_FEATURED_IDS = new Set([
+  // Trending
+  'BuildingFeasibilityChecker',
+  'GSTCalculator',
+  'SIPCalculator',
+  'SQLFormatter',
+  'JSONFormatter',
+  'ApiTester',
+  'ConstructionCostCalculator',
+  'DerivativeCalculator',
+  // Dev
+  'JSONCompare',
+  'JWTDecoder',
+  'SQLMinifier',
+  'TimestampConverter',
+  'CronGenerator',
+  'HashGenerator',
+  // Finance
+  'IncomeTaxCalculator',
+  'InHandSalaryCalculator',
+  'EMICalculator',
+  'PPFCalculator',
+  'FDCalculator',
+  'TDSCalculator',
+  // Civil
+  'ConcreteCalculator',
+  'PlotAreaCalculator',
+  'FARFSICalculator',
+  'CarpetAreaCalculator',
+  'CementCalculator',
+  'PlasterCalculator',
+  // Spotlight workflow launch tools
+  'RoomAreaCalculator',
+  'RCCCalculator',
+]);
+
+const HOME_POPULAR_SLUGS = new Set([
+  'car-depreciation-calculator',
+  'boq-calculator',
+  'biometric-device-tester',
+  'rcc-calculator',
+  'images-to-zip',
+  'far-fsi-calculator',
+]);
+
+const homeTools = searchTools
+  .filter((t) => HOME_FEATURED_IDS.has(t.id) || HOME_POPULAR_SLUGS.has(t.slug))
+  .map((t) => ({
+    ...t,
+    keywords: t.keywords.slice(0, 3),
+  }));
+
+const homeToolsContent = `// Auto-generated lightweight subset of tools rendered on Home (~10 KB vs 198 KB searchIndex)
+import type { SearchToolItem } from './searchIndex';
+
+export const homeTools: SearchToolItem[] = ${JSON.stringify(homeTools, null, 2)};
+`;
+fs.writeFileSync('src/data/tools/homeTools.ts', homeToolsContent, 'utf8');
+
+console.log('Generated slugMap, searchIndex, heroTools, and homeTools successfully!');
 console.log('Total tools mapped:', Object.keys(slugMap).length);
+console.log('Home subset tools:', homeTools.length);

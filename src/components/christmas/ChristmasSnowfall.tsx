@@ -58,7 +58,7 @@ export default function ChristmasSnowfall() {
       className="fixed inset-0 pointer-events-none z-30 overflow-hidden select-none"
       aria-hidden="true"
     >
-      {/* Ambient twinkling holiday stars in upper sky */}
+      {/* Ambient twinkling holiday stars in upper sky (desktop/tablet to keep mobile lean) */}
       {TWINKLE_STARS.map((star) => (
         <span
           key={`star-${star.id}`}
@@ -68,14 +68,15 @@ export default function ChristmasSnowfall() {
             fontSize: `${star.sizePx}px`,
             animationDelay: `${star.delaySec}s`,
           }}
-          className="fixed christmas-star-twinkle leading-none text-amber-400/75 dark:text-amber-300/80 drop-shadow-[0_0_6px_rgba(251,191,36,0.45)]"
+          className="hidden sm:inline fixed christmas-star-twinkle leading-none text-amber-400/75 dark:text-amber-300/80 drop-shadow-[0_0_6px_rgba(251,191,36,0.45)]"
         >
           ✦
         </span>
       ))}
 
-      {/* Falling snowflakes, frost dots & crystalline stars */}
+      {/* Falling snowflakes, frost dots & crystalline stars (halved & filter-free on mobile for 60fps) */}
       {SNOWFLAKES.map((flake) => {
+        const mobileVisibility = flake.id % 2 === 0 ? 'hidden sm:inline-block' : '';
         const style = {
           left: `${flake.leftPct}%`,
           width: flake.kind === 'dot' ? `${flake.sizePx}px` : undefined,
@@ -92,7 +93,7 @@ export default function ChristmasSnowfall() {
             <span
               key={flake.id}
               style={style}
-              className="christmas-snowflake leading-none text-sky-400/75 dark:text-white/80 drop-shadow-[0_0_3px_rgba(56,189,248,0.35)] dark:drop-shadow-[0_0_5px_rgba(255,255,255,0.45)]"
+              className={`christmas-snowflake ${mobileVisibility} leading-none text-sky-400/75 dark:text-white/80 sm:drop-shadow-[0_0_3px_rgba(56,189,248,0.35)] sm:dark:drop-shadow-[0_0_5px_rgba(255,255,255,0.45)]`}
             >
               ❄
             </span>
@@ -104,7 +105,7 @@ export default function ChristmasSnowfall() {
             <span
               key={flake.id}
               style={style}
-              className="christmas-snowflake leading-none text-amber-400/70 dark:text-amber-200/75 drop-shadow-[0_0_4px_rgba(251,191,36,0.35)]"
+              className={`christmas-snowflake ${mobileVisibility} leading-none text-amber-400/70 dark:text-amber-200/75 sm:drop-shadow-[0_0_4px_rgba(251,191,36,0.35)]`}
             >
               ✧
             </span>
@@ -115,7 +116,7 @@ export default function ChristmasSnowfall() {
           <span
             key={flake.id}
             style={style}
-            className="christmas-snowflake rounded-full bg-sky-300/80 dark:bg-white/85 shadow-[0_0_6px_rgba(56,189,248,0.45)] dark:shadow-[0_0_6px_rgba(255,255,255,0.65)]"
+            className={`christmas-snowflake ${mobileVisibility} rounded-full bg-sky-300/80 dark:bg-white/85 sm:shadow-[0_0_6px_rgba(56,189,248,0.45)] sm:dark:shadow-[0_0_6px_rgba(255,255,255,0.65)]`}
           />
         );
       })}
