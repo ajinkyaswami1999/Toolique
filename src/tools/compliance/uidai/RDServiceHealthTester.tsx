@@ -32,40 +32,56 @@ export default function RDServiceHealthTester() {
   const [deviceModel, setDeviceModel] = useState<string>('mantra_mfs110');
   const [copied, setCopied] = useState(false);
 
-  // Scan local loopback ports
-  const handleScanPorts = async () => {
-    setIsScanning(true);
-    const updated = [...ports];
-
-    for (let i = 0; i < updated.length; i++) {
-      const p = updated[i];
-      p.status = 'checking';
-      setPorts([...updated]);
-
+  // Probe a single loopback URL with RDSERVICE then GET fallback
+  const probeLoopbackUrl = async (url: string): Promise<string | null> => {
+    for (const method of ['RDSERVICE', 'GET'] as const) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 1400);
       try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 1200);
-
-        // Standard UIDAI RDSERVICE discovery HTTP method
-        const resp = await fetch(`http://127.0.0.1:${p.port}`, {
-          method: 'RDSERVICE',
-          signal: controller.signal
-        }).catch(() => null);
-
+        const resp = await fetch(url, { method, signal: controller.signal });
         clearTimeout(timeoutId);
-
-        if (resp && resp.ok) {
-          const text = await resp.text();
-          p.status = 'open';
-          p.serviceInfo = text.includes('RDSERVICE') ? 'UIDAI RD Service Active' : 'Service Responding';
-        } else {
-          p.status = 'closed';
+        if (resp.ok) {
+          return await resp.text();
         }
       } catch {
-        p.status = 'closed';
+        clearTimeout(timeoutId);
       }
-      setPorts([...updated]);
     }
+    return null;
+  };
+
+  // Scan local loopback ports across HTTPS/HTTP and 127.0.0.1/localhost
+  const handleScanPorts = async () => {
+    setIsScanning(true);
+    const updated = ports.map((p) => ({ ...p, status: 'checking' as const, serviceInfo: undefined }));
+    setPorts(updated);
+
+    const results = await Promise.all(
+      updated.map(async (p) => {
+        const candidates = [
+          `https://127.0.0.1:${p.port}`,
+          `https://localhost:${p.port}`,
+          `http://127.0.0.1:${p.port}`,
+          `http://localhost:${p.port}`,
+        ];
+        for (const url of candidates) {
+          const text = await probeLoopbackUrl(url);
+          if (text) {
+            const proto = url.startsWith('https') ? 'HTTPS' : 'HTTP';
+            return {
+              ...p,
+              status: 'open' as const,
+              serviceInfo: text.includes('RDService') || text.includes('RDSERVICE')
+                ? `UIDAI RD Service (${proto})`
+                : `Active (${proto})`,
+            };
+          }
+        }
+        return { ...p, status: 'closed' as const };
+      })
+    );
+
+    setPorts(results);
     setIsScanning(false);
   };
 

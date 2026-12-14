@@ -57,6 +57,7 @@ export interface BiometricDevice {
 export interface DiscoveredRDService {
   port: number;
   protocol: 'http' | 'https';
+  host?: '127.0.0.1' | 'localhost';
   url: string;
   status: 'READY' | 'NOTREADY' | 'USED' | 'UNKNOWN';
   info: string;
