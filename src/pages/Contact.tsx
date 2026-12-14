@@ -73,7 +73,7 @@ const CONTACT_FAQS = [
   },
   {
     q: 'Can enterprise teams request a custom offline or air-gapped build?',
-    a: 'Yes! Toolique is engineered with zero remote server dependencies. If your corporate intranet or banking lab requires an air-gapped offline package or custom internal calculators, reach out via security@toolique.in.'
+    a: 'Yes! Toolique is engineered with zero remote server dependencies. If your corporate intranet or banking lab requires an air-gapped offline package or custom internal calculators, reach out via swamiajinkya2@gmail.com.'
   },
   {
     q: 'Is my email or submitted message logged or shared with third parties?',
@@ -116,7 +116,7 @@ export default function Contact() {
     if (!name || !email || !message) return;
     
     // Construct mailto link as fallback backup
-    const mailtoLink = `mailto:support@toolique.in?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
+    const mailtoLink = `mailto:swamiajinkya2@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
       `Name: ${name}\nEmail: ${email}\nCategory: ${selectedCategory}\nTool Reference: ${toolUrl || 'N/A'}\n\nMessage:\n${message}`
     )}`;
     
@@ -165,13 +165,13 @@ export default function Contact() {
           {
             '@type': 'ContactPoint',
             'contactType': 'Customer Support',
-            'email': 'support@toolique.in',
+            'email': 'swamiajinkya2@gmail.com',
             'availableLanguage': ['English', 'Hindi']
           },
           {
             '@type': 'ContactPoint',
             'contactType': 'Technical Support & Proposals',
-            'email': 'tools@toolique.in',
+            'email': 'swamiajinkya2@gmail.com',
             'availableLanguage': ['English', 'Hindi']
           }
         ]
@@ -268,16 +268,19 @@ export default function Contact() {
               Questions about tool performance, calculations, or bug reports.
             </p>
           </div>
-          <div className="pt-2 flex items-center justify-between p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-800/80">
-            <code className="text-xs font-bold text-zinc-800 dark:text-zinc-200 font-mono">
-              support@toolique.in
-            </code>
+          <div className="pt-2 flex items-center justify-between gap-2 p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-800/80">
+            <a
+              href="mailto:swamiajinkya2@gmail.com"
+              className="text-xs font-bold text-zinc-800 dark:text-zinc-200 font-mono truncate hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+            >
+              swamiajinkya2@gmail.com
+            </a>
             <button
-              onClick={() => handleCopyEmail('support@toolique.in')}
-              className="p-1.5 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
+              onClick={() => handleCopyEmail('swamiajinkya2@gmail.com')}
+              className="p-1.5 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer shrink-0"
               title="Copy Email Address"
             >
-              {copiedEmail === 'support@toolique.in' ? (
+              {copiedEmail === 'swamiajinkya2@gmail.com' ? (
                 <Check className="w-4 h-4 text-emerald-500" />
               ) : (
                 <Copy className="w-4 h-4" />
@@ -301,16 +304,19 @@ export default function Contact() {
               Request new domain calculators or specialized developer utilities.
             </p>
           </div>
-          <div className="pt-2 flex items-center justify-between p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-800/80">
-            <code className="text-xs font-bold text-zinc-800 dark:text-zinc-200 font-mono">
-              tools@toolique.in
-            </code>
+          <div className="pt-2 flex items-center justify-between gap-2 p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-800/80">
+            <a
+              href="mailto:swamiajinkya2@gmail.com"
+              className="text-xs font-bold text-zinc-800 dark:text-zinc-200 font-mono truncate hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+            >
+              swamiajinkya2@gmail.com
+            </a>
             <button
-              onClick={() => handleCopyEmail('tools@toolique.in')}
-              className="p-1.5 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
+              onClick={() => handleCopyEmail('swamiajinkya2@gmail.com')}
+              className="p-1.5 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer shrink-0"
               title="Copy Email Address"
             >
-              {copiedEmail === 'tools@toolique.in' ? (
+              {copiedEmail === 'swamiajinkya2@gmail.com' ? (
                 <Check className="w-4 h-4 text-emerald-500" />
               ) : (
                 <Copy className="w-4 h-4" />
@@ -334,16 +340,19 @@ export default function Contact() {
               Enterprise DLP validation, privacy inquiries, and vulnerability reporting.
             </p>
           </div>
-          <div className="pt-2 flex items-center justify-between p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-800/80">
-            <code className="text-xs font-bold text-zinc-800 dark:text-zinc-200 font-mono">
-              security@toolique.in
-            </code>
+          <div className="pt-2 flex items-center justify-between gap-2 p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-800/80">
+            <a
+              href="mailto:swamiajinkya2@gmail.com"
+              className="text-xs font-bold text-zinc-800 dark:text-zinc-200 font-mono truncate hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+            >
+              swamiajinkya2@gmail.com
+            </a>
             <button
-              onClick={() => handleCopyEmail('security@toolique.in')}
-              className="p-1.5 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
+              onClick={() => handleCopyEmail('swamiajinkya2@gmail.com')}
+              className="p-1.5 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer shrink-0"
               title="Copy Email Address"
             >
-              {copiedEmail === 'security@toolique.in' ? (
+              {copiedEmail === 'swamiajinkya2@gmail.com' ? (
                 <Check className="w-4 h-4 text-emerald-500" />
               ) : (
                 <Copy className="w-4 h-4" />
@@ -400,8 +409,8 @@ export default function Contact() {
             </h3>
             <p className="text-xs sm:text-sm text-zinc-650 dark:text-zinc-400 leading-relaxed">
               Thank you for reaching out. Your default email client was launched. If it did not open automatically, you can email us directly at{' '}
-              <a href="mailto:support@toolique.in" className="text-indigo-600 dark:text-indigo-400 font-bold underline">
-                support@toolique.in
+              <a href="mailto:swamiajinkya2@gmail.com" className="text-indigo-600 dark:text-indigo-400 font-bold underline">
+                swamiajinkya2@gmail.com
               </a>.
             </p>
             <button
