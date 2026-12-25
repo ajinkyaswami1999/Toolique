@@ -1,94 +1,56 @@
 import { useState } from 'react';
 import { Copy, Check, Info, ShieldCheck, Ruler, Users, ShieldAlert, ArrowRight } from 'lucide-react';
+import { SQFT_PER_SQM } from '../utils/civilMath';
+import {
+  type EgressCode,
+  EGRESS_CODE_LABELS,
+  LOAD_FACTORS_BY_CODE,
+  calculateOccupantLoad,
+  ibcMinimumExits,
+  nbcEgressWidthsMm,
+  ibcEgressWidths,
+} from '../utils/egress';
 
 type UnitType = 'sqm' | 'sqft';
-type CategoryType = 'assembly_seat' | 'assembly_table' | 'classroom' | 'office' | 'retail' | 'residential' | 'storage';
-
-interface LoadPreset {
-  label: string;
-  factorSqm: number; // sqm per person
-  factorSqft: number; // sqft per person
-  desc: string;
-}
-
-const OCCUPANT_PRESETS: Record<CategoryType, LoadPreset> = {
-  assembly_seat: {
-    label: 'Assembly (Chairs Only)',
-    factorSqm: 0.65, // approx 7 sqft
-    factorSqft: 7,
-    desc: 'Theaters, auditoriums, and concentrated assembly rooms.'
-  },
-  assembly_table: {
-    label: 'Assembly (Tables & Chairs)',
-    factorSqm: 1.4, // approx 15 sqft
-    factorSqft: 15,
-    desc: 'Restaurants, banquet halls, and conference spaces.'
-  },
-  classroom: {
-    label: 'Classroom (Educational)',
-    factorSqm: 1.8, // 20 sqft
-    factorSqft: 20,
-    desc: 'School classrooms and standard study labs.'
-  },
-  office: {
-    label: 'Business / Office',
-    factorSqm: 9.3, // 100 sqft
-    factorSqft: 100,
-    desc: 'Standard commercial offices, meeting rooms, and cubicles.'
-  },
-  retail: {
-    label: 'Mercantile / Retail',
-    factorSqm: 2.8, // 30 sqft
-    factorSqft: 30,
-    desc: 'Shopping centers, department store showrooms, and markets.'
-  },
-  residential: {
-    label: 'Residential Apartment',
-    factorSqm: 18.6, // 200 sqft
-    factorSqft: 200,
-    desc: 'Living units, apartments, and hotel dormitories.'
-  },
-  storage: {
-    label: 'Industrial / Storage',
-    factorSqm: 28, // 300 sqft
-    factorSqft: 300,
-    desc: 'Warehouses, loading zones, and manufacturing floors.'
-  }
-};
-
 export default function OccupantLoadCalculator() {
   const [unit, setUnit] = useState<UnitType>('sqft');
-  const [category, setCategory] = useState<CategoryType>('office');
+  const [code, setCode] = useState<EgressCode>('IBC2021');
+  const [category, setCategory] = useState<string>('ibc_business');
   const [floorArea, setFloorArea] = useState<number>(5000);
   const [copied, setCopied] = useState(false);
 
+  const factors = LOAD_FACTORS_BY_CODE[code];
+  const preset = factors.find((f) => f.id === category) ?? factors[0];
+
+  const changeCode = (next: EgressCode) => {
+    setCode(next);
+    setCategory(LOAD_FACTORS_BY_CODE[next][0].id);
+  };
+
   const calculate = () => {
-    const preset = OCCUPANT_PRESETS[category];
-    const factor = unit === 'sqm' ? preset.factorSqm : preset.factorSqft;
+    // Shared tables (src/utils/egress.ts) — same values as the Occupancy Load tool
+    const safeArea = Number.isFinite(floorArea) && floorArea > 0 ? floorArea : 0;
+    const areaSqm = unit === 'sqm' ? safeArea : safeArea / SQFT_PER_SQM;
+    const occupantLoad = calculateOccupantLoad(areaSqm, preset); // rounds UP
 
-    // Occupant load = Area / Factor
-    const occupantLoad = Math.max(1, Math.ceil(floorArea / factor));
+    const exits = ibcMinimumExits(occupantLoad);
+    // Base IBC factors (no sprinkler/voice-alarm reduction): 0.2 in doors, 0.3 in stairs
+    const ibc = ibcEgressWidths(occupantLoad, false);
+    const nbc = preset.nbcGroup ? nbcEgressWidthsMm(occupantLoad, preset.nbcGroup) : null;
 
-    // Exit Egress count rules (IBC / NBC)
-    // 1-49: 1 exit, 50-500: 2 exits, 501-1000: 3 exits, >1000: 4 exits
-    let requiredExits = 1;
-    if (occupantLoad > 1000) requiredExits = 4;
-    else if (occupantLoad > 500) requiredExits = 3;
-    else if (occupantLoad >= 50) requiredExits = 2;
-
-    // Exit Width factors (5mm [0.2"] per person for doors; 7.5mm [0.3"] for stairs)
-    const factorDoor = unit === 'sqm' ? 5 : 0.2; // mm or inches
-    const factorStairs = unit === 'sqm' ? 7.5 : 0.3; // mm or inches
-
-    const minDoorWidth = occupantLoad * factorDoor;
-    const minStairWidth = occupantLoad * factorStairs;
-
+    const useNbc = code === 'NBC2016' && nbc !== null;
     return {
       occupantLoad,
-      requiredExits,
-      minDoorWidth: Number(minDoorWidth.toFixed(0)),
-      minStairWidth: Number(minStairWidth.toFixed(0)),
-      factor,
+      requiredExits: exits.exits,
+      exitNote: exits.note,
+      minDoorWidth: useNbc ? nbc.doorsMm : Number(Math.max(ibc.minDoorClearIn, ibc.otherWidthIn).toFixed(0)),
+      minStairWidth: useNbc ? nbc.stairsMm : Number(ibc.stairWidthIn.toFixed(0)),
+      widthUnit: useNbc ? 'mm' : 'in',
+      widthBasis: useNbc
+        ? 'NBC 2016 Part 4 Table 4 (500 mm unit exit width, rounded up to half units)'
+        : `IBC 2021 §1005.3 (0.2 in/occ doors, 0.3 in/occ stairs; min door ${ibc.minDoorClearIn} in clear, min stair ${ibc.minStairIn} in)`,
+      factor: preset.factor,
+      factorUnit: preset.factorUnit === 'sqft' ? 'sq ft' : 'sq m',
       // visual elements
       avatarCount: Math.min(24, Math.ceil(occupantLoad / 2))
     };
@@ -97,25 +59,30 @@ export default function OccupantLoadCalculator() {
   const results = calculate();
 
   const handleUnitChange = (newUnit: UnitType) => {
-    const factor = newUnit === 'sqft' ? 10.7639 : 1 / 10.7639;
+    if (newUnit === unit) return;
+    const factor = newUnit === 'sqft' ? SQFT_PER_SQM : 1 / SQFT_PER_SQM;
     setUnit(newUnit);
     setFloorArea(Number((floorArea * factor).toFixed(0)));
   };
 
   const copyReport = () => {
     const areaUnit = unit === 'sqm' ? 'sq m' : 'sq ft';
-    const lenUnit = unit === 'sqm' ? 'mm' : 'in';
+    const lenUnit = results.widthUnit;
     const text = `Fire Code Occupant Load & Egress Audit
 ----------------------------------------
-Building Classification: ${OCCUPANT_PRESETS[category].label}
-Gross Floor Area: ${floorArea} ${areaUnit}
-Occupant Load Factor: ${results.factor} ${areaUnit} per person
+Code: ${EGRESS_CODE_LABELS[code]}
+Building Classification: ${preset.label}
+Floor Area: ${floorArea} ${areaUnit}
+Occupant Load Factor: ${results.factor} ${results.factorUnit} per person (${preset.ref})
 
 Egress Clearance Schedule:
-- Calculated Occupant Load: ${results.occupantLoad} People
-- Minimum Required Fire Exits: ${results.requiredExits} Exits
-- Minimum Egress Width (Doors/Ramps): ${results.minDoorWidth} ${lenUnit}
-- Minimum Egress Width (Stairways): ${results.minStairWidth} ${lenUnit}`;
+- Calculated Occupant Load (rounded up): ${results.occupantLoad} People
+- Minimum Exits (IBC 2021 §1006.3.2): ${results.requiredExits}
+- Egress Width (Doors): ${results.minDoorWidth} ${lenUnit}
+- Egress Width (Stairways): ${results.minStairWidth} ${lenUnit}
+- Basis: ${results.widthBasis}
+
+Indicative only — verify with the local fire authority.`;
 
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -138,13 +105,25 @@ Egress Clearance Schedule:
                 Assembly Classification
               </label>
               <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value as CategoryType)}
+                value={code}
+                onChange={(e) => changeCode(e.target.value as EgressCode)}
+                className="saas-input font-bold mb-2"
+                aria-label="Building code"
+              >
+                {(Object.keys(EGRESS_CODE_LABELS) as EgressCode[]).map((c) => (
+                  <option key={c} value={c}>
+                    {c === 'IBC2021' ? 'IBC 2021' : 'NBC 2016 (India)'}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={preset.id}
+                onChange={(e) => setCategory(e.target.value)}
                 className="saas-input font-bold"
               >
-                {Object.entries(OCCUPANT_PRESETS).map(([k, preset]) => (
-                  <option key={k} value={k}>
-                    {preset.label}
+                {factors.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
                   </option>
                 ))}
               </select>
@@ -173,7 +152,7 @@ Egress Clearance Schedule:
 
             <div>
               <label className="block text-xs font-semibold text-zinc-455 dark:text-zinc-500 mb-1.5">
-                Gross Floor Area ({unit === 'sqm' ? 'sq m' : 'sq ft'})
+                Floor Area ({unit === 'sqm' ? 'sq m' : 'sq ft'})
               </label>
               <input
                 type="number"
@@ -185,7 +164,7 @@ Egress Clearance Schedule:
           </div>
 
           <p className="text-[11px] text-zinc-400 leading-relaxed italic">
-            {OCCUPANT_PRESETS[category].desc}
+            {preset.label}: {preset.factor} {preset.factorUnit === 'sqft' ? 'sq ft' : 'm²'} per person{preset.basis ? ` (${preset.basis} area)` : ''} — {preset.ref}.
           </p>
         </div>
 
@@ -270,7 +249,7 @@ Egress Clearance Schedule:
                       : 'text-emerald-500 bg-emerald-500/10 border-emerald-500/30'
                   }`}>
                     {results.occupantLoad >= 50 ? <ShieldAlert className="w-3.5 h-3.5" /> : <ShieldCheck className="w-3.5 h-3.5" />}
-                    <span>Code Category: {results.occupantLoad >= 50 ? 'HIGH DENSITY ASSEMBLY' : 'LOW DENSITY SPACE'}</span>
+                    <span>{results.occupantLoad >= 50 ? '50+ occupants: 2 or more exits required (IBC §1006.3.2)' : 'Under 50 occupants: single exit may be permitted (conditions apply)'}</span>
                   </div>
                 </div>
               </div>
@@ -287,13 +266,13 @@ Egress Clearance Schedule:
                 <div className="flex justify-between">
                   <span className="text-zinc-400">Door/Ramp Clear Width</span>
                   <span className="font-bold font-mono text-zinc-950 dark:text-white">
-                    {results.minDoorWidth} {unit === 'sqm' ? 'mm' : 'in'}
+                    {results.minDoorWidth} {results.widthUnit}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-zinc-400">Stairway Clear Width</span>
                   <span className="font-bold font-mono text-zinc-950 dark:text-white">
-                    {results.minStairWidth} {unit === 'sqm' ? 'mm' : 'in'}
+                    {results.minStairWidth} {results.widthUnit}
                   </span>
                 </div>
               </div>
@@ -303,7 +282,7 @@ Egress Clearance Schedule:
                 <div className="flex justify-between">
                   <span className="text-zinc-400">Occupant Load Factor</span>
                   <span className="font-bold font-mono text-zinc-950 dark:text-white">
-                    {results.factor} {unit === 'sqm' ? 'sq m' : 'sq ft'} / person
+                    {results.factor} {results.factorUnit} / person
                   </span>
                 </div>
               </div>
@@ -311,7 +290,7 @@ Egress Clearance Schedule:
               <div className="border-t border-zinc-100 dark:border-zinc-800 pt-4 text-[11px] text-zinc-400 leading-relaxed flex gap-2">
                 <Info className="w-5 h-5 text-indigo-500 shrink-0" />
                 <p>
-                  Occupant loads dictate the width of corridors, doors, and stairs. If an auditorium holds 300 people, the exit hardware must sustain rapid evacuation. Ensure exit widths meet IBC prescriptive factors.
+                  {results.widthBasis}. {results.exitNote} Indicative only — verify with the local fire authority.
                 </p>
               </div>
             </div>

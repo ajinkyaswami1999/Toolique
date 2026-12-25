@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   TrendingUp, TrendingDown, Search, ArrowRight, BookOpen, HelpCircle,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import SEO from '../components/SEO';
+import { useFavorites } from '../hooks/useFavorites';
 
 interface EconToolItem {
   id: string;
@@ -34,38 +35,15 @@ interface FAQItem {
 export default function EconomicsHub() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'micro' | 'macro' | 'favorites'>('all');
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const { favoriteIds: favorites, toggleFavorite: toggleFavoriteId } = useFavorites();
   const [copiedFormulaIndex, setCopiedFormulaIndex] = useState<number | null>(null);
   const [expandedFaq, setExpandedFaq] = useState<number | null>(null);
 
-  // Load favorites from localStorage
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('toolique_favorites');
-      if (saved) {
-        setFavorites(JSON.parse(saved));
-      }
-    } catch (e) {
-      console.error('Failed to load favorites', e);
-    }
-  }, []);
-
-  // Toggle favorite status
+  // Toggle favorite status (shared store: syncs cards, dashboard and other tabs)
   const toggleFavorite = (e: React.MouseEvent, id: string) => {
     e.preventDefault();
     e.stopPropagation();
-    try {
-      let updated: string[];
-      if (favorites.includes(id)) {
-        updated = favorites.filter(favId => favId !== id);
-      } else {
-        updated = [...favorites, id];
-      }
-      setFavorites(updated);
-      localStorage.setItem('toolique_favorites', JSON.stringify(updated));
-    } catch (e) {
-      console.error('Failed to save favorite', e);
-    }
+    toggleFavoriteId(id);
   };
 
   // Copy formula helper

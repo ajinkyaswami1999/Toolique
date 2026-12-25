@@ -423,21 +423,20 @@ export default function PrintProfitCalculator() {
       : 0;
 
     // 10. Reverse Target Margin Pricing Engine
-    // Equation: Target Selling Price P = (COGS + fixedFees + netShippingExpense) / (1 - FeePercent - TargetMarginPercent)
+    // Net margin is measured on the gross amount the customer pays (item price P
+    // plus shipping charged S), consistent with netMarginPercent above. Percentage
+    // fees also apply to that gross amount:
+    //   netProfit = (P + S)(1 − fee%) − fixedFees − COGS − (actualShipping − S) = margin% × (P + S)
+    //   ⇒ P = (COGS + fixedFees + actualShipping − S) / (1 − fee% − margin%) − S
+    // When fee% + margin% ≥ 100% no price can achieve the target → NaN ("not achievable").
     const feeFraction = totalFeeRatePercent / 100;
-    const targetMarginFraction = targetMarginPercent / 100;
-    const reverseDenominator = 1 - feeFraction - targetMarginFraction;
-    
-    const calculatedTargetPrice = reverseDenominator > 0.05
-      ? (totalUnitCOGS + fixedFees + netShippingExpense) / reverseDenominator
-      : (totalUnitCOGS * 3.5);
-
-    // Tiers for Reverse pricing
     const calcTierPrice = (marginPct: number) => {
       const denom = 1 - feeFraction - (marginPct / 100);
-      if (denom <= 0.05) return totalUnitCOGS * (1 + marginPct / 100) * 1.5;
-      return (totalUnitCOGS + fixedFees + netShippingExpense) / denom;
+      if (denom <= 0) return NaN;
+      const price = (totalUnitCOGS + fixedFees + actualShippingCost - customerShippingPaid) / denom - customerShippingPaid;
+      return Math.max(0, price);
     };
+    const calculatedTargetPrice = calcTierPrice(targetMarginPercent);
 
     const tierBudget = calcTierPrice(30);
     const tierBalanced = calcTierPrice(50);
@@ -459,7 +458,7 @@ export default function PrintProfitCalculator() {
     const printerCapitalEstimate = currencyKey === 'INR' ? 35000 : 450;
     const breakEvenUnits = netProfit > 0 
       ? Math.ceil(printerCapitalEstimate / netProfit) 
-      : 999;
+      : Infinity; // never breaks even without a positive per-unit profit
 
     // 12. Percentages Breakdown for Chart
     const breakdownTotal = Math.max(0.01, totalUnitCOGS + totalPlatformFees + (netProfit > 0 ? netProfit : 0));
@@ -551,6 +550,7 @@ export default function PrintProfitCalculator() {
 
   // Format Helper
   const fmt = (val: number, decimals: number = 2) => {
+    if (!Number.isFinite(val)) return 'Not achievable';
     return `${currency.symbol}${val.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
   };
 
@@ -1332,10 +1332,14 @@ Total Machine Time: ${c.batchTotalPrintHours.toFixed(1)} hrs (~${c.batchTotalPri
                     {fmt(c.calculatedTargetPrice)}
                   </div>
                   <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                    Guarantees {targetMarginPercent}% net take-home margin after covering all {c.totalFeeRatePercent}% {activePreset.name} deductions.
+                    {Number.isFinite(c.calculatedTargetPrice)
+                      ? <>Yields a {targetMarginPercent}% net margin (of the gross amount paid, incl. shipping charged) after all {c.totalFeeRatePercent}% {activePreset.name} fees, fixed fees and shipping cost.</>
+                      : <>A {targetMarginPercent}% margin is impossible when percentage fees ({c.totalFeeRatePercent}%) plus margin reach 100% of the price.</>}
                   </div>
                   <button
+                    disabled={!Number.isFinite(c.calculatedTargetPrice)}
                     onClick={() => {
+                      if (!Number.isFinite(c.calculatedTargetPrice)) return;
                       setSellingPrice(Math.round(c.calculatedTargetPrice));
                       setModeTab('forward');
                     }}
@@ -1497,7 +1501,7 @@ Total Machine Time: ${c.batchTotalPrintHours.toFixed(1)} hrs (~${c.batchTotalPri
               <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200/50 dark:border-zinc-800">
                 <div className="text-[10px] font-bold text-zinc-400">Break-Even Unit Sales</div>
                 <div className="text-sm font-black text-indigo-600 dark:text-indigo-400 font-mono mt-0.5">
-                  {c.breakEvenUnits} Units
+                  {Number.isFinite(c.breakEvenUnits) ? `${c.breakEvenUnits} Units` : 'Never (no profit)'}
                 </div>
                 <div className="text-[9px] text-zinc-400 mt-0.5">To pay off printer ({fmt(c.printerCapitalEstimate, 0)})</div>
               </div>

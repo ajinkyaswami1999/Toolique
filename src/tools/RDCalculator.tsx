@@ -5,6 +5,8 @@ import {
 } from 'lucide-react';
 import { downloadPdfReport } from '../utils/pdf';
 import { CopyButton, ShareWhatsApp } from '../components/common';
+import { escapeHtml } from '../utils/escapeHtml';
+import { averageInterestPerYear, estimateDepositTds, DEPOSIT_TDS } from '../utils/tax/deposits';
 
 // --- Interfaces & Types ---
 type BankType = 'public' | 'private' | 'small_finance';
@@ -37,7 +39,9 @@ interface ProjectionRow {
 }
 
 // --- Centralized Bank Rates Database ---
-// Updated and verified interest rates (current as of August 2026)
+// Indicative RD card rates, as last compiled in Aug 2026. Banks revise rates often —
+// always check the bank's official rate page (sourceUrl) before opening an account.
+const RATES_AS_OF = 'Aug 2026';
 const BankRDDatabase: BankConfig[] = [
   {
     id: 'sbi',
@@ -255,7 +259,7 @@ export default function RDCalculator() {
     const n = totalMonths / 3;
     const i = r / 400;
 
-    let maturityValue = 0;
+    let maturityValue: number;
     if (i > 0) {
       maturityValue = P * ((Math.pow(1 + i, n) - 1) / (1 - Math.pow(1 + i, -1 / 3)));
     } else {
@@ -277,7 +281,7 @@ export default function RDCalculator() {
     for (let yr = 1; yr <= totalYears; yr++) {
       const yrMonths = Math.min(totalMonths, yr * 12);
       const yrQuarters = yrMonths / 3;
-      let yrMaturity = 0;
+      let yrMaturity: number;
       if (i > 0) {
         yrMaturity = P * ((Math.pow(1 + i, yrQuarters) - 1) / (1 - Math.pow(1 + i, -1 / 3)));
       } else {
@@ -298,7 +302,7 @@ export default function RDCalculator() {
     for (let m = 1; m <= Math.min(60, totalMonths); m++) {
       accInvested += P;
       const mQuarters = m / 3;
-      let mMaturity = 0;
+      let mMaturity: number;
       if (i > 0) {
         mMaturity = P * ((Math.pow(1 + i, mQuarters) - 1) / (1 - Math.pow(1 + i, -1 / 3)));
       } else {
@@ -313,10 +317,10 @@ export default function RDCalculator() {
     }
 
     // TDS Estimator checks
-    // TDS applies if annual interest exceeds ₹40k (₹50k for seniors)
-    const threshold = customerType === 'senior' ? 50000 : 40000;
-    const estAnnualInterest = interest / (totalMonths / 12);
-    const tdsDeducted = estAnnualInterest > threshold ? estAnnualInterest * 0.10 : 0;
+    // TDS u/s 194A (FY 2025-26): 10% when one bank's interest in an FY exceeds ₹50,000 (₹1,00,000 for seniors).
+    // RD interest is aggregated with your other deposits at the same bank.
+    const estAnnualInterest = averageInterestPerYear(interest, totalMonths / 12);
+    const tdsDeducted = estimateDepositTds(estAnnualInterest, customerType === 'senior');
 
     return {
       invested: Math.round(invested),
@@ -340,7 +344,7 @@ export default function RDCalculator() {
     const i = r / 400;
 
     // P = Maturity / [ ((1+i)^n - 1) / (1 - (1+i)^(-1/3)) ]
-    let requiredMonthly = 0;
+    let requiredMonthly: number;
     if (i > 0) {
       const factor = ((Math.pow(1 + i, n) - 1) / (1 - Math.pow(1 + i, -1 / 3)));
       requiredMonthly = targetAmount / factor;
@@ -396,7 +400,7 @@ export default function RDCalculator() {
       const n = currentTenureMonths / 3;
       const i = rateVal / 400;
 
-      let maturity = 0;
+      let maturity: number;
       if (i > 0) {
         maturity = P * ((Math.pow(1 + i, n) - 1) / (1 - Math.pow(1 + i, -1 / 3)));
       } else {
@@ -445,7 +449,7 @@ export default function RDCalculator() {
     const i = resolvedRate / 400;
 
     return levels.map((lvl) => {
-      let maturity = 0;
+      let maturity: number;
       if (i > 0) {
         maturity = lvl * ((Math.pow(1 + i, n) - 1) / (1 - Math.pow(1 + i, -1 / 3)));
       } else {
@@ -511,10 +515,10 @@ Potential TDS (10%) : ₹${calculations.tdsDeducted.toLocaleString('en-IN')} (if
         </head>
         <body>
           <h2>RD MATURITY clearance</h2>
-          <div class="row"><span>Selected Bank</span><span>${activeBank.name}</span></div>
+          <div class="row"><span>Selected Bank</span><span>${escapeHtml(activeBank.name)}</span></div>
           <div class="row"><span>Monthly Deposit</span><span>₹${monthlyDeposit.toLocaleString('en-IN')}</span></div>
-          <div class="row"><span>Tenure</span><span>${tenure} ${tenureUnit}</span></div>
-          <div class="row"><span>Interest rate</span><span>${resolvedRate}%</span></div>
+          <div class="row"><span>Tenure</span><span>${escapeHtml(tenure)} ${escapeHtml(tenureUnit)}</span></div>
+          <div class="row"><span>Interest rate</span><span>${escapeHtml(resolvedRate)}% (indicative — confirm with the bank)</span></div>
           <div class="row total"><span>Maturity Value</span><span>₹${calculations.maturityValue.toLocaleString('en-IN')}</span></div>
           <script>window.print(); window.close();</script>
         </body>
@@ -568,7 +572,9 @@ Potential TDS (10%) : ₹${calculations.tdsDeducted.toLocaleString('en-IN')} (if
         },
       ],
       disclaimers: [
-        'Recurring Deposit interest rates follow Indian Banks’ Association (IBA) quarterly compounding guidelines.',
+        'Assumes quarterly compounding of RD interest (common Indian bank practice; your bank may differ).',
+        `Bank rates are indicative, compiled ${RATES_AS_OF}; check the bank's official page before opening an RD.`,
+        `TDS u/s 194A (${DEPOSIT_TDS.fyLabel}): 10% if interest from one bank in an FY exceeds ₹50,000 (₹1,00,000 for senior citizens).`,
         'Premature withdrawal or missed instalments may attract standard banking penalty deductions.',
         'TDS liability depends on individual income tax slabs and aggregate interest earned across accounts.',
       ],
@@ -876,7 +882,7 @@ Potential TDS (10%) : ₹${calculations.tdsDeducted.toLocaleString('en-IN')} (if
                 <span>Estimated annual TDS (10% limit):</span>
                 <span className="font-mono text-rose-450 font-bold">₹{calculations.tdsDeducted.toLocaleString('en-IN')}</span>
               </div>
-              <span className="text-[9px] text-zinc-500 block italic leading-snug">Note: TDS applies if RD/FD interest exceeds ₹40k (₹50k for seniors). Actual tax liabilities depend on slab rates.</span>
+              <span className="text-[9px] text-zinc-500 block italic leading-snug">Note ({DEPOSIT_TDS.fyLabel}): TDS applies if total deposit interest from one bank in an FY exceeds ₹50,000 (₹1,00,000 for senior citizens). Actual tax liabilities depend on slab rates.</span>
             </div>
           </div>
 
@@ -929,7 +935,7 @@ Potential TDS (10%) : ₹${calculations.tdsDeducted.toLocaleString('en-IN')} (if
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-zinc-150 dark:border-zinc-850 pb-3">
           <div>
             <h3 className="text-xs font-black text-zinc-900 dark:text-white uppercase tracking-wider block">Compare Recurring Deposit Rates</h3>
-            <p className="text-[10px] text-zinc-450 mt-0.5">Calculated dynamically for your selected deposit amount and tenure</p>
+            <p className="text-[10px] text-zinc-450 mt-0.5">Indicative card rates (compiled {RATES_AS_OF}) — rates change often, so check the bank before opening an RD.</p>
           </div>
           <div className="flex bg-zinc-100 dark:bg-zinc-900 p-0.5 rounded-lg border border-zinc-200 dark:border-zinc-800">
             <button onClick={() => setFilterType('all')} className={`px-2 py-1 text-[9px] font-bold rounded-md transition ${filterType === 'all' ? 'bg-teal-600 text-white' : 'text-zinc-500'}`}>All Banks</button>
@@ -1085,7 +1091,7 @@ Potential TDS (10%) : ₹${calculations.tdsDeducted.toLocaleString('en-IN')} (if
           <span>Statutory RD Calculation Disclaimers</span>
         </h4>
         <p className="text-xs leading-relaxed text-zinc-550 dark:text-zinc-400">
-          ⚠️ <strong>Disclaimers & Conditions:</strong> Recurring Deposit interest rates, premature closure penalties (usually 0.50% - 1% rate deduction), and late instalment payment charges are determined independently by respective Indian banks and are subject to change. Calculations are illustrative estimates based on IBA quarterly compounding methodologies. Users are advised to confirm final rates with their bank before opening accounts.
+          ⚠️ <strong>Disclaimers & Conditions:</strong> Recurring Deposit interest rates, premature closure penalties (usually 0.50% - 1% rate deduction), and late instalment payment charges are determined independently by respective Indian banks and are subject to change. Calculations are illustrative estimates assuming quarterly compounding. Bank rates shown are indicative as of {RATES_AS_OF}. Users are advised to confirm final rates with their bank before opening accounts.
         </p>
       </div>
     </div>

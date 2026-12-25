@@ -9,6 +9,18 @@ import SEO from '../components/SEO';
 import MaterialTrendGraph from '../components/MaterialTrendGraph';
 import { downloadPdfReport } from '../utils/pdf';
 import { UnitSwitcher, ShareWhatsApp, CopyButton } from '../components/common';
+import {
+  CEMENT_BAG_VOLUME_M3,
+  CEMENT_BAG_WEIGHT_KG,
+  CFT_PER_CUM,
+  CUM_PER_CFT,
+  SQFT_PER_SQM,
+  METERS_PER_FOOT,
+  DRY_VOLUME_FACTOR_CONCRETE,
+  DRY_VOLUME_FACTOR_MORTAR,
+  calculatePlasterMaterials,
+  positiveOrZero,
+} from '../utils/civilMath';
 
 // -------------------------------------------------------------
 // Engineering Constants & Indian Standards (IS 456 / IS 1077 / IS 1661)
@@ -32,7 +44,6 @@ export interface PlasterPreset {
   ratio: string;
   cementPart: number;
   sandPart: number;
-  multiplier: number; // 1.33 dry * 1.20 joints/wastage = 1.60
   description: string;
 }
 
@@ -47,17 +58,19 @@ export interface StructuralElement {
   mixGrade: string;
 }
 
-export const CONCRETE_MIX_PRESETS: Record<string, ConcreteMixDef> = {
+const CONCRETE_MIX_PRESETS: Record<string, ConcreteMixDef> = {
   M5: { id: 'M5', name: 'M5 (1:5:10)', grade: 'M5', cementPart: 1, sandPart: 5, aggregatePart: 10, strengthMpa: 5, description: 'Lean concrete for sub-base leveling and foundation bedding.', recommendedFor: 'Sub-base / Bedding' },
   M75: { id: 'M75', name: 'M7.5 (1:4:8)', grade: 'M7.5', cementPart: 1, sandPart: 4, aggregatePart: 8, strengthMpa: 7.5, description: 'Mass foundation, retaining wall base, and trench leveling.', recommendedFor: 'Mass PCC' },
   M10: { id: 'M10', name: 'M10 (1:3:6)', grade: 'M10', cementPart: 1, sandPart: 3, aggregatePart: 6, strengthMpa: 10, description: 'PCC bed flooring, boundary foundation, and pathway paving.', recommendedFor: 'Flooring Bed' },
   M15: { id: 'M15', name: 'M15 (1:2:4)', grade: 'M15', cementPart: 1, sandPart: 2, aggregatePart: 4, strengthMpa: 15, description: 'General plain concrete and low-load single storey slabs.', recommendedFor: 'Light RCC / Pavement' },
   M20: { id: 'M20', name: 'M20 (1:1.5:3)', grade: 'M20', cementPart: 1, sandPart: 1.5, aggregatePart: 3, strengthMpa: 20, description: 'Standard structural RCC mix for slabs, beams, columns per IS 456.', recommendedFor: 'Standard RCC Slabs & Beams' },
-  M25: { id: 'M25', name: 'M25 (1:1:2)', grade: 'M25', cementPart: 1, sandPart: 1, aggregatePart: 2, strengthMpa: 25, description: 'Heavy structural columns, footings, water tanks, and cantilever beams.', recommendedFor: 'Heavy Columns & Footings' },
-  M30: { id: 'M30', name: 'M30 (1:0.75:1.5 Nominal)', grade: 'M30', cementPart: 1, sandPart: 0.75, aggregatePart: 1.5, strengthMpa: 30, description: 'High-strength structural design mix for high-rise residential towers.', recommendedFor: 'High-Rise Columns' }
+  // IS 456 Table 9 permits nominal mixes only up to M20; M25/M30 need an IS 10262 design mix —
+  // the ratios below are indicative for budgeting only.
+  M25: { id: 'M25', name: 'M25 (design mix; 1:1:2 indicative)', grade: 'M25', cementPart: 1, sandPart: 1, aggregatePart: 2, strengthMpa: 25, description: 'Heavy structural columns, footings, water tanks, and cantilever beams.', recommendedFor: 'Heavy Columns & Footings' },
+  M30: { id: 'M30', name: 'M30 (design mix; 1:0.75:1.5 indicative)', grade: 'M30', cementPart: 1, sandPart: 0.75, aggregatePart: 1.5, strengthMpa: 30, description: 'High-strength structural design mix for high-rise residential towers.', recommendedFor: 'High-Rise Columns' }
 };
 
-export const MASONRY_MORTAR_PRESETS = {
+const MASONRY_MORTAR_PRESETS = {
   '1:3': { id: '1:3', name: '1:3 (Rich Mortar)', cement: 1, sand: 3, description: 'Parapet walls, water retaining brickwork, and damp-proof masonry.' },
   '1:4': { id: '1:4', name: '1:4 (Standard 4.5" Partition)', cement: 1, sand: 4, description: 'Mandatory mix for 4.5" half-brick partition walls per CPWD.' },
   '1:5': { id: '1:5', name: '1:5 (Medium Load)', cement: 1, sand: 5, description: 'General load-bearing brick walls and internal boundary masonry.' },
@@ -65,16 +78,16 @@ export const MASONRY_MORTAR_PRESETS = {
   '1:8': { id: '1:8', name: '1:8 (Lean Compound Wall)', cement: 1, sand: 8, description: 'Low-stress boundary walls and compound masonry.' }
 };
 
-export const PLASTER_PRESETS: Record<string, PlasterPreset> = {
-  ceiling_6mm: { id: 'ceiling_6mm', name: 'Ceiling Plaster (6mm in 1:3)', thicknessMm: 6, ratio: '1:3', cementPart: 1, sandPart: 3, multiplier: 1.55, description: 'Smooth thin-coat ceiling plaster with rich 1:3 bond mix.' },
-  internal_12mm_14: { id: 'internal_12mm_14', name: 'Internal Wall Plaster (12mm in 1:4)', thicknessMm: 12, ratio: '1:4', cementPart: 1, sandPart: 4, multiplier: 1.60, description: 'Standard single-coat internal plaster for brick and concrete walls.' },
-  internal_12mm_15: { id: 'internal_12mm_15', name: 'Internal Wall Plaster (12mm in 1:5)', thicknessMm: 12, ratio: '1:5', cementPart: 1, sandPart: 5, multiplier: 1.60, description: 'Economy single-coat internal wall plaster.' },
-  internal_12mm_16: { id: 'internal_12mm_16', name: 'Internal Wall Plaster (12mm in 1:6)', thicknessMm: 12, ratio: '1:6', cementPart: 1, sandPart: 6, multiplier: 1.60, description: 'Standard internal plaster on smooth brickwork surfaces.' },
-  rough_15mm: { id: 'rough_15mm', name: 'Rough / Uneven Wall (15mm in 1:4)', thicknessMm: 15, ratio: '1:4', cementPart: 1, sandPart: 4, multiplier: 1.65, description: 'Single coat on uneven stone/country brick masonry.' },
-  external_20mm: { id: 'external_20mm', name: 'External Waterproof Double Coat (20mm in 1:4)', thicknessMm: 20, ratio: '1:4', cementPart: 1, sandPart: 4, multiplier: 1.60, description: '12mm base coat (1:4) + 8mm finish coat (1:3) with waterproofing chemical.' }
+const PLASTER_PRESETS: Record<string, PlasterPreset> = {
+  ceiling_6mm: { id: 'ceiling_6mm', name: 'Ceiling Plaster (6mm in 1:3)', thicknessMm: 6, ratio: '1:3', cementPart: 1, sandPart: 3, description: 'Smooth thin-coat ceiling plaster with rich 1:3 bond mix.' },
+  internal_12mm_14: { id: 'internal_12mm_14', name: 'Internal Wall Plaster (12mm in 1:4)', thicknessMm: 12, ratio: '1:4', cementPart: 1, sandPart: 4, description: 'Standard single-coat internal plaster for brick and concrete walls.' },
+  internal_12mm_15: { id: 'internal_12mm_15', name: 'Internal Wall Plaster (12mm in 1:5)', thicknessMm: 12, ratio: '1:5', cementPart: 1, sandPart: 5, description: 'Economy single-coat internal wall plaster.' },
+  internal_12mm_16: { id: 'internal_12mm_16', name: 'Internal Wall Plaster (12mm in 1:6)', thicknessMm: 12, ratio: '1:6', cementPart: 1, sandPart: 6, description: 'Standard internal plaster on smooth brickwork surfaces.' },
+  rough_15mm: { id: 'rough_15mm', name: 'Rough / Uneven Wall (15mm in 1:4)', thicknessMm: 15, ratio: '1:4', cementPart: 1, sandPart: 4, description: 'Single coat on uneven stone/country brick masonry.' },
+  external_20mm: { id: 'external_20mm', name: 'External Waterproof Double Coat (20mm in 1:4)', thicknessMm: 20, ratio: '1:4', cementPart: 1, sandPart: 4, description: '12mm base coat (1:4) + 8mm finish coat (1:3) with waterproofing chemical.' }
 };
 
-export const CEMENT_TYPE_GUIDE = [
+const CEMENT_TYPE_GUIDE = [
   {
     grade: 'OPC 53 (IS 12269)',
     name: 'Ordinary Portland Cement 53 Grade',
@@ -113,7 +126,7 @@ export const CEMENT_TYPE_GUIDE = [
   }
 ];
 
-export const CITY_CEMENT_RATES: Record<string, { name: string; opc53: number; ppc: number; sandCft: number; aggregateCft: number }> = {
+const CITY_CEMENT_RATES: Record<string, { name: string; opc53: number; ppc: number; sandCft: number; aggregateCft: number }> = {
   mumbai: { name: 'Mumbai (MMR)', opc53: 410, ppc: 380, sandCft: 52, aggregateCft: 44 },
   delhi: { name: 'Delhi NCR', opc53: 390, ppc: 360, sandCft: 45, aggregateCft: 40 },
   bengaluru: { name: 'Bengaluru', opc53: 405, ppc: 375, sandCft: 55, aggregateCft: 42 },
@@ -164,7 +177,7 @@ export default function CementCalculator() {
   const [plasterCustomThicknessMm, setPlasterCustomThicknessMm] = useState<number>(12);
   const [plasterCustomMix, setPlasterCustomMix] = useState<string>('1:4');
   const [plasterOpeningDeductionSqFt, setPlasterOpeningDeductionSqFt] = useState<number>(50);
-  const [plasterWastagePct, setPlasterWastagePct] = useState<number>(10);
+  const [plasterWastagePct, setPlasterWastagePct] = useState<number>(20);
 
   // UI helpers
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -191,23 +204,21 @@ export default function CementCalculator() {
   // -------------------------------------------------------------
   const concreteCalculation = useMemo(() => {
     const isM = unitMode === 'meters';
-    let totalWetVolM3 = 0;
-
     const itemDetails = concreteElements.map(el => {
-      let wetVolM3 = 0;
+      let wetVolM3: number;
       if (isM) {
         // el.length in m, el.width in m, el.depthOrHeight in cm
         const depthM = el.depthOrHeight / 100;
-        wetVolM3 = el.length * el.width * depthM * el.count;
+        wetVolM3 = positiveOrZero(el.length) * positiveOrZero(el.width) * positiveOrZero(depthM) * positiveOrZero(el.count);
       } else {
         // el.length in ft, el.width in ft, el.depthOrHeight in inches (or ft for column length/width)
         const depthFt = el.depthOrHeight / 12;
-        const volCft = el.length * el.width * depthFt * el.count;
-        wetVolM3 = volCft * 0.0283168; // 1 cft = 0.0283168 m3
+        const volCft = positiveOrZero(el.length) * positiveOrZero(el.width) * positiveOrZero(depthFt) * positiveOrZero(el.count);
+        wetVolM3 = volCft * CUM_PER_CFT;
       }
 
-      // IS 456 Dry volume factor: 1.54
-      const dryVolM3 = wetVolM3 * 1.54;
+      // Dry volume factor 1.54; the same wastage % as the quick calculator is applied once
+      const dryVolM3 = wetVolM3 * DRY_VOLUME_FACTOR_CONCRETE * (1 + positiveOrZero(quickConcreteWastage) / 100);
       const mix = CONCRETE_MIX_PRESETS[el.mixGrade] || CONCRETE_MIX_PRESETS.M20;
       const totalParts = mix.cementPart + mix.sandPart + mix.aggregatePart;
 
@@ -215,33 +226,32 @@ export default function CementCalculator() {
       const sandVolM3 = (mix.sandPart / totalParts) * dryVolM3;
       const aggVolM3 = (mix.aggregatePart / totalParts) * dryVolM3;
 
-      // 1 cement bag (50kg) = 0.0347 m3
-      const bags = cementVolM3 / 0.0347;
-      const sandCft = sandVolM3 * 35.3147;
-      const aggCft = aggVolM3 * 35.3147;
-
-      totalWetVolM3 += wetVolM3;
+      // 1 cement bag (50kg) = 0.03472 m3
+      const bags = cementVolM3 / CEMENT_BAG_VOLUME_M3;
+      const sandCft = sandVolM3 * CFT_PER_CUM;
+      const aggCft = aggVolM3 * CFT_PER_CUM;
 
       return {
         ...el,
         wetVolM3: Number(wetVolM3.toFixed(3)),
-        wetVolCft: Number((wetVolM3 * 35.3147).toFixed(2)),
+        wetVolCft: Number((wetVolM3 * CFT_PER_CUM).toFixed(2)),
         cementBags: Math.ceil(bags),
-        cementKg: Math.round(bags * 50),
+        cementKg: Math.ceil(bags) * CEMENT_BAG_WEIGHT_KG,
         sandCft: Number(sandCft.toFixed(1)),
         aggCft: Number(aggCft.toFixed(1))
       };
     });
 
     // Also factor Quick Concrete Calculator
-    const quickWetVolM3 = isM ? quickConcreteVolume : quickConcreteVolume * 0.0283168;
-    const quickDryVolM3 = quickWetVolM3 * 1.54 * (1 + quickConcreteWastage / 100);
+    const quickWetVolM3 = positiveOrZero(isM ? quickConcreteVolume : quickConcreteVolume * CUM_PER_CFT);
+    const quickDryVolM3 = quickWetVolM3 * DRY_VOLUME_FACTOR_CONCRETE * (1 + positiveOrZero(quickConcreteWastage) / 100);
     const qMix = CONCRETE_MIX_PRESETS[quickConcreteMix] || CONCRETE_MIX_PRESETS.M20;
     const qParts = qMix.cementPart + qMix.sandPart + qMix.aggregatePart;
-    const qCementBags = Math.ceil(((qMix.cementPart / qParts) * quickDryVolM3) / 0.0347);
-    const qSandCft = Number((((qMix.sandPart / qParts) * quickDryVolM3) * 35.3147).toFixed(1));
-    const qAggCft = Number((((qMix.aggregatePart / qParts) * quickDryVolM3) * 35.3147).toFixed(1));
+    const qCementBags = Math.ceil(((qMix.cementPart / qParts) * quickDryVolM3) / CEMENT_BAG_VOLUME_M3);
+    const qSandCft = Number((((qMix.sandPart / qParts) * quickDryVolM3) * CFT_PER_CUM).toFixed(1));
+    const qAggCft = Number((((qMix.aggregatePart / qParts) * quickDryVolM3) * CFT_PER_CUM).toFixed(1));
 
+    const totalWetVolM3 = itemDetails.reduce((acc, i) => acc + i.wetVolM3, 0);
     let sumBags = 0;
     let sumSandCft = 0;
     let sumAggCft = 0;
@@ -288,14 +298,15 @@ export default function CementCalculator() {
   // -------------------------------------------------------------
   const masonryCalculation = useMemo(() => {
     const isM = unitMode === 'meters';
-    let lenM = isM ? masonryWallLength : masonryWallLength * 0.3048;
-    let htM = isM ? masonryWallHeight : masonryWallHeight * 0.3048;
-    let thkM = (masonryThicknessInches / 12) * 0.3048;
+    const lenM = positiveOrZero(isM ? masonryWallLength : masonryWallLength * METERS_PER_FOOT);
+    const htM = positiveOrZero(isM ? masonryWallHeight : masonryWallHeight * METERS_PER_FOOT);
+    const thkM = positiveOrZero((masonryThicknessInches / 12) * METERS_PER_FOOT);
 
     const grossWallAreaSqM = lenM * htM;
     const grossWallAreaSqFt = grossWallAreaSqM * 10.7639;
 
-    const openingsSqM = isM ? masonryOpeningsAreaSqFt : masonryOpeningsAreaSqFt * 0.092903;
+    // Openings input is in the selected unit (m² in metres mode, sq.ft otherwise)
+    const openingsSqM = positiveOrZero(isM ? masonryOpeningsAreaSqFt : masonryOpeningsAreaSqFt / SQFT_PER_SQM);
     const netWallAreaSqM = Math.max(0, grossWallAreaSqM - openingsSqM);
     const netWallAreaSqFt = netWallAreaSqM * 10.7639;
     const netWallVolM3 = netWallAreaSqM * thkM;
@@ -304,22 +315,22 @@ export default function CementCalculator() {
     // Mortar volume in standard 9" brickwork is approx 28% of total wall volume per CPWD
     const wetMortarVolM3 = netWallVolM3 * 0.28;
     // Dry factor 1.33 + wastage
-    const dryMortarVolM3 = wetMortarVolM3 * 1.33 * (1 + masonryWastagePct / 100);
+    const dryMortarVolM3 = wetMortarVolM3 * DRY_VOLUME_FACTOR_MORTAR * (1 + positiveOrZero(masonryWastagePct) / 100);
     const dryMortarVolCft = dryMortarVolM3 * 35.3147;
 
-    const parts = (MASONRY_MORTAR_PRESETS as any)[masonryMixRatio] || MASONRY_MORTAR_PRESETS['1:6'];
+    const parts = MASONRY_MORTAR_PRESETS[masonryMixRatio as keyof typeof MASONRY_MORTAR_PRESETS] || MASONRY_MORTAR_PRESETS['1:6'];
     const totalParts = parts.cement + parts.sand;
 
     const cementVolM3 = (parts.cement / totalParts) * dryMortarVolM3;
     const sandVolM3 = (parts.sand / totalParts) * dryMortarVolM3;
 
-    const cementBags = Math.ceil(cementVolM3 / 0.0347);
-    const cementKg = cementBags * 50;
-    const sandCft = Number((sandVolM3 * 35.3147).toFixed(1));
+    const cementBags = Math.ceil(cementVolM3 / CEMENT_BAG_VOLUME_M3);
+    const cementKg = cementBags * CEMENT_BAG_WEIGHT_KG;
+    const sandCft = Number((sandVolM3 * CFT_PER_CUM).toFixed(1));
     const sandBrass = Number((sandCft / 100).toFixed(2));
 
     // Bricks quantity estimate (approx 500 modular bricks or 440 country bricks per m3)
-    const bricksCount = Math.ceil(netWallVolM3 * 450 * (1 + masonryWastagePct / 100));
+    const bricksCount = Math.ceil(netWallVolM3 * 450 * (1 + positiveOrZero(masonryWastagePct) / 100));
     const waterLitres = Math.round(cementBags * 28 + netWallVolM3 * 15);
     const totalCostCement = cementBags * cementRatePerBag;
     const totalCostSand = sandCft * sandRateCft;
@@ -348,29 +359,31 @@ export default function CementCalculator() {
   // -------------------------------------------------------------
   const plasterCalculation = useMemo(() => {
     const isM = unitMode === 'meters';
-    const grossAreaSqM = isM ? plasterSurfaceArea : plasterSurfaceArea * 0.092903;
-    const openingDeductionSqM = isM ? plasterOpeningDeductionSqFt : plasterOpeningDeductionSqFt * 0.092903;
+    const grossAreaSqM = positiveOrZero(isM ? plasterSurfaceArea : plasterSurfaceArea / SQFT_PER_SQM);
+    const openingDeductionSqM = positiveOrZero(isM ? plasterOpeningDeductionSqFt : plasterOpeningDeductionSqFt / SQFT_PER_SQM);
 
     const netAreaSqM = Math.max(0, grossAreaSqM - openingDeductionSqM);
-    const netAreaSqFt = netAreaSqM * 10.7639;
+    const netAreaSqFt = netAreaSqM * SQFT_PER_SQM;
 
     const preset = PLASTER_PRESETS[plasterPresetId];
     const thkMm = preset ? preset.thicknessMm : plasterCustomThicknessMm;
-    const cementPart = preset ? preset.cementPart : (plasterCustomMix === '1:3' ? 1 : plasterCustomMix === '1:4' ? 1 : 1);
+    const cementPart = preset ? preset.cementPart : 1;
     const sandPart = preset ? preset.sandPart : (plasterCustomMix === '1:3' ? 3 : plasterCustomMix === '1:4' ? 4 : plasterCustomMix === '1:5' ? 5 : 6);
-    const multiplier = preset ? preset.multiplier : 1.60;
 
-    const wetVolM3 = netAreaSqM * (thkMm / 1000);
-    const dryVolM3 = wetVolM3 * multiplier * (1 + plasterWastagePct / 100);
-    const dryVolCft = dryVolM3 * 35.3147;
-
-    const totalParts = cementPart + sandPart;
-    const cementVolM3 = (cementPart / totalParts) * dryVolM3;
-    const sandVolM3 = (sandPart / totalParts) * dryVolM3;
-
-    const cementBags = Math.ceil(cementVolM3 / 0.0347);
-    const cementKg = cementBags * 50;
-    const sandCft = Number((sandVolM3 * 35.3147).toFixed(1));
+    // Shared plaster method (same as Plaster & BOQ calculators): dry = wet × 1.33 × (1 + allowance).
+    // The single allowance covers joint filling, uneven surface and wastage — applied once.
+    const plaster = calculatePlasterMaterials({
+      areaSqm: netAreaSqM,
+      thicknessMm: thkMm,
+      cementParts: cementPart,
+      sandParts: sandPart,
+      allowancePct: plasterWastagePct,
+    });
+    const wetVolM3 = plaster.wetVolumeM3;
+    const dryVolCft = plaster.dryVolumeM3 * CFT_PER_CUM;
+    const cementBags = plaster.cementBags;
+    const cementKg = plaster.cementKg;
+    const sandCft = Number(plaster.sandCft.toFixed(1));
     const sandBrass = Number((sandCft / 100).toFixed(2));
 
     // Waterproofing compound for external plaster: 200ml per bag (Dr. Fixit LW+)
@@ -556,7 +569,7 @@ export default function CementCalculator() {
       title: 'Cement & Masonry Material Quantity Takeoff',
       subtitle: 'Compliant with IS 456:2000, IS 1077, IS 1661:1972 & CPWD DSR Specifications',
       category: 'civil',
-      complianceBadge: 'IS 456 & IS 1661 COMPLIANT',
+      complianceBadge: 'INDICATIVE ESTIMATE (IS 456 / IS 1661 basis)',
       referenceId: `CEM-${Date.now().toString().slice(-6)}`,
       project: {
         projectName: 'Cement & Masonry Material Indent',
@@ -625,7 +638,7 @@ export default function CementCalculator() {
             'Stacking Limit: Max 10 to 12 bags high on raised timber plinths (150mm above ground) to prevent moisture absorption and warehouse setting.',
             'Clearance: Maintain minimum 450mm clearance between stacks and exterior shed walls. Cover with waterproof tarpaulin sheets.',
             'Shelf-Life Notice: Use cement within 90 days of manufacture. Strength decreases ~20% after 3 months and ~30% after 6 months per IS 456.',
-            'Standard Civil Factors: Concrete dry volume factor is 1.54x wet volume; Brickwork mortar dry factor is 1.33x; Plastering factor is 1.60x (1.33 dry + 20% joint filling/wastage per IS 1661).'
+            `Standard Civil Factors: Concrete dry volume factor is 1.54x wet volume; Brickwork mortar dry factor is 1.33x; Plaster dry volume = 1.33 × (1 + ${plasterWastagePct}% joint filling/unevenness/wastage allowance).`
           ]
         }
       ],
@@ -717,7 +730,7 @@ export default function CementCalculator() {
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
+                  onClick={() => setActiveTab(tab.id as typeof activeTab)}
                   className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
                     isActive
                       ? 'bg-indigo-500 text-white font-black shadow-lg shadow-indigo-500/30'
@@ -864,7 +877,7 @@ export default function CementCalculator() {
                           <select
                             value={el.type}
                             onChange={(e) => {
-                              const val = e.target.value as any;
+                              const val = e.target.value as StructuralElement['type'];
                               setConcreteElements(prev => prev.map(item => item.id === el.id ? { ...item, type: val } : item));
                             }}
                             className="bg-zinc-100 dark:bg-zinc-800 rounded px-1.5 py-0.5 text-[10px] font-bold"
@@ -1031,7 +1044,7 @@ export default function CementCalculator() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-[10px] font-bold text-zinc-500 block">Openings Deducted (Doors/Windows)</label>
+                  <label className="text-[10px] font-bold text-zinc-500 block">Openings Deducted (Doors/Windows, {unitMode === 'meters' ? 'm²' : 'sq.ft'})</label>
                   <input
                     type="number"
                     value={masonryOpeningsAreaSqFt}
@@ -1194,14 +1207,14 @@ export default function CementCalculator() {
               </div>
 
               <div>
-                <label className="text-[10px] font-bold text-zinc-500 block">Wastage / Joint Filling (%)</label>
+                <label className="text-[10px] font-bold text-zinc-500 block">Joint Filling, Unevenness &amp; Wastage (%)</label>
                 <input
                   type="number"
                   value={plasterWastagePct}
                   onChange={(e) => setPlasterWastagePct(parseFloat(e.target.value) || 0)}
                   className="w-full px-3 py-2 border border-zinc-200 dark:border-zinc-700 rounded-xl bg-zinc-50 dark:bg-zinc-950 font-mono font-bold text-xs"
                 />
-                <span className="text-[9px] text-zinc-400">10% standard for plaster drops &amp; joints</span>
+                <span className="text-[9px] text-zinc-400">Applied once over the 1.33 dry factor; 20% ≈ the usual 1.60 combined factor</span>
               </div>
             </div>
 
@@ -1257,7 +1270,7 @@ export default function CementCalculator() {
 
                 <div className="space-y-2 pt-2 border-t border-zinc-200/60 dark:border-zinc-800 text-xs">
                   <div className="flex justify-between py-1 text-zinc-600 dark:text-zinc-400">
-                    <span>Dry Mortar Volume (1.60x multiplier):</span>
+                    <span>Dry Mortar Volume (1.33 × (1 + {plasterWastagePct}%)):</span>
                     <span className="font-mono font-bold text-zinc-900 dark:text-white">{plasterCalculation.dryVolCft} cft</span>
                   </div>
                   <div className="flex justify-between py-1 text-zinc-600 dark:text-zinc-400">
@@ -1633,7 +1646,7 @@ export default function CementCalculator() {
                   How many cement bags are required for 100 cu.ft of M20 concrete slab?
                 </h4>
                 <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  100 cu.ft of wet M20 concrete (1:1.5:3) equals 2.831 m³. Multiplying by 1.54 dry factor gives 4.36 m³ dry volume. Cement share is 1 / 5.5 = 0.793 m³. Dividing by 0.0347 m³ per bag yields approximately <strong>23 bags of cement</strong>, along with <strong>35 cft of sand</strong> and <strong>70 cft of 20mm aggregate</strong>.
+                  100 cu.ft of wet M20 concrete (1:1.5:3) equals 2.831 m³. Multiplying by 1.54 dry factor gives 4.36 m³ dry volume. Cement share is 1 / 5.5 = 0.793 m³. Dividing by 0.03472 m³ per bag yields approximately <strong>23 bags of cement</strong>, along with <strong>42 cft of sand</strong> and <strong>84 cft of 20mm aggregate</strong>.
                 </p>
               </div>
 

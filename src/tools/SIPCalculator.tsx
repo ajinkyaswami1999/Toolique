@@ -7,7 +7,7 @@ import { CopyButton, ShareWhatsApp } from '../components/common';
 function formatIndianCurrencyAbbr(value: number): string {
   const isNegative = value < 0;
   const absValue = Math.abs(value);
-  let result = '';
+  let result: string;
   if (absValue >= 10000000) {
     result = `₹${(absValue / 10000000).toFixed(2)} Crore`;
   } else if (absValue >= 100000) {
@@ -91,10 +91,12 @@ export default function SIPCalculator() {
       if (yrs) setYears(Number(yrs));
       if (step) setStepUp(Number(step));
       if (lump) setLumpSum(Number(lump));
-      if (freq) setFrequency(freq as any);
+      if (freq === 'monthly' || freq === 'quarterly' || freq === 'half-yearly' || freq === 'yearly') setFrequency(freq);
       if (inf) setInflationRate(Number(inf));
-      if (m) setMode(m as any);
-    } catch (e) {}
+      if (m === 'returns' || m === 'goal') setMode(m);
+    } catch {
+      // ignore malformed URL parameters
+    }
   }, []);
 
   // Compute investment model simulation
@@ -110,13 +112,13 @@ export default function SIPCalculator() {
 
     // Helper simulation function
     const simulate = (startSIP: number, sRate: number) => {
+      // The initial lump sum is money invested by the user, so it counts towards "invested".
       let balance = lumpSum;
-      let invested = 0;
+      let invested = lumpSum;
       let currentSIP = startSIP;
 
       const scheduleSnapshots = [];
-      let yearlyInvested = 0;
-      let yearlyReturns = 0;
+      let yearlyInvested = lumpSum;
 
       // Define milestones to track
       const milestonesList = [
@@ -145,7 +147,6 @@ export default function SIPCalculator() {
         // Apply monthly compounding growth
         const interest = balance * monthlyRate;
         balance += interest;
-        yearlyReturns += interest;
 
         // Check milestones
         milestonesList.forEach((stone) => {
@@ -165,8 +166,9 @@ export default function SIPCalculator() {
             totalInvested: Math.round(invested),
             estimatedReturns: Math.round(balance - invested),
             totalCorpus: Math.round(balance),
-            growthPercent: Math.round(((balance - invested) / invested) * 100)
+            growthPercent: invested > 0 ? Math.round(((balance - invested) / invested) * 100) : 0
           });
+          yearlyInvested = 0;
         }
       }
 
@@ -188,9 +190,13 @@ export default function SIPCalculator() {
 
     let reqSIP = 0;
     let reqSIPNoStep = 0;
+    // Corpus is linear in the SIP amount: corpus(sip) = corpus(0) + sip * (corpus(1) - corpus(0)).
+    // Subtract the lump-sum-only corpus from the unit-SIP corpus so the lump sum isn't counted twice.
+    const unitSipGrowth = unitSIP.maturityValue - lumpOnly.maturityValue;
+    const unitSipGrowthNoStep = unitSIPNoStepup.maturityValue - lumpOnly.maturityValue;
     if (targetCorpus > lumpOnly.maturityValue) {
-      reqSIP = (targetCorpus - lumpOnly.maturityValue) / unitSIP.maturityValue;
-      reqSIPNoStep = (targetCorpus - lumpOnly.maturityValue) / unitSIPNoStepup.maturityValue;
+      reqSIP = unitSipGrowth > 0 ? (targetCorpus - lumpOnly.maturityValue) / unitSipGrowth : 0;
+      reqSIPNoStep = unitSipGrowthNoStep > 0 ? (targetCorpus - lumpOnly.maturityValue) / unitSipGrowthNoStep : 0;
     }
     const finalReqSIP = Math.max(0, Math.round(reqSIP));
     const finalReqSIPNoStep = Math.max(0, Math.round(reqSIPNoStep));
@@ -207,7 +213,7 @@ export default function SIPCalculator() {
     const scenarios = scenarioRates.map((rate) => {
       let bal = lumpSum;
       let currentSIP = activeStartSIP;
-      let invested = 0;
+      let invested = lumpSum;
       const rateMonthly = rate / 12 / 100;
 
       for (let m = 1; m <= totalMonths; m++) {

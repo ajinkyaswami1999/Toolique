@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react';
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
+import { resolveNoticeLanguage } from './consentRules';
 import {
   FileCheck,
   CheckCircle2,
@@ -86,8 +88,8 @@ export default function ConsentRecordValidator() {
     try {
       const obj = JSON.parse(inputJson);
       return { success: true, data: obj as ConsentArtifact, error: null };
-    } catch (e: any) {
-      return { success: false, data: null, error: e.message };
+    } catch (e: unknown) {
+      return { success: false, data: null, error: e instanceof Error ? e.message : String(e) };
     }
   }, [inputJson]);
 
@@ -95,11 +97,12 @@ export default function ConsentRecordValidator() {
   const validationResults = useMemo(() => {
     if (!parsed.success || !parsed.data) return null;
     const d = parsed.data;
+    const lang = resolveNoticeLanguage(d.language);
 
     const checks = [
       {
         id: 'c1_notice',
-        title: 'Section 5 Notice Version & Identifier',
+        title: 'Notice Version & Consent Identifier (Section 5 / Rule 3)',
         passed: Boolean(d.notice_version && d.consent_id),
         details: d.notice_version ? `Notice ${d.notice_version} tracked under ${d.consent_id}` : 'Missing notice version identifier',
         severity: 'High'
@@ -122,28 +125,36 @@ export default function ConsentRecordValidator() {
         id: 'c4_withdrawal',
         title: 'Withdrawal Mechanism with Equal Ease (Section 6(4))',
         passed: Boolean(d.withdrawal_mechanism?.enabled && (d.withdrawal_mechanism.portal_url || d.withdrawal_mechanism.token)),
-        details: d.withdrawal_mechanism?.enabled ? 'Active withdrawal portal / API token present' : 'Missing statutory consent revocation workflow',
+        details: d.withdrawal_mechanism?.enabled ? 'Withdrawal portal / token recorded (ease of withdrawal must be checked in the actual UI)' : 'No consent withdrawal mechanism recorded',
         severity: 'Critical'
       },
       {
         id: 'c5_dpo',
-        title: 'Data Protection Officer (DPO) Disclosures (Section 13)',
-        passed: Boolean(d.dpo_details?.email && d.dpo_details?.name && d.dpo_details?.address_in_india),
-        details: d.dpo_details?.email ? `DPO ${d.dpo_details.name} (Indian resident: ${d.dpo_details.address_in_india ? 'Yes' : 'No'})` : 'Missing DPO / Grievance Officer contact details',
+        title: 'DPO / Contact Person Details (Section 8(9))',
+        passed: Boolean(d.dpo_details?.email && d.dpo_details?.name),
+        details: d.dpo_details?.email
+          ? `Contact: ${d.dpo_details.name}${d.dpo_details.address_in_india ? ' (based in India)' : ' (India-based DPO is required only for notified Significant Data Fiduciaries, s.10(2)(a))'}`
+          : 'Missing DPO / contact person details',
         severity: 'High'
       },
       {
         id: 'c6_language',
-        title: 'Eighth Schedule Constitutional Language (Section 5(3))',
-        passed: Boolean(d.language),
-        details: d.language ? `Delivered in language: ${d.language}` : 'Missing language tag',
+        title: 'English or Eighth Schedule Language (Sections 5(3), 6(3))',
+        passed: lang !== null,
+        details: lang
+          ? `Language "${d.language}" recognised as ${lang}`
+          : d.language
+          ? `Language "${d.language}" is not English or one of the 22 Eighth Schedule languages`
+          : 'Missing language tag',
         severity: 'Medium'
       },
       {
         id: 'c7_crypto',
-        title: 'Cryptographic Audit Trail (Integrity Hash)',
+        title: 'Integrity Hash Present (Audit Trail)',
         passed: Boolean(d.cryptographic_hash && d.cryptographic_hash.length >= 32),
-        details: d.cryptographic_hash ? 'Tamper-evident cryptographic digest verified' : 'No cryptographic integrity checksum attached to record',
+        details: d.cryptographic_hash
+          ? 'Digest present - not verified (this tool cannot recompute it without your canonicalisation method)'
+          : 'No integrity hash attached to record',
         severity: 'Medium'
       }
     ];
@@ -157,25 +168,26 @@ export default function ConsentRecordValidator() {
       passedCount,
       totalCount,
       score,
-      isFullyCompliant: score === 100
+      allChecksPassed: score === 100
     };
   }, [parsed]);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(inputJson);
+    void navigator.clipboard.writeText(inputJson);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
     <div className="space-y-6">
+      <ComplianceDisclaimer sources="Sections 5, 6 and 8 of the Digital Personal Data Protection Act, 2023 and Rule 3 of the DPDP Rules, 2025. Structural checks on a record cannot show that consent was actually free, specific and informed" />
       {/* Banner */}
       <div className="bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-teal-500/10 border border-blue-500/20 dark:border-blue-500/30 rounded-2xl p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-500/20 flex items-center gap-1.5">
               <FileCheck className="w-3.5 h-3.5" />
-              <span>DPDP Act Sec 5 &amp; 6 Statutory Notice Schema</span>
+              <span>DPDP Act Sec 5 &amp; 6 Consent Record Check</span>
             </span>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-300 dark:border-blue-800">
               Zero Dark Pattern &bull; Unbundled Consent
@@ -196,22 +208,22 @@ export default function ConsentRecordValidator() {
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Statutory Consent Validity
+              Consent Record Assessment
             </span>
             <div className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
               <span>{validationResults.score}% Score</span>
               <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
-                validationResults.isFullyCompliant
+                validationResults.allChecksPassed
                   ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300'
                   : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-300'
               }`}>
-                {validationResults.isFullyCompliant ? 'Statutorily Valid' : 'Compliance Gaps Found'}
+                {validationResults.allChecksPassed ? 'All structural checks passed' : 'Gaps found'}
               </span>
             </div>
           </div>
 
           <div className="text-xs text-slate-500 sm:text-right font-medium">
-            Passed <strong>{validationResults.passedCount}</strong> of <strong>{validationResults.totalCount}</strong> DPDP Section 5/6 obligations
+            Passed <strong>{validationResults.passedCount}</strong> of <strong>{validationResults.totalCount}</strong> record checks
           </div>
         </div>
       )}
@@ -252,7 +264,7 @@ export default function ConsentRecordValidator() {
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-xs">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
             <Shield className="w-4 h-4 text-emerald-500" />
-            Statutory Verification Items
+            Record Checks
           </h3>
 
           {validationResults ? (
@@ -293,7 +305,7 @@ export default function ConsentRecordValidator() {
             </div>
           ) : (
             <div className="p-8 text-center text-xs text-slate-400">
-              Provide valid JSON on the left to run statutory validation.
+              Provide valid JSON on the left to run the checks.
             </div>
           )}
         </div>

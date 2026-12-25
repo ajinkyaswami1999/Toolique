@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import QRCode from 'qrcode';
 import { Copy, Link as LinkIcon, QrCode, Download, ExternalLink, Check, RefreshCw } from 'lucide-react';
+import { normalizeWhatsAppNumber } from '../utils/whatsappNumber';
 
 export default function WhatsAppLinkGenerator() {
   const [countryCode, setCountryCode] = useState<string>('91');
@@ -8,18 +9,21 @@ export default function WhatsAppLinkGenerator() {
   const [message, setMessage] = useState<string>('');
   const [generatedLink, setGeneratedLink] = useState<string>('');
   const [copied, setCopied] = useState<boolean>(false);
+  const [phoneError, setPhoneError] = useState<string>('');
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const generateLink = () => {
-    // Clean phone number from spaces, dashes, parentheses
-    const cleanPhone = phoneNumber.replace(/[^0-9]/g, '');
-    if (!cleanPhone) {
-      alert('Please enter a valid phone number.');
+    // Normalise: strips spaces/dashes, +91 / 91 / 0 prefixes; validates Indian mobiles
+    const result = normalizeWhatsAppNumber(countryCode, phoneNumber);
+    if (!result.ok) {
+      setPhoneError(result.error);
+      setGeneratedLink('');
       return;
     }
+    setPhoneError('');
 
-    const fullPhone = `${countryCode}${cleanPhone}`;
+    const fullPhone = result.digits;
     const encodedText = encodeURIComponent(message.trim());
     
     const url = encodedText 
@@ -62,7 +66,7 @@ export default function WhatsAppLinkGenerator() {
     if (!canvasRef.current) return;
     const url = canvasRef.current.toDataURL('image/png');
     const link = document.createElement('a');
-    link.download = `whatsapp-qr-${phoneNumber || 'link'}-${Date.now()}.png`;
+    link.download = `whatsapp-qr-${phoneNumber.replace(/\D/g, '') || 'link'}-${Date.now()}.png`;
     link.href = url;
     link.click();
   };
@@ -84,7 +88,9 @@ export default function WhatsAppLinkGenerator() {
               <div className="w-24 relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400 select-none">+</span>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
                   value={countryCode}
                   onChange={(e) => setCountryCode(e.target.value.replace(/[^0-9]/g, ''))}
                   className="saas-input pl-6 text-center"
@@ -94,12 +100,23 @@ export default function WhatsAppLinkGenerator() {
               <input
                 type="text"
                 value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
+                onChange={(e) => {
+                  setPhoneNumber(e.target.value);
+                  if (phoneError) setPhoneError('');
+                }}
                 className="saas-input flex-grow"
-                placeholder="9988776655"
+                placeholder="98765 43210"
+                inputMode="tel"
+                aria-invalid={phoneError ? true : undefined}
               />
             </div>
-            <span className="text-[10px] text-zinc-400 block mt-0.5">Enter code (e.g. 91 for India) & local number.</span>
+            {phoneError ? (
+              <span className="text-[11px] text-rose-500 font-semibold block mt-0.5" role="alert">{phoneError}</span>
+            ) : (
+              <span className="text-[10px] text-zinc-400 block mt-0.5">
+                Enter country code (91 for India) and number. +91, 0 and 91 prefixes, spaces and dashes are handled automatically.
+              </span>
+            )}
           </div>
 
           {/* Pre-filled Message Text */}

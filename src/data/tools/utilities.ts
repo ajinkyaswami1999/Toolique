@@ -6,9 +6,9 @@ export const utilityTools: Tool[] = [
     slug: 'age-calculator',
     name: 'Age Calculator',
     category: 'datetime',
-    metaTitle: 'Age Calculator – Exact Age, DOB, Birthday Countdown & Vedic Suite',
+    metaTitle: 'Age Calculator – Exact Age, Birthday Countdown & More',
     shortDescription: 'Calculate your exact age in years, months, weeks, days, hours, and live seconds, compare age differences, and explore Vedic astrology.',
-    metaDescription: 'Free online Age Calculator. Calculate your exact chronological age from Date of Birth (DOB) in years, months, weeks, days, hours, and live seconds. Features 2-person age comparison, upcoming birthday countdown, life milestones, and Vedic astrology & numerology.',
+    metaDescription: 'Free Age Calculator. Find your exact age from date of birth in years, months, days, hours and seconds, plus birthday countdown, milestones and age comparison.',
     keywords: [
       'Age Calculator',
       'Exact Age Calculator Online',
@@ -144,11 +144,11 @@ export const utilityTools: Tool[] = [
     faqs: [
       {
         question: 'Does this calculator support overlapping job periods?',
-        answer: 'This calculator sums the durations of each period independently. If your periods overlap, it will add them together rather than merging them, so it is best to enter non-overlapping career intervals.'
+        answer: 'Yes. Overlapping or concurrent periods (for example, a part-time role alongside a full-time job) are merged so that the same days are never counted twice. The number of overlapping days excluded is shown below the total.'
       },
       {
         question: 'How is a month defined in experience calculations?',
-        answer: 'It calculates months based on standard calendar intervals between dates. If the days exceed the days in the current month, they are converted into a fractional month or added as remaining days.'
+        answer: 'Each period is measured in whole calendar months plus leftover days (for example, 15 Jan to 14 Mar is 1 month 27 days, or 1 month 28 days with the end date included). When several periods are added together, leftover days are carried over at 30 days = 1 month and 12 months = 1 year. You can choose whether the relieving date counts as a working day.'
       }
     ],
     sections: [
@@ -158,7 +158,7 @@ export const utilityTools: Tool[] = [
       },
       {
         title: 'How Cumulative Job Periods are Aggregated',
-        content: 'The Experience Calculator sums individual start and end dates. Total days are compiled and divided into standardized months (assuming 30 days per month for remainders) and 12-month blocks are rolled over into full years.'
+        content: 'The Experience Calculator first merges overlapping periods, then measures each merged block in calendar years, months and days. Leftover days across blocks are carried over at 30 days per month, and 12-month blocks are rolled into full years. An active job is counted up to today (India Standard Time).'
       }
     ]
   },
@@ -172,19 +172,19 @@ export const utilityTools: Tool[] = [
     keywords: ['Date Calculator', 'Add days to date', 'Subtract months from date', 'Date offset tool', 'Calendar math calculator'],
     icon: 'Calendar',
     howToUse: [
-      'Select your Start Date using the calendar picker.',
-      'Select the operation: "Add Time" or "Subtract Time".',
-      'Enter the offsets for Years, Months, Weeks, and Days.',
-      'Review the calculated Target Date, Day of the Year, and Leap Year status.'
+      'Choose a mode: Difference between Dates, Add / Subtract, Age, Countdown, SLA Deadline or Date Range Generator.',
+      'Pick the start date (defaults to today in IST) and, for differences, the end date and counting method.',
+      'For Add / Subtract, enter a number and choose days, working days, weeks, months or years.',
+      'Review the result, including working days, weekends and holidays, then copy, print or download the report.'
     ],
     faqs: [
       {
         question: 'How does the Date Calculator handle leap years?',
-        answer: 'The calculator uses JavaScript Date objects which automatically adjust for leap years (e.g. adding 1 year to February 28, 2024 results in February 28, 2025).'
+        answer: 'All arithmetic is done on calendar dates, so leap years are handled automatically. When adding months or years lands on a day that does not exist, the result is clamped to the last day of the month (for example, 29 February 2024 + 1 year = 28 February 2025, and 31 January + 1 month = 28 or 29 February).'
       },
       {
-        question: 'Can I add weeks and days together?',
-        answer: 'Yes! The offsets are accumulated. Entering 1 week and 3 days is treated as adding or subtracting a total of 10 days.'
+        question: 'Does the difference include the start and end dates?',
+        answer: 'You choose. By default the start date is excluded and the end date included (the usual "days between" count). You can also include both dates, exclude both, or include only the start date. The years-months-days breakdown never shows negative values.'
       }
     ],
     sections: [
@@ -199,9 +199,9 @@ export const utilityTools: Tool[] = [
     slug: 'currency-converter',
     name: 'Currency Converter',
     category: 'business',
-    shortDescription: 'Convert values between major fiat currencies with live rates, historical trends, forex markups, and travel calculators.',
-    metaTitle: 'Currency Converter – Live Exchange Rates & Money Planner',
-    metaDescription: 'Convert global currencies with current live exchange rates. Compare rates, analyze historical trends, calculate forex markup fees, and plan travel budgets.',
+    shortDescription: 'Convert values between major fiat currencies with timestamped reference rates, historical lookup, forex markups, and travel calculators.',
+    metaTitle: 'Currency Converter – Exchange Rates & Money Planner',
+    metaDescription: 'Convert currencies at timestamped mid-market reference rates, look up past rates, calculate forex markup fees and plan travel budgets.',
     keywords: [
       'Currency Converter',
       'live exchange rates',
@@ -217,7 +217,7 @@ export const utilityTools: Tool[] = [
       'Select standard converter, travel budget, forex markup, or salary converter tabs.',
       'Enter the target monetary amount.',
       'Select your starting currency and target currency.',
-      'View converted values, reverse rates, historical charts, and provider fees.'
+      'View converted values, reverse rates, historical rate lookup, and provider fees.'
     ],
     faqs: [
       {
@@ -230,7 +230,7 @@ export const utilityTools: Tool[] = [
       },
       {
         question: 'How often are exchange rates updated?',
-        answer: 'Our live rates crawl and sync with global markets every few hours using multiple redundant API gateways. If offline, the tool automatically falls back to a safe static market snapshot.'
+        answer: 'Rates come from open.er-api.com / exchangerate-api.com, and the source\'s update time is shown. If both are unreachable, clearly labelled offline fallback rates (approximate, mid-2024) are used instead.'
       },
       {
         question: 'What is a forex markup fee?',
@@ -266,8 +266,8 @@ export const utilityTools: Tool[] = [
     name: 'Unit Converter',
     category: 'unit',
     shortDescription: 'Advanced Multi-Domain Unit Converter for Architecture, Civil, Electrical, Electronics, Metallurgy, and Indian Regional Land units.',
-    metaTitle: 'Advanced Unit Converter – Engineering, Architecture, Civil, Electrical & Regional Units',
-    metaDescription: 'Free online multi-domain Unit Converter. High-precision conversions for civil stress (MPa/psi), hydraulic cusec, lux lighting, U/R-values, AWG wire sizes, dBm, ASTM E140 hardness (HRC/HV), and Indian revenue land units.',
+    metaTitle: 'Unit Converter – Engineering, Electrical & Land Units',
+    metaDescription: 'Free Unit Converter for engineering units: MPa/psi, cusec, lux, U/R-values, AWG wire sizes, dBm, hardness (HRC/HV) and Indian land units like bigha and guntha.',
     keywords: [
       'Unit Converter',
       'Advanced Unit Converter',
@@ -354,7 +354,7 @@ export const utilityTools: Tool[] = [
     name: 'Word Counter',
     category: 'text',
     shortDescription: 'Count words, characters, sentences, readability scores, and estimate reading/speaking times in real-time.',
-    metaDescription: 'Free online Word Counter & Writing Analytics tool. Check real-time word count, character count, Flesch readability grade, keyword density, and social media limits in your browser.',
+    metaDescription: 'Free Word Counter. Count words and characters in real time, check Flesch readability, keyword density and social media limits, all in your browser.',
     keywords: [
       'Word Counter online',
       'Character Counter with spaces',
@@ -448,7 +448,7 @@ export const utilityTools: Tool[] = [
     name: 'BMI Calculator',
     category: 'health',
     shortDescription: 'Clinical-grade Body Mass Index (BMI) calculator, WHO & Asian-Pacific classification, body fat estimator, and target weight calorie deficit planner.',
-    metaDescription: 'Free online BMI Calculator & Body Composition Studio. Compute Body Mass Index under WHO Global & Asian-Pacific guidelines. Estimate body fat %, BMR, TDEE, ideal body weight (IBW), and safe calorie deficit plans.',
+    metaDescription: 'Free BMI Calculator with WHO and Asian cut-offs. Estimate body fat %, BMR, TDEE, ideal body weight and a safe calorie deficit plan.',
     keywords: [
       'BMI Calculator',
       'Body Mass Index calculator',
@@ -513,7 +513,7 @@ export const utilityTools: Tool[] = [
     name: 'Mileage Calculator',
     category: 'automobile',
     shortDescription: 'Calculate vehicle fuel efficiency (km/L, L/100km, MPG), trip fuel expenses, carpool splits, highway refueling stops, and multi-fuel comparison (Petrol vs Diesel vs CNG vs EV).',
-    metaDescription: 'Free online Mileage Calculator & Fuel Cost Planner. Compute fuel economy across km/L, L/100km, and MPG. Compare Petrol, Diesel, CNG, and EV operating costs, plan road trip budgets, and track CO2 emissions.',
+    metaDescription: 'Free Mileage Calculator. Compute fuel economy in km/L, L/100km and MPG, compare petrol, diesel, CNG and EV running costs and plan trip budgets.',
     keywords: [
       'Mileage Calculator',
       'Fuel efficiency calculator',
@@ -577,8 +577,8 @@ export const utilityTools: Tool[] = [
     name: 'Car & Vehicle Depreciation Calculator',
     category: 'automobile',
     shortDescription: 'Calculate vehicle depreciation trajectories, 10-year resale values, used car market appraisals, and total cost of ownership (TCO).',
-    metaTitle: 'Car Depreciation Calculator India: Resale Value, IRDAI IDV & Used Car Price',
-    metaDescription: 'Free online Car Depreciation Calculator for India. Calculate used car resale value, IRDAI insurance IDV slabs, Income Tax WDV 15% rate & 10-year depreciation schedule for cars, bikes & EVs.',
+    metaTitle: 'Car Depreciation Calculator India – Resale Value & IDV',
+    metaDescription: 'Free Car Depreciation Calculator for India. Estimate used car resale value, IRDAI IDV slabs, 15% WDV tax depreciation and a 10-year schedule.',
     keywords: [
       'car depreciation calculator india',
       'car depreciation calculator',
@@ -604,7 +604,7 @@ export const utilityTools: Tool[] = [
       'Select your Vehicle Category: Passenger Car, Two-Wheeler / Motorcycle / Scooter, Commercial Truck / LCV / HCV, Commercial Taxi / Fleet Cab, Auto Rickshaw (3-Wheeler), Delivery Van, or Electric Vehicle (EV).',
       'Pick a 1-click preset (e.g. Midsize SUV, Commuter Bike, Commercial LCV, Ola/Uber Taxi Cab, CNG Auto Rickshaw, or EV Fleet) or enter your original purchase price and currency (₹, $, €, £).',
       'Adjust vehicle age (0 to 15 years), odometer reading (km or miles), physical cosmetic condition (Flawless, Good, Fair, Poor), and number of previous owners.',
-      'Select your depreciation calculation methodology: Standard Market Curve (IRDAI), Declining Balance Method (DBM), or Straight Line (SLM).',
+      'Select your depreciation calculation methodology: Market Value Estimate Curve (insurance IDV per the IRDAI/India Motor Tariff schedule is shown separately), Declining Balance Method (DBM), or Straight Line (SLM).',
       'Switch between the 4 dedicated analysis tabs: 10-Year Depreciation Trajectory Schedule, Fair Market Resale Evaluator (Private vs Dealer Trade-In), Total Cost of Ownership (TCO), or New vs 3-Year Certified Pre-Owned Comparison.',
       'Copy the itemized valuation audit report to clipboard or export a full 10-year CSV depreciation schedule with single-click actions.'
     ],
@@ -615,7 +615,7 @@ export const utilityTools: Tool[] = [
       },
       {
         question: 'What is the standard IRDAI depreciation schedule used for Motor Insurance IDV in India?',
-        answer: 'The Insurance Regulatory and Development Authority of India (IRDAI) mandates the following Insured Declared Value (IDV) depreciation scale for all motor vehicles: Up to 6 months: 5%; 6 months to 1 year: 15%; 1 to 2 years: 20%; 2 to 3 years: 30%; 3 to 4 years: 40%; 4 to 5 years: 50%. For vehicles exceeding 5 years of age, IDV is mutually agreed upon based on surveyor inspection and chassis condition.'
+        answer: 'Insurers follow the IDV depreciation schedule from the India Motor Tariff (administered under IRDAI oversight): Up to 6 months: 5%; 6 months to 1 year: 15%; 1 to 2 years: 20%; 2 to 3 years: 30%; 3 to 4 years: 40%; 4 to 5 years: 50%. For vehicles exceeding 5 years of age, IDV is mutually agreed upon based on surveyor inspection and chassis condition.'
       },
       {
         question: 'Why do Electric Vehicles (EVs) depreciate at a different trajectory than IC Engine vehicles?',
@@ -763,8 +763,8 @@ export const utilityTools: Tool[] = [
     name: 'Barcode Generator',
     category: 'business',
     shortDescription: 'Generate custom high-resolution Code 128, Code 39, GS1 EAN-13, UPC-A, ITF-14, and QR barcodes. Export as PNG, SVG, JPEG, or print A4 sticker label sheets.',
-    metaTitle: 'Free Barcode Generator Online – Code 128, EAN-13, UPC, Code 39 & Label Maker',
-    metaDescription: 'Free online Barcode Generator & Label Maker. Create GS1 EAN-13, Code 128, UPC-A, Code 39, ITF-14, and QR barcodes. Customize bar colors, heights, headers & prices. Download vector SVG, PNG, or print Avery A4 / thermal sheets.',
+    metaTitle: 'Free Barcode Generator – EAN-13, Code 128, UPC & QR',
+    metaDescription: 'Free Barcode Generator. Create EAN-13, Code 128, UPC-A, Code 39, ITF-14 and QR codes, customise labels and download SVG/PNG or print A4 sheets.',
     keywords: [
       'Barcode Generator',
       'Free Barcode Generator Online',

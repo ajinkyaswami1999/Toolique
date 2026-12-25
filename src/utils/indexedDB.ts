@@ -1,4 +1,24 @@
-// IndexedDB Utility with transparent localStorage fallback for notes, scratchpads, favorites, and recent history
+// Local persistence for notes, favorites and recently used tools.
+//
+// Favorites and recent history have ONE source of truth: localStorage (sync,
+// shared across tabs, readable during render). IndexedDB is only a write-through
+// mirror (and a one-time migration source when localStorage is empty). Every
+// change goes through the functions below, which notify same-tab listeners via
+// custom events; other tabs are notified through the native `storage` event,
+// which we re-broadcast as the same custom events.
+import {
+  FAVORITES_STORAGE_KEY,
+  RECENT_STORAGE_KEY,
+  MAX_RECENT_TOOLS,
+  normalizeFavoriteIds,
+  normalizeRecentList,
+  parseFavoriteIds,
+  parseRecentList,
+  toggleId,
+  type RecentToolItem,
+} from './userLibrary';
+
+export type { RecentToolItem };
 
 const DB_NAME = 'toolique_local_db';
 const DB_VERSION = 2;
@@ -6,15 +26,14 @@ const STORE_NOTES = 'notes';
 const STORE_FAVORITES = 'favorites';
 const STORE_RECENT = 'recent_tools';
 
-export interface RecentToolItem {
-  id: string;
-  name: string;
-  category: string;
-  slug: string;
-  icon?: string;
-  shortDescription?: string;
-  lastVisited: number;
-}
+/** Fired (window) whenever the favorites list changes. detail: string[] */
+export const FAVORITES_EVENT = 'toolique_favorites_updated';
+/** Legacy event name still listened to by some widgets. */
+const LEGACY_FAVORITE_EVENT = 'toolique_favorite_toggle';
+/** Fired (window) whenever recent history changes. detail: RecentToolItem[] */
+export const RECENT_EVENT = 'toolique_recent_updated';
+/** Legacy event name still listened to by some widgets. */
+const LEGACY_RECENT_EVENT = 'toolique_tool_used';
 
 // Cached Singleton DB Promise for connection pooling
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -66,15 +85,65 @@ function openDB(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
+function safeGetItem(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null; // storage blocked (privacy mode / sandboxed iframe)
+  }
+}
+
+function safeSetItem(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // quota exceeded or storage blocked: in-memory state still updates
+  }
+}
+
+function emit(name: string, detail?: unknown): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(name, { detail }));
+}
+
+/** Replace the full contents of an object store (best effort, async). */
+async function mirrorToStore<T>(storeName: string, rows: T[]): Promise<void> {
+  try {
+    const db = await openDB();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      const store = tx.objectStore(storeName);
+      store.clear();
+      rows.forEach((row) => store.put(row));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // IndexedDB unavailable: localStorage remains the source of truth
+  }
+}
+
+async function readStore<T>(storeName: string): Promise<T[]> {
+  try {
+    const db = await openDB();
+    return await new Promise<T[]>((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readonly');
+      const req = tx.objectStore(storeName).getAll();
+      req.onsuccess = () => resolve((req.result as T[]) || []);
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return [];
+  }
+}
+
 // ----------------------------------------------------
 // NOTES STORAGE (IndexedDB with localStorage Fallback)
 // ----------------------------------------------------
 
 export async function saveNoteToDB(key: string, content: string): Promise<void> {
   // Always backup to localStorage for instant synchronous fallback
-  try {
-    localStorage.setItem(`toolique_note_${key}`, content);
-  } catch {}
+  safeSetItem(`toolique_note_${key}`, content);
 
   try {
     const db = await openDB();
@@ -86,7 +155,7 @@ export async function saveNoteToDB(key: string, content: string): Promise<void> 
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
-  } catch (err) {
+  } catch {
     // Graceful fallback to localStorage already handled
   }
 }
@@ -106,90 +175,120 @@ export async function getNoteFromDB(key: string): Promise<string | null> {
     if (result && typeof result.content === 'string') {
       return result.content;
     }
-  } catch (err) {}
-
-  // Fallback to localStorage
-  try {
-    return localStorage.getItem(`toolique_note_${key}`);
   } catch {
-    return null;
+    // fall through to localStorage
   }
+
+  return safeGetItem(`toolique_note_${key}`);
 }
 
 // ----------------------------------------------------
-// FAVORITES STORAGE
+// FAVORITES (single source of truth)
 // ----------------------------------------------------
 
+const EMPTY_IDS: string[] = [];
+let favRawCache: string | null | undefined;
+let favCache: string[] = EMPTY_IDS;
+
+/** Current favorite tool ids (stable reference until the list changes). */
+export function getFavoriteIds(): string[] {
+  const raw = safeGetItem(FAVORITES_STORAGE_KEY);
+  if (raw !== favRawCache) {
+    favRawCache = raw;
+    favCache = parseFavoriteIds(raw);
+  }
+  return favCache;
+}
+
+export function getServerFavoriteIds(): string[] {
+  return EMPTY_IDS;
+}
+
+export function isFavoriteId(id: string): boolean {
+  return getFavoriteIds().includes(id);
+}
+
+/** Replace the favorites list. Notifies every listener in this and other tabs. */
+export function setFavoriteIds(ids: unknown): string[] {
+  const unique = normalizeFavoriteIds(ids);
+  const raw = JSON.stringify(unique);
+  safeSetItem(FAVORITES_STORAGE_KEY, raw);
+  favRawCache = safeGetItem(FAVORITES_STORAGE_KEY) ?? raw;
+  favCache = unique;
+  emit(FAVORITES_EVENT, unique);
+  emit(LEGACY_FAVORITE_EVENT, unique);
+  void mirrorToStore(STORE_FAVORITES, unique.map((id) => ({ id, addedAt: Date.now() })));
+  return unique;
+}
+
+export function toggleFavorite(id: string): string[] {
+  return setFavoriteIds(toggleId(getFavoriteIds(), id));
+}
+
+/** Subscribe to favorites changes (same tab + cross-tab). Returns unsubscribe. */
+export function subscribeFavorites(callback: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener(FAVORITES_EVENT, callback);
+  return () => window.removeEventListener(FAVORITES_EVENT, callback);
+}
+
+/** Async accessor kept for existing callers; migrates legacy IndexedDB data once. */
 export async function getFavoritesFromDB(): Promise<string[]> {
-  let localFavs: string[] = [];
-  try {
-    const raw = localStorage.getItem('toolique_favorites');
-    if (raw) localFavs = JSON.parse(raw);
-  } catch {}
-
-  try {
-    const db = await openDB();
-    const records = await new Promise<Array<{ id: string }>>((resolve, reject) => {
-      const tx = db.transaction(STORE_FAVORITES, 'readonly');
-      const store = tx.objectStore(STORE_FAVORITES);
-      const req = store.getAll();
-
-      req.onsuccess = () => resolve(req.result || []);
-      req.onerror = () => reject(req.error);
-    });
-
-    if (records && records.length > 0) {
-      const dbFavs = records.map(r => r.id);
-      const combined = Array.from(new Set([...localFavs, ...dbFavs]));
-      try {
-        localStorage.setItem('toolique_favorites', JSON.stringify(combined));
-      } catch {}
-      return combined;
-    }
-  } catch (err) {}
-
-  return localFavs;
+  if (safeGetItem(FAVORITES_STORAGE_KEY) === null) {
+    const rows = await readStore<{ id: string }>(STORE_FAVORITES);
+    const migrated = normalizeFavoriteIds(rows.map((r) => r?.id));
+    if (migrated.length > 0) return setFavoriteIds(migrated);
+  }
+  return getFavoriteIds();
 }
 
 export async function saveFavoritesToDB(ids: string[]): Promise<void> {
-  const uniqueIds = Array.from(new Set(ids));
-
-  try {
-    localStorage.setItem('toolique_favorites', JSON.stringify(uniqueIds));
-    window.dispatchEvent(new CustomEvent('toolique_favorites_updated', { detail: uniqueIds }));
-  } catch {}
-
-  try {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_FAVORITES, 'readwrite');
-      const store = tx.objectStore(STORE_FAVORITES);
-      store.clear();
-      uniqueIds.forEach(id => {
-        store.put({ id, addedAt: Date.now() });
-      });
-
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  } catch (err) {}
+  setFavoriteIds(ids);
 }
 
 export async function toggleFavoriteInDB(id: string): Promise<string[]> {
-  const current = await getFavoritesFromDB();
-  let updated: string[];
-  if (current.includes(id)) {
-    updated = current.filter(item => item !== id);
-  } else {
-    updated = [...current, id];
-  }
-  await saveFavoritesToDB(updated);
-  return updated;
+  return toggleFavorite(id);
 }
 
 // ----------------------------------------------------
-// RECENTLY USED TOOLS (IndexedDB with localStorage Fallback)
+// RECENTLY USED TOOLS (single source of truth)
 // ----------------------------------------------------
+
+const EMPTY_RECENT: RecentToolItem[] = [];
+let recentRawCache: string | null | undefined;
+let recentCache: RecentToolItem[] = EMPTY_RECENT;
+
+export function getRecentTools(): RecentToolItem[] {
+  const raw = safeGetItem(RECENT_STORAGE_KEY);
+  if (raw !== recentRawCache) {
+    recentRawCache = raw;
+    recentCache = parseRecentList(raw);
+  }
+  return recentCache;
+}
+
+export function getServerRecentTools(): RecentToolItem[] {
+  return EMPTY_RECENT;
+}
+
+/** Replace the full recent-history list (validated). */
+export function setRecentTools(list: unknown): RecentToolItem[] {
+  const clean = normalizeRecentList(list, MAX_RECENT_TOOLS);
+  const raw = JSON.stringify(clean);
+  safeSetItem(RECENT_STORAGE_KEY, raw);
+  recentRawCache = safeGetItem(RECENT_STORAGE_KEY) ?? raw;
+  recentCache = clean;
+  emit(RECENT_EVENT, clean);
+  emit(LEGACY_RECENT_EVENT, clean);
+  void mirrorToStore(STORE_RECENT, clean);
+  return clean;
+}
+
+export function subscribeRecentTools(callback: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener(RECENT_EVENT, callback);
+  return () => window.removeEventListener(RECENT_EVENT, callback);
+}
 
 export async function saveRecentlyUsedTool(tool: {
   id: string;
@@ -208,78 +307,42 @@ export async function saveRecentlyUsedTool(tool: {
     slug: tool.slug,
     icon: tool.icon,
     shortDescription: tool.shortDescription,
-    lastVisited: Date.now()
+    lastVisited: Date.now(),
   };
-
-  // 1. Sync to localStorage
-  try {
-    let localRecent: RecentToolItem[] = [];
-    const raw = localStorage.getItem('toolique_recent_history');
-    if (raw) localRecent = JSON.parse(raw);
-    const filtered = localRecent.filter(r => r.id !== tool.id && r.slug !== tool.slug);
-    const updated = [item, ...filtered].slice(0, 30);
-    localStorage.setItem('toolique_recent_history', JSON.stringify(updated));
-    window.dispatchEvent(new CustomEvent('toolique_recent_updated', { detail: updated }));
-  } catch {}
-
-  // 2. Sync to IndexedDB
-  try {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_RECENT, 'readwrite');
-      const store = tx.objectStore(STORE_RECENT);
-      store.put(item);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  } catch {}
+  setRecentTools([item, ...getRecentTools()]);
 }
 
 export async function getRecentlyUsedToolsFromDB(): Promise<RecentToolItem[]> {
-  let localRecent: RecentToolItem[] = [];
-  try {
-    const raw = localStorage.getItem('toolique_recent_history');
-    if (raw) localRecent = JSON.parse(raw);
-  } catch {}
-
-  try {
-    const db = await openDB();
-    const records = await new Promise<RecentToolItem[]>((resolve, reject) => {
-      const tx = db.transaction(STORE_RECENT, 'readonly');
-      const store = tx.objectStore(STORE_RECENT);
-      const req = store.getAll();
-      req.onsuccess = () => resolve(req.result || []);
-      req.onerror = () => reject(req.error);
-    });
-
-    if (records && records.length > 0) {
-      const sorted = records.sort((a, b) => b.lastVisited - a.lastVisited).slice(0, 30);
-      try {
-        localStorage.setItem('toolique_recent_history', JSON.stringify(sorted));
-      } catch {}
-      return sorted;
-    }
-  } catch {}
-
-  return localRecent;
+  if (safeGetItem(RECENT_STORAGE_KEY) === null) {
+    const rows = await readStore<RecentToolItem>(STORE_RECENT);
+    const migrated = normalizeRecentList(rows);
+    if (migrated.length > 0) return setRecentTools(migrated);
+  }
+  return getRecentTools();
 }
 
 export async function clearRecentlyUsedToolsFromDB(): Promise<void> {
-  try {
-    localStorage.removeItem('toolique_recent_history');
-    window.dispatchEvent(new CustomEvent('toolique_recent_updated', { detail: [] }));
-  } catch {}
+  setRecentTools([]);
+}
 
-  try {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_RECENT, 'readwrite');
-      const store = tx.objectStore(STORE_RECENT);
-      store.clear();
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  } catch {}
+// ----------------------------------------------------
+// CROSS-TAB SYNC
+// ----------------------------------------------------
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event: StorageEvent) => {
+    // key === null means localStorage.clear() in another tab
+    if (event.key === FAVORITES_STORAGE_KEY || event.key === null) {
+      const ids = getFavoriteIds();
+      emit(FAVORITES_EVENT, ids);
+      emit(LEGACY_FAVORITE_EVENT, ids);
+    }
+    if (event.key === RECENT_STORAGE_KEY || event.key === null) {
+      const list = getRecentTools();
+      emit(RECENT_EVENT, list);
+      emit(LEGACY_RECENT_EVENT, list);
+    }
+  });
 }
 
 export function formatRelativeTime(timestamp: number): string {

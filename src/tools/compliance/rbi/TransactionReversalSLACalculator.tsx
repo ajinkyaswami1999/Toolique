@@ -9,102 +9,14 @@ import {
   FileText,
   Download
 } from 'lucide-react';
-
-interface TatCategory {
-  id: string;
-  channel: string;
-  scenario: string;
-  tatSla: string;
-  tatDays: number;
-  compensationRule: string;
-  fixedDailyComp: number;
-}
-
-const TAT_CATEGORIES: TatCategory[] = [
-  {
-    id: 'atm_cash',
-    channel: 'ATM',
-    scenario: 'Account debited but cash not dispensed or partially dispensed',
-    tatSla: 'T + 5 calendar days',
-    tatDays: 5,
-    compensationRule: '₹100 per day of delay beyond T + 5 calendar days',
-    fixedDailyComp: 100
-  },
-  {
-    id: 'upi_p2p',
-    channel: 'UPI (P2P / P2M)',
-    scenario: 'Account debited but beneficiary account not credited, reversal pending',
-    tatSla: 'T + 1 calendar day',
-    tatDays: 1,
-    compensationRule: '₹100 per day of delay beyond T + 1 day',
-    fixedDailyComp: 100
-  },
-  {
-    id: 'imps',
-    channel: 'IMPS',
-    scenario: 'Account debited but confirmation not received or credit failed',
-    tatSla: 'T + 1 calendar day',
-    tatDays: 1,
-    compensationRule: '₹100 per day of delay beyond T + 1 day',
-    fixedDailyComp: 100
-  },
-  {
-    id: 'pos_ecom',
-    channel: 'Card / POS / E-Commerce',
-    scenario: 'Cardholder debited but merchant did not receive confirmation',
-    tatSla: 'T + 5 calendar days',
-    tatDays: 5,
-    compensationRule: '₹100 per day of delay beyond T + 5 calendar days',
-    fixedDailyComp: 100
-  },
-  {
-    id: 'bbps',
-    channel: 'BBPS Bill Payment',
-    scenario: 'Account debited but biller did not receive credit / confirmation',
-    tatSla: 'T + 1 calendar day',
-    tatDays: 1,
-    compensationRule: '₹100 per day of delay beyond T + 1 day',
-    fixedDailyComp: 100
-  },
-  {
-    id: 'ppi_wallet',
-    channel: 'Prepaid Wallet (PPI)',
-    scenario: 'Wallet debited but beneficiary wallet/merchant did not credit',
-    tatSla: 'T + 1 calendar day',
-    tatDays: 1,
-    compensationRule: '₹100 per day of delay beyond T + 1 day',
-    fixedDailyComp: 100
-  },
-  {
-    id: 'card_to_card',
-    channel: 'Card to Card Transfer',
-    scenario: 'Account debited but beneficiary card not credited',
-    tatSla: 'T + 1 calendar day',
-    tatDays: 1,
-    compensationRule: '₹100 per day of delay beyond T + 1 day',
-    fixedDailyComp: 100
-  },
-  {
-    id: 'nach_mandate',
-    channel: 'NACH / ECS Debit',
-    scenario: 'Unauthorized debit or delay in reversal after mandate cancellation',
-    tatSla: 'T + 1 calendar day',
-    tatDays: 1,
-    compensationRule: '₹100 per day of delay beyond T + 1 day',
-    fixedDailyComp: 100
-  }
-];
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
+import { addDays, formatISODate, todayInTimeZone, todayISO } from '../../../utils/dates';
+import { TAT_CATEGORIES, computeTat } from './tatRules';
 
 export default function TransactionReversalSLACalculator() {
   const [selectedCategory, setSelectedCategory] = useState<string>('upi_p2p');
-  const [transactionDate, setTransactionDate] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 7);
-    return d.toISOString().split('T')[0];
-  });
-  const [reversalDate, setReversalDate] = useState<string>(() => {
-    return new Date().toISOString().split('T')[0];
-  });
+  const [transactionDate, setTransactionDate] = useState<string>(() => formatISODate(addDays(todayInTimeZone(), -7)));
+  const [reversalDate, setReversalDate] = useState<string>(() => todayISO());
   const [isResolved, setIsResolved] = useState<boolean>(false);
   const [transactionAmount, setTransactionAmount] = useState<number>(2500);
   const [bankName, setBankName] = useState<string>('State Bank of India');
@@ -116,89 +28,51 @@ export default function TransactionReversalSLACalculator() {
   }, [selectedCategory]);
 
   const calculation = useMemo(() => {
-    const tDate = new Date(transactionDate);
-    const rDate = isResolved ? new Date(reversalDate) : new Date();
-
-    // Statutory SLA Deadline Date = Transaction Date + SLA Days
-    const deadlineDate = new Date(tDate);
-    deadlineDate.setDate(deadlineDate.getDate() + activeCategory.tatDays);
-
-    const diffTime = rDate.getTime() - deadlineDate.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    const delayDays = Math.max(0, diffDays);
-
-    const statutoryCompensation = delayDays * activeCategory.fixedDailyComp;
-    const isOverdue = delayDays > 0;
-
+    const r = computeTat(transactionDate, isResolved ? reversalDate : todayISO(), activeCategory);
     return {
-      tDateString: tDate.toLocaleDateString('en-IN', { dateStyle: 'medium' }),
-      deadLineString: deadlineDate.toLocaleDateString('en-IN', { dateStyle: 'medium' }),
-      delayDays,
-      statutoryCompensation,
-      isOverdue
+      tDateString: transactionDate,
+      deadLineString: r ? r.deadlineISO : 'invalid date',
+      delayDays: r ? r.delayDays : 0,
+      statutoryCompensation: r ? r.compensation : 0,
+      isOverdue: r ? r.isOverdue : false
     };
   }, [transactionDate, reversalDate, isResolved, activeCategory]);
 
-  const handleCopyGrievance = () => {
-    const letter = `To,
+  const grievanceLetter = `To,
 The Principal Nodal Officer / Grievance Redressal Officer
 ${bankName}
 
-Subject: Formal Claim for Statutory Delayed Compensation under RBI Circular DPSS.CO.PD No.629/02.01.014/2019-20
+Subject: Compensation for delayed reversal of a failed transaction - RBI circular DPSS.CO.PD No.629/02.01.014/2019-20 dated 20 September 2019
 
 Dear Sir/Madam,
 
-I am writing regarding a failed transaction on your banking rails:
-- Transaction Channel: ${activeCategory.channel}
+I am writing regarding a failed transaction:
+- Channel: ${activeCategory.channel}
 - Transaction Reference / RRN: ${refNumber}
-- Transaction Date: ${calculation.tDateString}
-- Transaction Amount: ₹${transactionAmount.toLocaleString('en-IN')}
+- Transaction Date (T): ${calculation.tDateString}
+- Amount: ₹${transactionAmount.toLocaleString('en-IN')}
 - Nature of Issue: ${activeCategory.scenario}
 
-Under the Reserve Bank of India Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions circular (DPSS.CO.PD No.629/02.01.014/2019-20):
-1. The mandated TAT for resolution is ${activeCategory.tatSla} (Statutory Deadline: ${calculation.deadLineString}).
-2. The transaction has incurred a statutory delay of ${calculation.delayDays} day(s).
-3. Under RBI directions, compensation of ₹${activeCategory.fixedDailyComp} per day of delay must be credited proactively to my account without requiring a separate request.
+Under the RBI circular on harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions:
+1. The TAT for this case is ${activeCategory.tatSla}, i.e. by ${calculation.deadLineString}.
+2. The reversal / credit was delayed by ${calculation.delayDays} calendar day(s) beyond the TAT.
+3. Compensation of ₹${activeCategory.fixedDailyComp} per day of delay is payable without the customer having to lodge a claim.
 
-Total Compensation Claimed: ₹${calculation.statutoryCompensation.toLocaleString('en-IN')} (calculated at ₹${activeCategory.fixedDailyComp}/day for ${calculation.delayDays} days delay) + Immediate Reversal of Principal Amount ₹${transactionAmount.toLocaleString('en-IN')}.
+Amount due: ₹${calculation.statutoryCompensation.toLocaleString('en-IN')} as compensation (₹${activeCategory.fixedDailyComp} x ${calculation.delayDays} day(s))${isResolved ? '' : `, plus reversal of the transaction amount of ₹${transactionAmount.toLocaleString('en-IN')}`}.
 
-Kindly process the compensation to my linked account within 7 business days, failing which this matter will be escalated to the Reserve Bank of India Integrated Ombudsman under the Reserve Bank - Integrated Ombudsman Scheme, 2021.
+If this complaint is not resolved, or I do not receive a reply within 30 days, I may approach the RBI Ombudsman under the Reserve Bank - Integrated Ombudsman Scheme, 2021.
 
 Yours sincerely,
 Account Holder`;
 
-    navigator.clipboard.writeText(letter);
+  const handleCopyGrievance = () => {
+    void navigator.clipboard.writeText(grievanceLetter);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
 
   const handleDownloadGrievance = () => {
-    const letter = `To,
-The Principal Nodal Officer / Grievance Redressal Officer
-${bankName}
-
-Subject: Formal Claim for Statutory Delayed Compensation under RBI Circular DPSS.CO.PD No.629/02.01.014/2019-20
-
-Dear Sir/Madam,
-
-I am writing regarding a failed transaction on your banking rails:
-- Transaction Channel: ${activeCategory.channel}
-- Transaction Reference / RRN: ${refNumber}
-- Transaction Date: ${calculation.tDateString}
-- Transaction Amount: ₹${transactionAmount.toLocaleString('en-IN')}
-- Nature of Issue: ${activeCategory.scenario}
-
-Under the Reserve Bank of India Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions circular (DPSS.CO.PD No.629/02.01.014/2019-20):
-1. The mandated TAT for resolution is ${activeCategory.tatSla} (Statutory Deadline: ${calculation.deadLineString}).
-2. The transaction has incurred a statutory delay of ${calculation.delayDays} day(s).
-3. Under RBI directions, compensation of ₹${activeCategory.fixedDailyComp} per day of delay must be credited proactively to my account without requiring a separate request.
-
-Total Compensation Claimed: ₹${calculation.statutoryCompensation.toLocaleString('en-IN')} (calculated at ₹${activeCategory.fixedDailyComp}/day for ${calculation.delayDays} days delay) + Immediate Reversal of Principal Amount ₹${transactionAmount.toLocaleString('en-IN')}.
-
-Kindly process the compensation to my linked account within 7 business days, failing which this matter will be escalated to the Reserve Bank of India Integrated Ombudsman under the Reserve Bank - Integrated Ombudsman Scheme, 2021.
-
-Yours sincerely,
-Account Holder`;
+    const letter = grievanceLetter;
 
     const blob = new Blob([letter], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -211,12 +85,13 @@ Account Holder`;
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="RBI circular DPSS.CO.PD No.629/02.01.014/2019-20 dated 20 Sep 2019 (TAT harmonisation; T = calendar date of transaction) and the RB-Integrated Ombudsman Scheme, 2021" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-emerald-500/5 dark:bg-emerald-500/10 border-emerald-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
           <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5" />
-            <span>RBI Circular DPSS.CO.PD No.629 Statutory SLA</span>
+            <span>RBI Circular DPSS.CO.PD No.629 (20 Sep 2019) TAT</span>
           </span>
         </div>
         <div className="flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20">
@@ -334,14 +209,14 @@ Account Holder`;
             </div>
           </div>
 
-          {/* Statutory Reference Table */}
+          {/* Reference */}
           <div className="saas-card p-5 rounded-xl space-y-3">
             <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
               <Landmark className="w-4 h-4 text-emerald-600" />
               RBI TAT Harmonisation Framework (Circular 2019)
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Under RBI directions, the customer compensation must be paid automatically by the bank without requiring the customer to lodge a grievance. The amount is credited directly to the account of the customer on the day of reversal.
+              T is the calendar date of the transaction and R is the day the reversal concludes and funds reach the customer. Compensation (₹100 per day beyond the TAT) is to be paid suo moto, without the customer lodging a complaint. Off-us PPI transactions follow the TAT of the system they ride on (UPI, card network, IMPS). The circular covers domestic transactions only.
             </p>
           </div>
         </div>
@@ -358,7 +233,7 @@ Account Holder`;
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Statutory Entitlement
+                Compensation Due (indicative)
               </span>
               <span
                 className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
@@ -381,7 +256,7 @@ Account Holder`;
 
             <div className="border-t border-slate-200 dark:border-slate-700 pt-3 space-y-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-slate-600 dark:text-slate-400">Statutory TAT SLA:</span>
+                <span className="text-slate-600 dark:text-slate-400">TAT (RBI circular):</span>
                 <span className="font-semibold text-slate-900 dark:text-white">{activeCategory.tatSla}</span>
               </div>
               <div className="flex justify-between">
@@ -432,7 +307,7 @@ Account Holder`;
               </div>
             </div>
             <p className="text-[11px] text-slate-500">
-              Pre-drafted legal representation ready to be emailed to your bank’s Principal Nodal Officer and the RBI Ombudsman.
+              Draft complaint for your bank's grievance / Principal Nodal Officer. Approach the RBI Ombudsman only if the bank rejects it or does not reply within 30 days.
             </p>
             <div className="p-3 bg-slate-900 text-slate-200 font-mono text-[11px] rounded-lg h-44 overflow-y-auto whitespace-pre-wrap leading-relaxed">
 {`To: Principal Nodal Officer, ${bankName}
@@ -440,10 +315,10 @@ Subject: Claim for Compensation under RBI Circular DPSS.CO.PD No.629/02.01.014/2
 
 Transaction: ${refNumber}
 Channel: ${activeCategory.channel}
-Delay: ${calculation.delayDays} day(s) beyond SLA
+Delay: ${calculation.delayDays} calendar day(s) beyond TAT
 Compensation Claimed: ₹${calculation.statutoryCompensation.toLocaleString('en-IN')}
 
-Under RBI directives, failure to auto-credit ₹100/day compensation constitutes deficiency of service under Reserve Bank - Integrated Ombudsman Scheme, 2021.`}
+Non-payment of TAT compensation may be raised with the RBI Ombudsman under the RB-IOS, 2021 if unresolved after 30 days.`}
             </div>
           </div>
         </div>

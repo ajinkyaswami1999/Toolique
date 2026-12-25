@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { format as formatSQLWithEngine } from 'sql-formatter';
+import { minifySql } from '../utils/devformat/sql';
 import {
   Database,
   Copy,
@@ -160,23 +161,8 @@ export default function SQLFormatter() {
         setFormatError(null);
       } catch (err: any) {
         setFormatError(err?.message || 'Error formatting SQL syntax.');
-        // Fallback to basic clause newline splitting
-        try {
-          let fallback = sqlToFormat.replace(/\s+/g, ' ');
-          if (keywordCase === 'upper') {
-            const keywords = ['SELECT', 'FROM', 'WHERE', 'JOIN', 'LEFT JOIN', 'RIGHT JOIN', 'INNER JOIN', 'GROUP BY', 'ORDER BY', 'HAVING', 'LIMIT', 'OFFSET', 'UNION', 'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE'];
-            keywords.forEach((k) => {
-              fallback = fallback.replace(new RegExp(`\\b${k}\\b`, 'gi'), k);
-            });
-          }
-          const breakKeywords = ['FROM', 'WHERE', 'GROUP BY', 'ORDER BY', 'HAVING', 'LIMIT', 'LEFT JOIN', 'RIGHT JOIN', 'INNER JOIN', 'JOIN', 'UNION', 'VALUES', 'SET'];
-          breakKeywords.forEach((k) => {
-            fallback = fallback.replace(new RegExp(`\\s*\\b${k}\\b`, 'gi'), `\n${k}`);
-          });
-          setOutputSql(fallback);
-        } catch {
-          setOutputSql(sqlToFormat);
-        }
+        // Show the input unchanged rather than a regex "best effort" that could corrupt string literals.
+        setOutputSql(sqlToFormat);
       }
     },
     [
@@ -203,11 +189,10 @@ export default function SQLFormatter() {
   // Minify Action
   const handleMinify = () => {
     if (!inputSql.trim()) return;
-    const minified = inputSql
-      .replace(/\/\*[\s\S]*?\*\/|--.*$/gm, '') // Remove comments
-      .replace(/\s+/g, ' ')
-      .trim();
-    setOutputSql(minified);
+    // String/comment-aware minifier: never touches quoted strings or identifiers.
+    const { sql, errors } = minifySql(inputSql, { hashComments: selectedDialect === 'mysql' || selectedDialect === 'mariadb' });
+    setOutputSql(sql);
+    setFormatError(errors.length > 0 ? `Minified with warnings: ${errors.join('; ')}` : null);
   };
 
   // Add current query to history

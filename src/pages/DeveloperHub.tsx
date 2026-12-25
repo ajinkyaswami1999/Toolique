@@ -108,11 +108,11 @@ export default function DeveloperHub() {
   const localFaqs: FAQItem[] = [
     {
       question: 'Are my SQL queries, JSON payloads, or JWT tokens sent to a backend server?',
-      answer: 'No. All developer tools in this suite execute 100% client-side inside your browser sandbox using Web Workers and local JavaScript engines. Your proprietary database schemas, authentication tokens, API secrets, and source code never leave your device.'
+      answer: 'Not for the formatters, validators and decoders: the SQL formatter, JSON tools, JWT decoder, regex tester and similar utilities run entirely in your browser, so what you paste is not uploaded. Tools whose job is to make network requests (for example the REST API tester, speed test or SEO/URL checks) send requests to the addresses you enter, and say so on the page. Site analytics only run if you consent.'
     },
     {
       question: 'How does the Biometric Device Tester communicate with UIDAI RD Services?',
-      answer: 'The Biometric Device Tester communicates directly with local Registered Device (RD) services listening on loopback ports 11100–11105 using standard HTTP RDSERVICE, DEVICEINFO, and CAPTURE methods. All diagnostics and XML PID blocks execute client-side in your local browser environment with zero external telemetry.'
+      answer: 'The Biometric Device Tester communicates directly with local Registered Device (RD) services listening on loopback ports 11100–11105 using standard HTTP RDSERVICE, DEVICEINFO, and CAPTURE methods. Requests go only to the RD service on your own machine (127.0.0.1); the tool itself does not upload device data or PID blocks.'
     },
     {
       question: 'Which SQL dialects are supported by the SQL Formatter?',
@@ -145,7 +145,7 @@ export default function DeveloperHub() {
     { id: 'qa', name: 'QA Engineering', description: 'Test cases, BVA, XPath selectors, and bug reports.', path: '/qa' },
     { id: 'finance', name: 'Personal Finance & Tax', description: 'Income tax, in-hand salary, SIP, and loan EMIs.', path: '/finance' },
     { id: 'architecture', name: 'Architecture & Civil', description: 'Plot area, setbacks, RERA carpet, and BOQ estimates.', path: '/architecture' },
-    { id: 'ai', name: 'AI Studio', description: 'AI code generators, test designers, and query builders.', path: '/ai' }
+    { id: 'ai', name: 'Template Studio', description: 'Offline keyword-based templates for SQL, test cases and regex (no AI model).', path: '/ai' }
   ];
 
   const schemaMarkup = {
@@ -177,7 +177,7 @@ export default function DeveloperHub() {
     <div className="space-y-12 text-left animate-fadeIn">
       <SEO 
         title="Developer Tools & Web Engineering Suite | Toolique"
-        description="Free online developer utilities. Format SQL queries, beautify JSON, decode JWT tokens, test regex, simulate REST APIs, and audit technical SEO in private browser sandboxes."
+        description="Free online developer utilities. Format SQL queries, beautify JSON, decode JWT tokens, test regex, simulate REST APIs, and audit technical SEO, with most tools running entirely in your browser."
         schemaMarkup={schemaMarkup}
       />
 
@@ -194,7 +194,7 @@ export default function DeveloperHub() {
             Developer Utilities Hub
           </h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed font-medium">
-            Format SQL, beautify and validate JSON, decode JWTs, test regular expressions, diagnose UIDAI biometric RD Services, inspect REST API endpoints, and audit technical SEO. 100% private, client-side computation with zero telemetry.
+            Format SQL, beautify and validate JSON, decode JWTs, test regular expressions, diagnose UIDAI biometric RD Services, inspect REST API endpoints, and audit technical SEO. Most of these tools run entirely in your browser; network-based tools say so, and analytics only run with your consent.
           </p>
         </div>
         <div className="p-5 rounded-3xl bg-pastel-indigo/30 text-indigo-700 dark:text-indigo-300 border border-pastel-indigo/60 dark:border-indigo-800/60 shrink-0 hidden sm:block shadow-2xs">

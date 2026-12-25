@@ -565,3 +565,29 @@ export function calculateTrig(angle: number, unit: 'deg' | 'rad' = 'deg'): TrigR
     tan: tanVal !== null ? (Math.abs(tanVal) < 1e-15 ? 0 : tanVal) : null,
   };
 }
+
+// ==========================================
+// Percentages (divide-by-zero safe)
+// ==========================================
+
+/** X% of Y. Returns null for non-finite inputs. */
+export function percentOf(x: number, y: number): number | null {
+  const r = (x * y) / 100;
+  return Number.isFinite(r) ? r : null;
+}
+
+/** X is what % of Y. Returns null when Y is 0 (undefined ratio). */
+export function whatPercentOf(x: number, y: number): number | null {
+  if (y === 0 || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return (x / y) * 100;
+}
+
+/**
+ * Percentage change from X to Y, relative to |X| so the sign always reflects
+ * the direction of change (also for negative starting values). Returns null
+ * when X is 0 (change from zero is undefined).
+ */
+export function percentChange(from: number, to: number): number | null {
+  if (from === 0 || !Number.isFinite(from) || !Number.isFinite(to)) return null;
+  return ((to - from) / Math.abs(from)) * 100;
+}

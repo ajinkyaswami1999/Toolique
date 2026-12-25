@@ -22,7 +22,7 @@ export function useDebounce<T>(value: T, delayMs: number = 300): T {
 /**
  * Hook to create a debounced version of a callback function.
  */
-export function useDebouncedCallback<T extends (...args: any[]) => any>(
+export function useDebouncedCallback<T extends (...args: never[]) => unknown>(
   callback: T,
   delayMs: number = 300
 ): (...args: Parameters<T>) => void {

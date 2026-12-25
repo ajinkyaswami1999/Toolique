@@ -10,7 +10,8 @@ import {
 } from 'lucide-react';
 import { TooliqueIcon } from '../Logo';
 import { initGoogleTranslate, getActiveLanguage } from '../../utils/translate';
-import { getFavoritesFromDB, getRecentlyUsedToolsFromDB } from '../../utils/indexedDB';
+import { useFavorites } from '../../hooks/useFavorites';
+import { useRecentTools } from '../../hooks/useRecentTools';
 import { useChristmasTheme } from '../../utils/festiveTheme';
 
 const CalculatorPanel = lazy(() => import('./CalculatorPanel'));
@@ -22,34 +23,19 @@ const LanguagePanel = lazy(() => import('./LanguagePanel'));
 export default function FloatingActionMenu() {
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
   const [activePanel, setActivePanel] = useState<'calculator' | 'notepad' | 'favorites' | 'recent' | 'language' | null>(null);
-  const [currentLang, setCurrentLang] = useState<string>('en');
-  const [favoritesCount, setFavoritesCount] = useState<number>(0);
-  const [recentCount, setRecentCount] = useState<number>(0);
+  const [currentLang] = useState<string>(() => getActiveLanguage());
+  // Live counts from the shared favorites / recent-history stores (cross-tab synced)
+  const favoritesCount = useFavorites().favoriteIds.length;
+  const recentCount = useRecentTools().recentTools.length;
   const [isHovered, setIsHovered] = useState<boolean>(false);
   const { isChristmas } = useChristmasTheme();
   const menuRef = useRef<HTMLDivElement>(null);
 
   // Initialize counts and only init translator if non-english
   useEffect(() => {
-    const lang = getActiveLanguage();
-    setCurrentLang(lang);
-    if (lang !== 'en') {
+    if (getActiveLanguage() !== 'en') {
       initGoogleTranslate();
     }
-
-    const refreshCounts = () => {
-      getFavoritesFromDB().then((favs) => setFavoritesCount(favs.length)).catch(() => {});
-      getRecentlyUsedToolsFromDB().then((recents) => setRecentCount(recents.length)).catch(() => {});
-    };
-
-    refreshCounts();
-    window.addEventListener('toolique_favorite_toggle', refreshCounts);
-    window.addEventListener('toolique_tool_used', refreshCounts);
-
-    return () => {
-      window.removeEventListener('toolique_favorite_toggle', refreshCounts);
-      window.removeEventListener('toolique_tool_used', refreshCounts);
-    };
   }, []);
 
   // Keyboard shortcut listener (Alt+Q or Option+Q to toggle quick suite)

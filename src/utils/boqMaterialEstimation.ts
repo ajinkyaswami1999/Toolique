@@ -1,5 +1,5 @@
 // Indian Construction Material Estimation Engine for BOQ Line Items
-// Compliant with IS 456:2000, IS 1786:2008, IS 1200, and CPWD DSR Specifications
+// Based on IS 456:2000, IS 1786:2008, IS 1200 and CPWD practice — indicative quantities
 
 import {
   DRY_VOLUME_FACTOR_CONCRETE,
@@ -10,6 +10,8 @@ import {
   cftToBrass,
   calculateCementBags,
   calculateRebarWeight,
+  calculatePlasterMaterials,
+  SQFT_PER_SQM,
 } from './civilMath';
 
 // -------------------------------------------------------------
@@ -43,30 +45,31 @@ export function estimateConcreteMaterials(
   // Dry volume of concrete is taken as 1.54 times the wet volume (IS 456 standard)
   const dryVol = volCum * DRY_VOLUME_FACTOR_CONCRETE;
 
-  let cementPart = 1;
-  let sandPart = 1.5;
-  let aggregatePart = 3;
+  let cementPart: number;
+  let sandPart: number;
+  let aggregatePart: number;
 
   switch (mixGrade) {
-    case 'pcc_1_5_10': // M7.5
+    // Nominal mixes per IS 456:2000 Table 9: M5 1:5:10, M7.5 1:4:8, M10 1:3:6, M15 1:2:4, M20 1:1.5:3
+    case 'pcc_1_5_10': // M5
       cementPart = 1; sandPart = 5; aggregatePart = 10;
       break;
-    case 'pcc_1_4_8': // M10 PCC
+    case 'pcc_1_4_8': // M7.5
       cementPart = 1; sandPart = 4; aggregatePart = 8;
       break;
-    case 'pcc_1_3_6': // M15 PCC
+    case 'pcc_1_3_6': // M10
       cementPart = 1; sandPart = 3; aggregatePart = 6;
       break;
-    case 'pcc_1_2_4': // M20 Nominal Mix (old standard)
+    case 'pcc_1_2_4': // M15
       cementPart = 1; sandPart = 2; aggregatePart = 4;
       break;
     case 'm20': // M20 Standard (1:1.5:3)
       cementPart = 1; sandPart = 1.5; aggregatePart = 3;
       break;
-    case 'm25': // M25 Standard (1:1:2)
+    case 'm25': // M25 — design mix required (IS 10262); 1:1:2 is an indicative estimate only
       cementPart = 1; sandPart = 1; aggregatePart = 2;
       break;
-    case 'm30': // M30 Design Mix (approx 1:0.75:1.5)
+    case 'm30': // M30 — design mix required (IS 10262); 1:0.75:1.5 is an indicative estimate only
       cementPart = 1; sandPart = 0.75; aggregatePart = 1.5;
       break;
     case 'custom':
@@ -135,7 +138,7 @@ export function estimateBrickworkMaterials(
   brickType: 'modular' | 'standard' | 'aac_block' | 'fly_ash' | 'concrete_block' = 'standard',
   mortarRatio: '1_3' | '1_4' | '1_5' | '1_6' = '1_6'
 ): BrickworkMaterialResult {
-  const volCum = unit === 'cft' ? volume / 35.3147 : volume;
+  const volCum = unit === 'cft' ? volume / CFT_PER_CUM : volume;
 
   let bricksPerCum = 500; // modular 190x90x90 with mortar
   let mortarPercent = 0.30; // 30% mortar volume
@@ -174,8 +177,8 @@ export function estimateBrickworkMaterials(
   // Dry volume of mortar has a shrinkage factor of 1.33
   const mortarVolDry = mortarVolWet * 1.33;
 
-  let cementPart = 1;
-  let sandPart = 6;
+  let cementPart: number;
+  let sandPart: number;
 
   if (mortarRatio === '1_3') {
     cementPart = 1; sandPart = 3;
@@ -218,41 +221,19 @@ export function estimatePlasterMaterials(
   area: number,
   unit: 'sqm' | 'sqft',
   thicknessMm: 6 | 12 | 15 | 20 = 12,
-  mortarRatio: '1_3' | '1_4' | '1_5' | '1_6' = '1_4'
+  mortarRatio: '1_3' | '1_4' | '1_5' | '1_6' = '1_4',
+  allowancePct?: number
 ): PlasterMaterialResult {
-  const areaSqm = unit === 'sqft' ? area / 10.7639 : area;
-  const thicknessM = thicknessMm / 1000;
-
-  const wetMortarVol = areaSqm * thicknessM;
-  // Plaster has wastage + shrinkage dry factor: 1.33 for dry shrinkage + 20% for filling uneven brick joints & frogs = 1.33 * 1.20 ≈ 1.60
-  const dryMortarVol = wetMortarVol * 1.60;
-
-  let cementPart = 1;
-  let sandPart = 4;
-
-  if (mortarRatio === '1_3') {
-    cementPart = 1; sandPart = 3;
-  } else if (mortarRatio === '1_4') {
-    cementPart = 1; sandPart = 4;
-  } else if (mortarRatio === '1_5') {
-    cementPart = 1; sandPart = 5;
-  } else {
-    cementPart = 1; sandPart = 6;
-  }
-
-  const totalParts = cementPart + sandPart;
-  const cementM3 = dryMortarVol * (cementPart / totalParts);
-  const sandM3 = dryMortarVol * (sandPart / totalParts);
-
-  const cementBags = cementM3 / 0.03472;
-  const sandCft = sandM3 * 35.3147;
-  const sandBrass = sandCft / 100;
-
+  // Delegates to the single shared plaster method in civilMath (also used by the
+  // Plaster and Cement calculators): dry = wet × 1.33 × (1 + allowance, default 20 %).
+  const areaSqm = unit === 'sqft' ? area / SQFT_PER_SQM : area;
+  const sandParts = Number(mortarRatio.split('_')[1]) || 4;
+  const res = calculatePlasterMaterials({ areaSqm, thicknessMm, cementParts: 1, sandParts, allowancePct });
   return {
-    cementBags: Math.ceil(cementBags),
-    sandCft: Number(sandCft.toFixed(2)),
-    sandBrass: Number(sandBrass.toFixed(3)),
-    mortarVolumeCum: Number(wetMortarVol.toFixed(3))
+    cementBags: res.cementBags,
+    sandCft: Number(res.sandCft.toFixed(2)),
+    sandBrass: Number(cftToBrass(res.sandCft).toFixed(3)),
+    mortarVolumeCum: Number(res.wetVolumeM3.toFixed(3))
   };
 }
 

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { formatPageTitle } from '../utils/toolTitle';
 
 interface SEOProps {
   title: string;
@@ -6,14 +7,14 @@ interface SEOProps {
   keywords?: string[];
   canonicalUrl?: string;
   schemaMarkup?: object;
+  /** Ask search engines not to index this view (404s, private dashboards). */
+  noindex?: boolean;
 }
 
-export default function SEO({ title, description, keywords, canonicalUrl, schemaMarkup }: SEOProps) {
+export default function SEO({ title, description, keywords, canonicalUrl, schemaMarkup, noindex = false }: SEOProps) {
   useEffect(() => {
     // 1. Update Title
-    const formattedTitle = title.includes('Toolique') 
-      ? title 
-      : `${title} | Toolique`;
+    const formattedTitle = formatPageTitle(title);
     document.title = formattedTitle;
 
     // 2. Update Meta Description
@@ -103,6 +104,20 @@ export default function SEO({ title, description, keywords, canonicalUrl, schema
 
 
 
+    // 7. Robots directive. Indexable views carry no robots meta at all, so a
+    //    noindex left behind by a 404 shell or a previous view is removed.
+    let metaRobots = document.querySelector('meta[name="robots"]');
+    if (noindex) {
+      if (!metaRobots) {
+        metaRobots = document.createElement('meta');
+        metaRobots.setAttribute('name', 'robots');
+        document.head.appendChild(metaRobots);
+      }
+      metaRobots.setAttribute('content', 'noindex, follow');
+    } else if (metaRobots && /noindex/i.test(metaRobots.getAttribute('content') || '')) {
+      metaRobots.remove();
+    }
+
     // 8. Inject JSON-LD Schema
     const existingScript = document.getElementById('json-ld-schema');
     if (existingScript) {
@@ -124,7 +139,7 @@ export default function SEO({ title, description, keywords, canonicalUrl, schema
         script.remove();
       }
     };
-  }, [title, description, keywords, canonicalUrl, schemaMarkup]);
+  }, [title, description, keywords, canonicalUrl, schemaMarkup, noindex]);
 
   return null; // This component handles side-effects and renders nothing in the DOM
 }

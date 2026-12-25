@@ -9,7 +9,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import type { Workflow } from '../data/workflows';
-import { toolsList } from '../data/tools';
+import { searchTools as toolsList } from '../data/tools/searchIndex';
 import { getToolCanonicalPath } from '../utils/canonicalRouting';
 
 interface WorkflowModalProps {

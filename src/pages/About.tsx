@@ -25,11 +25,13 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
+import { TOOL_COUNT_LABEL } from '../data/siteStats';
+import { categories } from '../data/categories';
 
 // --- DATA DEFINITIONS ---
 
 interface ValueProp {
-  icon: React.ComponentType<any>;
+  icon: React.ComponentType<{ className?: string }>;
   title: string;
   subtitle: string;
   description: string;
@@ -39,23 +41,23 @@ interface ValueProp {
 const CORE_VALUES: ValueProp[] = [
   {
     icon: EyeOff,
-    title: 'Zero-Knowledge Privacy',
-    subtitle: '100% Client-Side Sandbox',
-    description: 'We believe your confidential data, production API tokens, employee salaries, and architecture blueprints should never leave your device. All calculations occur strictly in browser RAM.',
+    title: 'Privacy by Design',
+    subtitle: 'Browser-First Processing',
+    description: 'We believe confidential data such as API tokens, salaries and blueprints should stay on your device. Most tools run entirely in your browser; the few that need the network (API testers, speed tests, URL checks) say so, and analytics only run with your consent.',
     color: 'text-emerald-600 dark:text-emerald-400 bg-pastel-emerald/25 border-pastel-emerald/50 dark:bg-emerald-950/40 dark:border-emerald-800/60'
   },
   {
     icon: Zap,
-    title: 'Zero-Latency Execution',
-    subtitle: 'Sub-Millisecond Speed',
-    description: 'Eliminating HTTP network round-trips and remote queuing enables our tools to execute in microseconds via modern Web Workers, WebAssembly, and native browser engines.',
+    title: 'Fast, Local Execution',
+    subtitle: 'No Server Round-Trips',
+    description: 'Because most calculations run in your browser instead of on a server, results appear without waiting on network requests or remote queues, using Web Workers, WebAssembly and native browser engines where useful.',
     color: 'text-indigo-600 dark:text-indigo-400 bg-pastel-indigo/25 border-pastel-indigo/50 dark:bg-indigo-950/40 dark:border-indigo-800/60'
   },
   {
     icon: Lock,
     title: 'Radical Open Access',
     subtitle: 'No Paywalls & No Accounts',
-    description: 'Every single one of our 250+ tools is completely free. We enforce zero daily rate limits, zero export watermarks, zero credit systems, and zero forced registration walls.',
+    description: `Every one of our ${TOOL_COUNT_LABEL} tools is free. No daily rate limits, no export watermarks, no credit systems, and no forced registration walls.`,
     color: 'text-purple-600 dark:text-purple-400 bg-pastel-purple/25 border-pastel-purple/50 dark:bg-purple-950/40 dark:border-purple-800/60'
   },
   {
@@ -129,18 +131,18 @@ const TECH_STACK_ITEMS = [
   { name: 'WebAssembly (WASM)', desc: 'Near-native CPU execution for compute-heavy solvers and image codecs' },
   { name: 'Web Crypto API', desc: 'Hardware-accelerated cryptographic hashing, SHA-256, and AES in RAM' },
   { name: 'Web Workers', desc: 'Multi-threaded background compute preventing UI thread blocking' },
-  { name: 'Progressive Web App (PWA)', desc: 'Service Worker caching for 100% offline & air-gapped readiness' },
+  { name: 'Progressive Web App (PWA)', desc: 'Service Worker caching so previously loaded pages can keep working offline (tools that need the network still need it)' },
   { name: 'IndexedDB State Engine', desc: 'Encrypted client-side storage for workspaces and recent calculation history' }
 ];
 
 const ABOUT_FAQS = [
   {
     q: 'What is Toolique and what is the mission behind it?',
-    a: 'Toolique is a privacy-first, decentralized online ecosystem of 250+ professional tools, calculators, developer utilities, and engineering studios. Our mission is to eliminate the friction, paywalls, and privacy risks of traditional utility websites by executing 100% of calculations directly inside the user\'s local web browser.'
+    a: `Toolique is a privacy-first collection of ${TOOL_COUNT_LABEL} free tools, calculators, developer utilities, and engineering studios. Our mission is to remove the friction, paywalls, and privacy risks of traditional utility websites by running calculations inside your own browser wherever possible.`
   },
   {
     q: 'How does Toolique sustain itself without subscriptions or ads?',
-    a: 'By architecting Toolique as a client-side platform, our cloud server infrastructure costs are near zero (only serving static pre-compiled JavaScript/WebAssembly assets through global edge CDNs). Without heavy per-query backend server costs, we are able to provide the entire suite completely free to developers, students, and professionals globally.'
+    a: 'Because Toolique is mostly a client-side platform, hosting costs are low: the site is static JavaScript/WebAssembly served from a CDN, with no per-query backend compute. That keeps the suite free for developers, students, and professionals.'
   },
   {
     q: 'Who created Toolique?',
@@ -148,7 +150,7 @@ const ABOUT_FAQS = [
   },
   {
     q: 'Can Toolique be used in high-security corporate or government intranets?',
-    a: 'Yes. Because Toolique operates as an air-gapped sandbox without external telemetry, tracking cookies, or remote database logging, it complies with strict enterprise DLP (Data Loss Prevention) and data sovereignty standards, including India\'s DPDP Act 2023 and EU GDPR.'
+    a: 'Many teams can, but check with your security team first. Most tools process data only in your browser and we do not store tool inputs on a server. The site does load scripts from a CDN, uses Google Analytics only if you consent, and some tools make network requests by design. We have not had Toolique independently audited, so we make no formal compliance claims (DPDP, GDPR, DLP); evaluate it against your own policies.'
   },
   {
     q: 'How can I suggest a new tool or report an issue?',
@@ -172,7 +174,7 @@ export default function About() {
         '@id': 'https://www.toolique.in/about#webpage',
         'url': 'https://www.toolique.in/about',
         'name': 'About Toolique | Mission, Architecture & Open Client-Side Platform',
-        'description': 'Learn about Toolique: a free, privacy-first ecosystem of 250+ online calculators, developer utilities, and engineering studios running 100% in-browser.',
+        'description': `Learn about Toolique: a free, privacy-first collection of ${TOOL_COUNT_LABEL} online calculators, developer utilities, and engineering studios that mostly run in your browser.`,
         'mainEntity': {
           '@type': 'Organization',
           'name': 'Toolique',
@@ -205,7 +207,7 @@ export default function About() {
     <div className="max-w-6xl mx-auto space-y-16 text-left py-8 px-4 sm:px-6 animate-fadeIn">
       <SEO
         title="About Toolique | Privacy-First Online Tools & Engineering Studios"
-        description="Learn about Toolique, a free online suite of 250+ calculators, developer utilities, QA studios, and architectural compliance engines running 100% client-side without data tracking."
+        description={`Learn about Toolique, a free online suite of ${TOOL_COUNT_LABEL} calculators, developer utilities, QA studios, and architecture tools, most of which run entirely in your browser.`}
         keywords={[
           'about toolique',
           'client side tools platform',
@@ -213,7 +215,7 @@ export default function About() {
           'privacy first online calculators',
           'ajinkya swami toolique',
           'dpdp compliant online tools',
-          'offline developer utilities'
+          'browser developer utilities'
         ]}
         schemaMarkup={aboutSchema}
       />
@@ -238,7 +240,7 @@ export default function About() {
           className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-white/80 dark:bg-zinc-900/80 text-indigo-700 dark:text-indigo-400 border border-pastel-indigo/60 dark:border-indigo-800/60 shadow-xs backdrop-blur-sm"
         >
           <Sparkles className="w-4 h-4 text-indigo-500 animate-pulse" />
-          <span>Engineered for Builders • 100% Client-Side • Free Forever</span>
+          <span>Engineered for Builders • Browser-First • Free</span>
         </motion.div>
 
         <motion.h1
@@ -260,7 +262,7 @@ export default function About() {
           className="text-base sm:text-lg text-zinc-650 dark:text-zinc-300 leading-relaxed max-w-3xl mx-auto font-medium"
         >
           Toolique was born from a simple belief: professional calculation, formatting, and analysis tools should be 
-          <strong> blazingly fast, deeply accurate, and 100% private</strong> — with zero paywalls, zero accounts, and zero data harvesting.
+          <strong> fast, accurate, and private by default</strong> — with no paywalls, no accounts, and no selling of your data.
         </motion.p>
 
         {/* Live Metrics Strip */}
@@ -271,23 +273,23 @@ export default function About() {
           className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 pt-4 max-w-4xl mx-auto"
         >
           <div className="saas-card p-4 text-center rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md shadow-2xs">
-            <div className="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400">250+</div>
+            <div className="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400">{TOOL_COUNT_LABEL}</div>
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-0.5">
               Production Tools
             </div>
           </div>
 
           <div className="saas-card p-4 text-center rounded-2xl border border-pastel-emerald/50 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md shadow-2xs">
-            <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">100%</div>
+            <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">Local</div>
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Client-Side RAM
+              Processing (Most Tools)
             </div>
           </div>
 
           <div className="saas-card p-4 text-center rounded-2xl border border-pastel-indigo/50 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md shadow-2xs">
-            <div className="text-2xl sm:text-3xl font-black text-purple-600 dark:text-purple-400">21</div>
+            <div className="text-2xl sm:text-3xl font-black text-purple-600 dark:text-purple-400">{categories.length}</div>
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Specialized Suites
+              Tool Categories
             </div>
           </div>
 
@@ -326,7 +328,7 @@ export default function About() {
         <div className="p-5 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-pastel-indigo/50 dark:border-indigo-800/60 text-xs sm:text-sm text-indigo-950 dark:text-indigo-200 font-semibold leading-relaxed flex items-start gap-3">
           <Fingerprint className="w-5 h-5 text-indigo-500 shrink-0 mt-0.5" />
           <div>
-            <strong>The Toolique Difference:</strong> By taking full advantage of modern browser compute capabilities (WebAssembly, Web Workers, Web Crypto, and IndexedDB), Toolique executes all processing directly on your workstation's CPU. Your confidential inputs never leave your device.
+            <strong>The Toolique Difference:</strong> By taking full advantage of modern browser compute capabilities (WebAssembly, Web Workers, Web Crypto, and IndexedDB), most Toolique tools process your data directly on your own device, so inputs are not uploaded. Tools that must contact a server (for example API testers or speed tests) tell you so.
           </div>
         </div>
       </div>
@@ -434,12 +436,12 @@ export default function About() {
             </div>
           </div>
           <span className="text-[10px] font-mono uppercase px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 font-bold">
-            100% Client-Side Stack
+            Browser-First Stack
           </span>
         </div>
 
         <p className="text-xs sm:text-sm text-zinc-650 dark:text-zinc-300 leading-relaxed font-medium">
-          Toolique is built using cutting-edge web primitives designed for maximum speed, offline resilience, and absolute security:
+          Toolique is built using cutting-edge web primitives chosen for speed, offline resilience, and privacy:
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -546,7 +548,7 @@ export default function About() {
             Ready to Explore the Toolique Suite?
           </h3>
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-            Instant, uncapped access to 250+ professional client-side calculators, developer utilities, and engineering studios.
+            Free access to {TOOL_COUNT_LABEL} browser-based calculators, developer utilities, and engineering studios.
           </p>
         </div>
 
@@ -556,7 +558,7 @@ export default function About() {
             className="saas-button-primary py-3 px-6 text-xs font-extrabold inline-flex items-center gap-2 shadow-md cursor-pointer"
           >
             <Search className="w-4 h-4" />
-            <span>Explore All 250+ Tools</span>
+            <span>Explore All {TOOL_COUNT_LABEL} Tools</span>
           </Link>
 
           <Link

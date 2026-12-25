@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react';
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
+import { addDays, addMonths, diffYMD, formatISODate, parseISODate, todayInTimeZone } from '../../../utils/dates';
 import {
   Calendar,
   Clock,
@@ -19,71 +21,77 @@ interface StatutorySchedule {
   disposalMethod: string;
 }
 
+// Minimum retention periods (not disposal deadlines). Verify each against the current official text.
 const STATUTORY_SCHEDULES: StatutorySchedule[] = [
   {
     id: 'cert_in_logs',
     category: 'Cybersecurity Logs',
-    name: 'ICT System Logs, Firewalls & Audit Trails',
-    statute: 'CERT-In Directions 2022 § 4(v)',
+    name: 'Logs of all ICT systems',
+    statute: 'CERT-In Directions u/s 70B(6) IT Act, 28 Apr 2022, para (iv)',
     mandatoryYears: 0,
     mandatoryDays: 180,
-    triggerEvent: 'From timestamp of log ingestion',
-    disposalMethod: 'Cryptographic purging after 180 rolling days (if no ongoing investigation)'
+    triggerEvent: 'Rolling 180 days, maintained within Indian jurisdiction',
+    disposalMethod: 'Minimum period only; retain longer where other law (e.g. DPDP Rules: 1 year) or an investigation requires'
+  },
+  {
+    id: 'dpdp_logs',
+    category: 'DPDP Privacy',
+    name: 'Personal data, associated traffic data and other logs of processing',
+    statute: 'DPDP Rules 2025, Rules 6(1)(e) and 8(3) (Seventh Schedule purposes)',
+    mandatoryYears: 1,
+    triggerEvent: 'Minimum one year from the date of processing',
+    disposalMethod: 'Erase after the minimum period unless other law requires longer retention'
+  },
+  {
+    id: 'dpdp_inactive',
+    category: 'DPDP Privacy',
+    name: 'Large e-commerce / online gaming / social media platforms (Third Schedule)',
+    statute: 'DPDP Rules 2025, Rule 8(1)-(2) and Third Schedule',
+    mandatoryYears: 3,
+    triggerEvent: 'Three years from the Data Principal last approaching the fiduciary or exercising rights (or commencement of the rules, if later)',
+    disposalMethod: 'Erase unless retention is required by law; inform the Data Principal at least 48 hours before erasure'
   },
   {
     id: 'pmla_kyc',
     category: 'Financial & KYC',
     name: 'Customer Due Diligence (CDD) & KYC Records',
-    statute: 'PMLA 2002 § 12 & RBI Master KYC 2016',
+    statute: 'PMLA 2002 § 12 & RBI KYC Master Direction 2016',
     mandatoryYears: 5,
-    triggerEvent: 'From date of cessation of business relationship / account closure',
-    disposalMethod: 'Secure digital shredding / HSM key destruction'
+    triggerEvent: 'Identity records: 5 years after the business relationship ends / account is closed (transaction records: 5 years from the transaction)',
+    disposalMethod: 'Secure deletion once no longer required by law or an investigation'
   },
   {
     id: 'it_books',
     category: 'Tax & Invoicing',
-    name: 'Books of Accounts & Invoicing Registers',
-    statute: 'Income Tax Act 1961 § 44AA & GST Act § 36',
-    mandatoryYears: 7,
-    triggerEvent: 'From end of the relevant assessment year',
-    disposalMethod: 'Controlled digital destruction per statutory audit standards'
+    name: 'Books of Accounts & GST Records',
+    statute: 'CGST Act 2017 § 36 (72 months from due date of annual return); income-tax law (verify under the Income-tax Act, 2025)',
+    mandatoryYears: 6,
+    triggerEvent: 'GST: from the due date of the annual return for the year; extend if any proceeding is pending',
+    disposalMethod: 'Controlled digital destruction after the longest applicable period'
   },
   {
     id: 'companies_act',
     category: 'Corporate Governance',
-    name: 'Annual Financial Statements & Board Registers',
+    name: 'Books of Account',
     statute: 'Companies Act 2013 § 128(5)',
     mandatoryYears: 8,
-    triggerEvent: 'From end of relevant financial year',
+    triggerEvent: 'Eight financial years immediately preceding the current financial year',
     disposalMethod: 'Board-approved archival / secure electronic disposal'
-  },
-  {
-    id: 'dpdp_purpose',
-    category: 'DPDP Privacy',
-    name: 'General Customer Profile & Marketing Personal Data',
-    statute: 'DPDP Act 2023 § 8(7)',
-    mandatoryYears: 1,
-    triggerEvent: 'Immediate upon fulfillment of purpose or consent withdrawal',
-    disposalMethod: 'Complete erasure / irreversible anonymization within 30 days'
   },
   {
     id: 'epf_records',
     category: 'Human Resources',
-    name: 'PF Returns & Employee Attendance Records',
-    statute: 'Employees’ Provident Funds Act 1952',
+    name: 'PF and employee records',
+    statute: 'EPF & MP Act 1952 / Code on Social Security 2020 (verify with the current text)',
     mandatoryYears: 5,
-    triggerEvent: 'From date of employee resignation / final settlement',
+    triggerEvent: 'Indicative period - confirm the applicable provision',
     disposalMethod: 'HR confidential electronic document destruction'
   }
 ];
 
 export default function DataRetentionPlanner() {
   const [selectedScheduleId, setSelectedScheduleId] = useState<string>('cert_in_logs');
-  const [creationDate, setCreationDate] = useState<string>(() => {
-    const d = new Date();
-    d.setMonth(d.getMonth() - 6);
-    return d.toISOString().split('T')[0];
-  });
+  const [creationDate, setCreationDate] = useState<string>(() => formatISODate(addMonths(todayInTimeZone(), -6)));
   const [recordIdentifier, setRecordIdentifier] = useState<string>('LOG_ARCHIVE_PROD_2026_Q2.tar.gz');
   const [authorizedOfficer, setAuthorizedOfficer] = useState<string>('Suresh Narayanan, Chief Data Officer');
   const [companyName, setCompanyName] = useState<string>('Apex Cloud Services Pvt Ltd');
@@ -94,51 +102,45 @@ export default function DataRetentionPlanner() {
   }, [selectedScheduleId]);
 
   const retentionCalculation = useMemo(() => {
-    const created = new Date(creationDate);
-    if (isNaN(created.getTime())) return null;
+    const created = parseISODate(creationDate);
+    if (!created) return null;
 
-    const expiry = new Date(created);
-    if (selectedSchedule.mandatoryDays) {
-      expiry.setDate(expiry.getDate() + selectedSchedule.mandatoryDays);
-    } else {
-      expiry.setFullYear(expiry.getFullYear() + selectedSchedule.mandatoryYears);
-    }
+    const expiry = selectedSchedule.mandatoryDays
+      ? addDays(created, selectedSchedule.mandatoryDays)
+      : addMonths(created, selectedSchedule.mandatoryYears * 12);
 
-    const today = new Date();
-    const isExpired = today >= expiry;
-    const diffTime = expiry.getTime() - today.getTime();
-    const daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diff = diffYMD(todayInTimeZone(), expiry);
+    const daysRemaining = diff.negative ? -diff.totalDays : diff.totalDays;
 
     return {
       created,
       expiry,
-      isExpired,
+      expiryISO: formatISODate(expiry),
+      isExpired: daysRemaining <= 0,
       daysRemaining
     };
   }, [creationDate, selectedSchedule]);
 
   const destructionCertificateText = useMemo(() => {
     const todayStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-    const expiryStr = retentionCalculation ? retentionCalculation.expiry.toLocaleDateString('en-IN') : 'N/A';
+    const expiryStr = retentionCalculation ? retentionCalculation.expiryISO : 'N/A';
 
-    return `STATUTORY CERTIFICATE OF DATA DESTRUCTION & PURGING
-PURSUANT TO SECTION 8(7) OF THE DIGITAL PERSONAL DATA PROTECTION ACT, 2023
-AND ${selectedSchedule.statute}
+    return `DRAFT RECORD OF DATA DESTRUCTION
+(Section 8(7), Digital Personal Data Protection Act, 2023; retention basis: ${selectedSchedule.statute})
 
 1. RECORD SPECIFICATION:
    - Data Artifact Name: ${recordIdentifier}
-   - Statutory Category: ${selectedSchedule.name}
+   - Record Category: ${selectedSchedule.name}
    - Applicable Legal Mandate: ${selectedSchedule.statute}
    - Ingestion / Record Creation Date: ${creationDate}
-   - Statutory Retention Expiry Date: ${expiryStr}
+   - Minimum Retention Period Ended On: ${expiryStr}
 
 2. ATTESTATION OF PURPOSE FULFILLMENT:
-   I hereby certify and solemnly affirm that the personal data contained within the above-specified artifact has fulfilled the specified purposes for which it was collected, or the statutory retention ceiling has elapsed. There are no pending statutory audits, legal holds, or court orders prohibiting its disposal.
+   I confirm that the specified purpose of the personal data in the above record is no longer being served (or consent has been withdrawn), that every minimum retention period applicable under law has ended, and that no audit, legal hold, investigation or court order requires its retention.
 
 3. METHOD OF DESTRUCTION & SANITIZATION:
-   The personal data records have been permanently and irreversibly destroyed using the following approved method:
-   - Sanitization Standard: ${selectedSchedule.disposalMethod}
-   - Data State Post-Purge: Non-recoverable, with all encryption keys and storage blocks zero-filled.
+   Method used: [describe the actual sanitisation method, e.g. cryptographic erasure / overwrite, and backups covered]
+   Data Processors instructed to erase: [list, as required by s.8(7)(b)]
 
 Executed on this ${todayStr} at India.
 
@@ -149,20 +151,21 @@ Organization: ${companyName}`;
   }, [recordIdentifier, selectedSchedule, creationDate, retentionCalculation, authorizedOfficer, companyName]);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(destructionCertificateText);
+    void navigator.clipboard.writeText(destructionCertificateText);
     setCopiedCert(true);
     setTimeout(() => setCopiedCert(false), 2000);
   };
 
   return (
     <div className="space-y-6">
+      <ComplianceDisclaimer sources="the DPDP Act 2023 s.8(7), DPDP Rules 2025 (Rules 6, 8; commence 18 months after 13 Nov 2025), CERT-In Directions of 28 Apr 2022 and other laws listed. Periods shown are minimum retention periods; sector-specific laws may require longer" />
       {/* Top Action Toolbar */}
       <div className="bg-gradient-to-r from-teal-500/10 via-blue-500/10 to-indigo-500/10 border border-teal-500/20 dark:border-teal-500/30 rounded-2xl p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-teal-50 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400 border border-teal-500/20 flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5" />
-              <span>DPDP &sect; 8(7) Statutory Purpose Erasure Framework</span>
+              <span>DPDP &sect; 8(7) Retention &amp; Erasure Planner</span>
             </span>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300 border border-teal-300 dark:border-teal-800">
               CERT-In &bull; Income Tax &bull; PMLA Retention Schedules
@@ -177,7 +180,7 @@ Organization: ${companyName}`;
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-xs">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
             <Clock className="w-4 h-4 text-teal-500" />
-            Statutory Framework Selection
+            Retention Basis
           </h3>
 
           <div className="space-y-3">
@@ -266,17 +269,17 @@ Organization: ${companyName}`;
                     : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800'
                 }`}>
                   <div className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                    Statutory Status
+                    Retention Status
                   </div>
                   <div className={`text-xl font-black mt-1 ${
                     retentionCalculation.isExpired ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'
                   }`}>
-                    {retentionCalculation.isExpired ? 'MANDATORY ERASURE DUE' : 'ACTIVE RETENTION PERIOD'}
+                    {retentionCalculation.isExpired ? 'MINIMUM PERIOD ENDED' : 'ACTIVE RETENTION PERIOD'}
                   </div>
                   <p className="text-xs text-slate-500 mt-1">
                     {retentionCalculation.isExpired
-                      ? 'Statutory retention requirement has elapsed. Data should be permanently destroyed per DPDP § 8(7).'
-                      : `${retentionCalculation.daysRemaining} days remaining before statutory disposal obligation.`}
+                      ? 'Minimum retention period has ended. Erase under DPDP § 8(7) once the purpose is no longer served, unless another law or a legal hold requires retention.'
+                      : `${retentionCalculation.daysRemaining} days remaining in the minimum retention period.`}
                   </p>
                 </div>
 
@@ -284,13 +287,13 @@ Organization: ${companyName}`;
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                     <span className="text-slate-400">Creation Date:</span>
                     <div className="font-bold text-slate-800 dark:text-slate-200 mt-0.5">
-                      {retentionCalculation.created.toLocaleDateString('en-IN')}
+                      {creationDate}
                     </div>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                     <span className="text-slate-400">Earliest Disposal Date:</span>
                     <div className="font-bold text-slate-800 dark:text-slate-200 mt-0.5">
-                      {retentionCalculation.expiry.toLocaleDateString('en-IN')}
+                      {retentionCalculation.expiryISO}
                     </div>
                   </div>
                 </div>
@@ -332,8 +335,7 @@ Organization: ${companyName}`;
             />
           </div>
           <div className="text-[11px] text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-            <span>DPDP Section 8(7) Admissible</span>
-            <span className="text-teal-600 dark:text-teal-400 font-semibold">Audit Ready</span>
+            <span>Draft record - complete before signing</span>
           </div>
         </div>
       </div>

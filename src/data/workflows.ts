@@ -282,7 +282,7 @@ export const workflows: Workflow[] = [
     highlightColor: 'from-teal-500/20 to-emerald-500/20 text-teal-600 dark:text-teal-400 border-teal-500/30',
     steps: [
       { title: 'Purge Waste Calculator', description: 'Calculate exact purge tower waste and tune dark-to-light filament transition flush volumes.', slug: 'purge-waste-calculator', id: 'PurgeWasteCalculator' },
-      { title: 'Volumetric Flow Rate', description: 'Calculate maximum print speed capped by hotend melt zone capacity (mm³/s).', slug: 'volumetric-flow-rate-calculator', id: 'VolumetricFlowRateCalculator' },
+      { title: 'Volumetric Flow Rate', description: 'Calculate maximum print speed capped by hotend melt zone capacity (mm³/s).', slug: 'volumetric-flow-calculator', id: 'VolumetricFlowCalculator' },
       { title: 'Filament Art Maker', description: 'Convert 2D photographs into layer-by-layer filament swap HueForge-style 3D art.', slug: 'filament-art-maker', id: 'ImageToFilamentArtMaker' }
     ]
   },
@@ -332,9 +332,9 @@ export const workflows: Workflow[] = [
     estimatedTime: '10 mins',
     highlightColor: 'from-sky-500/20 to-indigo-500/20 text-sky-600 dark:text-sky-400 border-sky-500/30',
     steps: [
-      { title: 'GDP Growth Calculator', description: 'Compute nominal and real GDP using consumption, investment, government spending, and net exports.', slug: 'gdp-calculator', id: 'GDPCalculator' },
+      { title: 'GDP Growth Calculator', description: 'Compute nominal and real GDP using consumption, investment, government spending, and net exports.', slug: 'gdp-growth-rate-calculator', id: 'GdpGrowthRateCalculator' },
       { title: 'Keynesian Multiplier', description: 'Calculate economic expansion impact based on Marginal Propensity to Consume (MPC).', slug: 'keynesian-national-income-calculator', id: 'KeynesianNationalIncomeCalculator' },
-      { title: 'Inflation Rate', description: 'Calculate Consumer Price Index (CPI) changes and real purchasing power decline.', slug: 'inflation-calculator', id: 'InflationCalculator' }
+      { title: 'Inflation Rate', description: 'Calculate Consumer Price Index (CPI) changes and real purchasing power decline.', slug: 'inflation-rate-calculator', id: 'InflationRateCalculator' }
     ]
   }
 ];

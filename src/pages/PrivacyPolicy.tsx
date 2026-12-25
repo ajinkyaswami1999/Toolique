@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ShieldCheck, 
@@ -13,44 +13,62 @@ import {
   FileText, 
   Scale, 
   UserCheck,
-  Search
+  Search,
+  BarChart3
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
+import { TOOL_COUNT_LABEL } from '../data/siteStats';
+import {
+  CONSENT_CHANGED_EVENT,
+  getAnalyticsConsent,
+  openConsentPreferences,
+  setAnalyticsConsent,
+  type ConsentChoice,
+} from '../utils/analyticsConsent';
 
 interface PolicySection {
   id: string;
-  icon: React.ComponentType<any>;
+  icon: React.ComponentType<{ className?: string }>;
   title: string;
   badge?: string;
   content: React.ReactNode;
 }
 
+const PRIVACY_DESCRIPTION = 'How Toolique handles your data: tool inputs are processed in your browser, Google Analytics runs only with your consent, and how to exercise your rights under the DPDP Act 2023.';
+
 const PRIVACY_FAQS = [
   {
-    q: 'Does Toolique ever transmit my files, passwords, or calculation inputs to a server?',
-    a: 'No. All calculations, parsing, formatting, cryptographic hashing, and conversions execute exclusively inside your web browser\'s local V8 engine, WebAssembly sandbox, and Web Crypto APIs. There are 0 server API endpoints that receive your input payloads.'
+    q: 'Does Toolique send my files, passwords, or calculation inputs to a Toolique server?',
+    a: 'No. Toolique has no backend that receives tool inputs. Calculations, formatting, hashing, conversions and file processing run in your browser. A few tools that only work with the network (for example the IP lookup, internet speed test, currency rates, API tester and website crawler/SEO audit) send requests directly from your browser to the third-party service or the URL you enter; each of those tools says so in its interface.'
   },
   {
-    q: 'How does Toolique comply with India\'s DPDP Act 2023?',
-    a: 'Under the Digital Personal Data Protection Act 2023, data protection duties apply to Data Fiduciaries that collect or process digital personal data. Because Toolique operates strictly on the client side without collecting, storing, or transmitting personal identifiers (PII), no personal data is transferred or retained by Toolique.'
+    q: 'Does Toolique use cookies or analytics?',
+    a: 'Only if you agree. We use Google Analytics 4 to count visits and see which tools are used, but it is not loaded and sets no cookies until you press "Accept analytics" in the cookie banner. You can change your choice at any time with "Cookie preferences" in the footer or the buttons in the Analytics section of this page. We do not run advertising cookies and do not sell data.'
   },
   {
-    q: 'What data is stored in my browser\'s LocalStorage or IndexedDB?',
-    a: 'We use local browser storage exclusively for user convenience (such as saving your dark/light theme preference, recent search history, or offline tool cache). This data remains strictly on your local device and can be cleared at any time via your browser settings.'
+    q: 'How does the DPDP Act 2023 apply to Toolique?',
+    a: 'For the limited analytics data described in this policy, Toolique acts as a Data Fiduciary under India\'s Digital Personal Data Protection Act 2023 and Google acts as our processor. We process it only with your consent, which you can withdraw as easily as you gave it. Your tool inputs are not collected by us at all. You can contact us about access, correction, erasure or a grievance through the Contact page.'
   },
   {
-    q: 'Can I verify Toolique\'s zero-network transmission independently?',
-    a: 'Yes! You can open your browser Developer Tools (F12) -> Network tab at any time while using any calculator, code formatter, or document parser on Toolique. You will see that 0 outbound POST/PUT network requests containing your data are sent.'
+    q: 'What is stored in my browser\'s localStorage or IndexedDB?',
+    a: 'Preferences and conveniences only: theme, language choice, favorites, recently used tools, scratchpad notes, academy progress, your analytics choice, and some tools\' own saved inputs. This data stays on your device and is not sent to us. You can clear it from the Dashboard or your browser\'s site-data settings.'
   },
   {
-    q: 'Does Toolique use tracking cookies or sell user analytics to third parties?',
-    a: 'No. Toolique does not use invasive third-party cross-site tracking cookies, does not sell user telemetry, and does not maintain persistent advertising profiles.'
+    q: 'Can I check what the site sends over the network?',
+    a: 'Yes. Open your browser Developer Tools (F12) and watch the Network tab while using a tool. Offline-capable tools make no requests with your inputs. You will see requests for the site\'s own files, Google Fonts, Google Analytics (only after you accept), and, for network-based tools, the third-party service the tool uses.'
   }
 ];
 
 export default function PrivacyPolicy() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [consent, setConsent] = useState<ConsentChoice | null>(() => getAnalyticsConsent());
+
+  useEffect(() => {
+    const sync = () => setConsent(getAnalyticsConsent());
+    window.addEventListener(CONSENT_CHANGED_EVENT, sync);
+    return () => window.removeEventListener(CONSENT_CHANGED_EVENT, sync);
+  }, []);
 
   const toggleFaq = (idx: number) => {
     setOpenFaq(openFaq === idx ? null : idx);
@@ -63,8 +81,8 @@ export default function PrivacyPolicy() {
         '@type': 'WebPage',
         '@id': 'https://www.toolique.in/privacy-policy#webpage',
         'url': 'https://www.toolique.in/privacy-policy',
-        'name': 'Privacy Policy | Toolique - Zero-Data Client-Side Guarantee',
-        'description': 'Official Privacy Policy of Toolique. All tools run 100% locally in your browser. Zero server data collection, zero tracking cookies, DPDP Act 2023 and GDPR compliant.',
+        'name': 'Privacy Policy | Toolique',
+        'description': PRIVACY_DESCRIPTION,
         'breadcrumb': {
           '@type': 'BreadcrumbList',
           'itemListElement': [
@@ -102,20 +120,79 @@ export default function PrivacyPolicy() {
     {
       id: 'architecture',
       icon: EyeOff,
-      title: '1. Zero-Knowledge Client-Side Architecture',
+      title: '1. Your Tool Inputs Stay in Your Browser',
       badge: 'Core Principle',
       content: (
         <div className="space-y-3">
           <p>
-            At Toolique, data privacy is not just a policy statement — it is our foundational technical architecture. Traditional online utilities upload your queries, SQL scripts, API tokens, PAN numbers, employee CTC figures, and images to remote multi-tenant backend servers for processing.
+            Toolique has no backend that receives what you type or upload into a tool. Calculations, formatting, conversions, image and PDF processing run in your browser using JavaScript, Web Workers and WebAssembly.
           </p>
           <p>
-            In contrast, Toolique executes <strong>100% of calculations, transformations, image compressions, and document parsing locally within your web browser’s volatile memory (RAM)</strong> using client-side JavaScript, Web Workers, and WebAssembly.
+            Some tools only make sense with the network. They send requests <strong>directly from your browser</strong> to a third party, never through a Toolique server:
           </p>
+          <ul className="space-y-1.5 list-disc pl-5">
+            <li>IP lookup and network info (public IP APIs such as ipify / freeipapi), internet speed test (Cloudflare speed test endpoints), currency converter (public exchange-rate API).</li>
+            <li>API tester, website crawler and SEO audit: requests go to the URL you enter; some cross-origin fetches may be relayed through a public CORS proxy, which then sees that URL.</li>
+            <li>Map views load tiles from OpenStreetMap; some tools load open-source libraries from cdn.jsdelivr.net or unpkg.com.</li>
+          </ul>
           <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs sm:text-sm text-emerald-900 dark:text-emerald-300 font-semibold leading-relaxed flex items-start gap-3">
             <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
             <div>
-              <strong>Technical Verification:</strong> Your confidential inputs are ephemeral and disappear the moment you close or refresh the tab. No server-side logging, caching, or remote database persistence ever occurs.
+              <strong>Check it yourself:</strong> open Developer Tools (F12) and the Network tab while using a tool to see exactly which requests are made.
+            </div>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'analytics',
+      icon: BarChart3,
+      title: '2. Analytics Cookies (Google Analytics 4), Only With Your Consent',
+      badge: 'Optional',
+      content: (
+        <div className="space-y-3">
+          <p>
+            <strong>What:</strong> If you accept, we load Google Analytics 4 (measurement ID G-2EPVEKJ07X), provided by Google LLC / Google Ireland Ltd. It records pages viewed, tools opened, referrer, approximate location derived from your IP address, and device/browser information. It never receives your tool inputs or files. Advertising features, Google signals and ad personalisation are switched off.
+          </p>
+          <p>
+            <strong>Why:</strong> to count visitors and understand which tools are useful so we can improve them.
+          </p>
+          <p>
+            <strong>Cookies:</strong> <code className="font-mono bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded text-xs">_ga</code> and <code className="font-mono bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded text-xs">_ga_2EPVEKJ07X</code> (first-party, set on toolique.in, used to distinguish visitors and sessions; Google documents a lifetime of up to 2 years). Analytics data is retained in Google Analytics for the property&apos;s configured retention period (Google allows 2 to 14 months for event-level data) and may be processed by Google outside India.
+          </p>
+          <p>
+            <strong>Your choice:</strong> nothing from Google Analytics loads and no analytics cookie is set until you press &ldquo;Accept analytics&rdquo;. If you decline or later withdraw consent, analytics is disabled and its cookies are deleted from your browser. You can also use Google&apos;s{' '}
+            <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline">
+              Analytics opt-out add-on
+            </a>.
+          </p>
+          <div className="p-4 rounded-2xl bg-indigo-500/5 border border-indigo-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-xs font-bold text-zinc-700 dark:text-zinc-200" aria-live="polite">
+              Your current choice:{' '}
+              {consent === 'granted' ? 'analytics allowed' : consent === 'denied' ? 'analytics declined' : 'not chosen yet (analytics off)'}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setAnalyticsConsent('denied')}
+                className="px-3 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-bold text-zinc-800 dark:text-zinc-100 cursor-pointer"
+              >
+                {consent === 'granted' ? 'Withdraw consent' : 'Decline analytics'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAnalyticsConsent('granted')}
+                className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-bold text-white cursor-pointer"
+              >
+                Allow analytics
+              </button>
+              <button
+                type="button"
+                onClick={openConsentPreferences}
+                className="px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+              >
+                Open cookie banner
+              </button>
             </div>
           </div>
         </div>
@@ -124,53 +201,69 @@ export default function PrivacyPolicy() {
     {
       id: 'dpdp-gdpr',
       icon: ShieldCheck,
-      title: '2. Statutory Compliance (DPDP Act 2023 & GDPR)',
-      badge: 'Legal Standards',
+      title: '3. DPDP Act 2023 and Your Rights',
+      badge: 'Legal',
       content: (
         <div className="space-y-3">
           <p>
-            Toolique is engineered to comply with the highest global and national data sovereignty and privacy mandates:
+            Under India&apos;s <strong>Digital Personal Data Protection Act, 2023</strong>, Toolique is the Data Fiduciary for the analytics data described above, and Google acts as our Data Processor. Our basis for processing is your consent, given through the cookie banner; you can withdraw it at any time, as easily as you gave it, and withdrawal does not affect any other part of the site.
           </p>
           <ul className="space-y-2 list-disc pl-5">
-            <li>
-              <strong>Digital Personal Data Protection (DPDP) Act 2023 (India):</strong> Because Toolique does not collect, record, transmit, or process Personal Identifiable Information (PII) on any external server, our decentralized architecture guarantees compliance with Indian data sovereignty principles.
-            </li>
-            <li>
-              <strong>EU General Data Protection Regulation (GDPR):</strong> Article 25 (Data Protection by Design and by Default) and Article 5 (Data Minimisation) are strictly fulfilled by processing all payloads on the user's client hardware.
-            </li>
-            <li>
-              <strong>California Consumer Privacy Act (CCPA / CPRA):</strong> We do not sell, rent, trade, or share personal data, as no personal data is collected or tracked.
-            </li>
+            <li>You may ask for a summary of personal data processed about you, and for its correction or erasure. Because analytics identifiers are pseudonymous and live in your browser, deleting the cookies (or withdrawing consent) removes the link between you and that data.</li>
+            <li>You may raise a grievance with us through the <Link to="/contact" className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline">Contact page</Link>; if it is not resolved, you may approach the Data Protection Board of India once it is operational for such complaints.</li>
+            <li>Visitors from the EU/UK have equivalent rights under the GDPR (access, rectification, erasure, objection, and withdrawal of consent).</li>
           </ul>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            This section describes how we intend to meet these laws; it is not legal advice.
+          </p>
         </div>
       )
     },
     {
       id: 'local-storage',
       icon: HardDrive,
-      title: '3. Browser Local Storage & Offline PWA State',
-      badge: 'On-Device Storage',
+      title: '4. Browser Storage on Your Device',
+      badge: 'On-Device',
       content: (
         <div className="space-y-3">
           <p>
-            Toolique uses standard browser client storage mechanisms (such as <code className="font-mono bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded text-xs">localStorage</code> and <code className="font-mono bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded text-xs">IndexedDB</code>) exclusively for client-side user experience enhancements:
+            Toolique uses <code className="font-mono bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded text-xs">localStorage</code>, <code className="font-mono bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded text-xs">IndexedDB</code> and a service-worker cache for features you use. This is strictly necessary or functional storage and is never sent to us:
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div className="p-3.5 rounded-xl bg-white/70 dark:bg-zinc-900/60 border border-zinc-200/70 dark:border-zinc-800/70 space-y-1">
-              <div className="text-xs font-bold text-zinc-900 dark:text-white">Theme & UI Preferences</div>
+              <div className="text-xs font-bold text-zinc-900 dark:text-white">Preferences</div>
               <div className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                Remembers your selected Dark/Light mode theme and layout density across visits.
+                Theme, festive theme, language choice and your analytics consent choice.
               </div>
             </div>
             <div className="p-3.5 rounded-xl bg-white/70 dark:bg-zinc-900/60 border border-zinc-200/70 dark:border-zinc-800/70 space-y-1">
-              <div className="text-xs font-bold text-zinc-900 dark:text-white">Recent Tool History</div>
+              <div className="text-xs font-bold text-zinc-900 dark:text-white">Your Workspace</div>
               <div className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                Stores your most frequently used tools locally on your device for fast speed-dial access.
+                Favorites, recently used tools, scratchpad notes, academy progress and some tools&apos; saved inputs.
               </div>
             </div>
           </div>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            This data never leaves your device. You can clear this data at any time via your browser's "Clear Site Data" or "Clear Cookies and Storage" settings.
+            Clear it any time from the <Link to="/dashboard" className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline">Dashboard</Link> or your browser&apos;s &ldquo;Clear site data&rdquo; setting.
+          </p>
+        </div>
+      )
+    },
+    {
+      id: 'third-parties',
+      icon: Globe2,
+      title: '5. Hosting, Fonts and Translation',
+      badge: 'Third Parties',
+      content: (
+        <div className="space-y-3">
+          <p>
+            <strong>Hosting:</strong> the site is served by Vercel&apos;s CDN, which processes standard connection data (IP address, user agent, requested URL, status code) to deliver pages and protect against abuse. These logs never contain your tool inputs.
+          </p>
+          <p>
+            <strong>Fonts:</strong> typefaces are loaded from Google Fonts, so your browser connects to Google&apos;s font servers (which see your IP address and user agent).
+          </p>
+          <p>
+            <strong>Translation:</strong> if you choose a language other than English, the page text is sent to Google Translate to be translated and Google sets a <code className="font-mono bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded text-xs">googtrans</code> cookie to remember the language. Interactive tool areas are excluded from translation, so your inputs and results are not sent. Switching back to English stops this.
           </p>
         </div>
       )
@@ -178,79 +271,48 @@ export default function PrivacyPolicy() {
     {
       id: 'cookies-ads',
       icon: Lock,
-      title: '4. No Tracking Cookies & Distraction-Free Experience',
-      badge: 'Zero Telemetry',
+      title: '6. No Advertising or Data Sales',
       content: (
-        <div className="space-y-3">
-          <p>
-            Toolique does not utilize intrusive third-party tracking pixels, cross-site profiling cookies, or invasive behavioral fingerprinting. 
-          </p>
-          <p>
-            Our website is designed to be completely distraction-free: no popups, no interstitial overlays, and no pay-to-export mechanisms.
-          </p>
-        </div>
-      )
-    },
-    {
-      id: 'edge-cdn',
-      icon: Globe2,
-      title: '5. Edge CDN & Anonymous Technical Logs',
-      badge: 'Infrastructure',
-      content: (
-        <div className="space-y-3">
-          <p>
-            When you visit Toolique, our edge Content Delivery Network (CDN) serves pre-compiled static HTML, CSS, JavaScript, and WebAssembly bundles. 
-          </p>
-          <p>
-            The CDN may process standard, ephemeral network connection logs (such as IP address, user-agent string, and HTTP status code) exclusively for DDoS mitigation, routing optimization, and infrastructure uptime monitoring. These access logs are stateless, security-focused, and never linked to your calculation content.
-          </p>
-        </div>
+        <p>
+          Toolique does not show third-party ads, does not use advertising or cross-site tracking cookies, and does not sell or rent personal data.
+        </p>
       )
     },
     {
       id: 'air-gap',
       icon: ServerOff,
-      title: '6. Enterprise Air-Gapped & Offline Security',
-      badge: 'Enterprise Security',
+      title: '7. Offline Use',
       content: (
-        <div className="space-y-3">
-          <p>
-            Because Toolique operates as a Progressive Web Application (PWA), once initial assets are cached by your browser’s Service Worker, the vast majority of our calculators, formatters, and simulators function <strong>100% offline</strong> without an active internet connection.
-          </p>
-          <p>
-            This architecture makes Toolique uniquely safe for use within banking intranets, high-security defense workstations, confidential QA automation environments, and air-gapped systems.
-          </p>
-        </div>
+        <p>
+          Toolique is a Progressive Web App. After the site&apos;s files are cached by your browser&apos;s service worker, many calculators and formatters keep working without a connection. Network-based tools (listed in section 1) still need the internet.
+        </p>
       )
     },
     {
       id: 'children-privacy',
       icon: UserCheck,
-      title: '7. Children\'s Privacy Protection (COPPA)',
+      title: '8. Children',
       content: (
         <p>
-          Toolique provides educational and professional utilities suitable for students, educators, and professionals of all ages. Because we do not collect personal identifiable information (PII) from any user, we comply fully with the requirements of the Children’s Online Privacy Protection Act (COPPA).
+          Toolique does not knowingly process personal data of children. Analytics stays off unless consent is given; under the DPDP Act, consent for a child must come from a parent or lawful guardian, so children should not accept the analytics banner themselves.
         </p>
       )
     },
     {
       id: 'updates',
       icon: FileText,
-      title: '8. Policy Updates & Contact Information',
+      title: '9. Policy Updates & Contact',
       content: (
         <div className="space-y-3">
           <p>
-            We may occasionally update this Privacy Policy to reflect technical enhancements or new statutory regulations. Any updates will be published immediately on this page with a revised "Last Updated" timestamp.
+            We will update this page when our practices change and revise the effective date above. Material changes to analytics will ask for your consent again.
           </p>
           <p>
-            If you have questions regarding our privacy practices or wish to verify our client-side architecture, you can contact our software architect directly via our{' '}
+            Questions, requests or grievances:{' '}
             <Link to="/contact" className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline">
               Contact Page
-            </Link>{' '}
-            or review our{' '}
-            <Link to="/why-toolique" className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline">
-              Why Toolique Architecture
-            </Link>.
+            </Link>
+            .
           </p>
         </div>
       )
@@ -260,15 +322,14 @@ export default function PrivacyPolicy() {
   return (
     <div className="max-w-6xl mx-auto space-y-16 text-left py-8 px-4 sm:px-6 animate-fadeIn">
       <SEO
-        title="Privacy Policy | Toolique - Zero-Data Client-Side Guarantee"
-        description="Official Privacy Policy of Toolique. All tools run 100% locally in your browser. Zero server data collection, zero tracking cookies, DPDP Act 2023 and GDPR compliant."
+        title="Privacy Policy | Toolique"
+        description={PRIVACY_DESCRIPTION}
         keywords={[
           'toolique privacy policy',
           'client side tools privacy',
-          'zero data collection',
-          'dpdp act 2023 compliant',
-          'gdpr privacy by design',
-          'offline developer tools security'
+          'google analytics consent',
+          'dpdp act 2023 privacy notice',
+          'cookie policy'
         ]}
         schemaMarkup={privacySchema}
       />
@@ -293,7 +354,7 @@ export default function PrivacyPolicy() {
           className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-white/80 dark:bg-zinc-900/80 text-indigo-700 dark:text-indigo-400 border border-pastel-indigo/60 dark:border-indigo-800/60 shadow-xs backdrop-blur-sm"
         >
           <ShieldCheck className="w-4 h-4 text-emerald-500 animate-pulse" />
-          <span>Zero Server Storage • DPDP Act 2023 Compliant • Privacy by Design</span>
+          <span>Browser-Side Processing • Consent-Based Analytics • DPDP Act 2023</span>
         </motion.div>
 
         <motion.h1
@@ -304,7 +365,7 @@ export default function PrivacyPolicy() {
         >
           Privacy Policy &{' '}
           <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 dark:from-emerald-400 dark:via-teal-400 dark:to-indigo-400">
-            Security Guarantee
+            Cookie Notice
           </span>
         </motion.h1>
 
@@ -314,13 +375,13 @@ export default function PrivacyPolicy() {
           transition={{ delay: 0.2 }}
           className="text-base sm:text-lg text-zinc-650 dark:text-zinc-300 leading-relaxed max-w-3xl mx-auto font-medium"
         >
-          At Toolique, privacy is an absolute architectural guarantee. Your confidential queries, source code, financial numbers, and document files are processed <strong>100% inside your local browser memory</strong> and never transmitted to our servers.
+          Toolique has no backend for your tool inputs: queries, code, financial numbers and files are processed <strong>inside your browser</strong>. Google Analytics runs only if you accept it. This page explains every exception.
         </motion.p>
 
         <div className="flex items-center justify-center gap-3 pt-2 text-xs font-bold text-zinc-400 uppercase tracking-wider">
-          <span>Effective Date: September 2026</span>
+          <span>Effective Date: 25 December 2026</span>
           <span>•</span>
-          <span>Version 2.4</span>
+          <span>Version 2.5</span>
         </div>
       </div>
 
@@ -330,9 +391,9 @@ export default function PrivacyPolicy() {
           <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 w-fit">
             <ServerOff className="w-5 h-5" />
           </div>
-          <div className="text-sm font-black text-zinc-900 dark:text-white">0 Bytes Wire Calls</div>
+          <div className="text-sm font-black text-zinc-900 dark:text-white">No Toolique Backend</div>
           <div className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed font-medium">
-            Calculations and conversions run in browser RAM without server upload.
+            Calculations and conversions run in your browser; inputs are not uploaded to us.
           </div>
         </div>
 
@@ -340,9 +401,9 @@ export default function PrivacyPolicy() {
           <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 w-fit">
             <Scale className="w-5 h-5" />
           </div>
-          <div className="text-sm font-black text-zinc-900 dark:text-white">DPDP 2023 & GDPR</div>
+          <div className="text-sm font-black text-zinc-900 dark:text-white">DPDP 2023 Rights</div>
           <div className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed font-medium">
-            Full compliance with Indian statutory data protection and EU GDPR rules.
+            Consent you can withdraw anytime, plus access, correction, erasure and grievance routes.
           </div>
         </div>
 
@@ -350,9 +411,9 @@ export default function PrivacyPolicy() {
           <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 w-fit">
             <Lock className="w-5 h-5" />
           </div>
-          <div className="text-sm font-black text-zinc-900 dark:text-white">No Tracking Cookies</div>
+          <div className="text-sm font-black text-zinc-900 dark:text-white">Opt-In Analytics Only</div>
           <div className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed font-medium">
-            Zero third-party advertising cookies, cross-site trackers, or profiling.
+            Google Analytics cookies only after you accept. No advertising cookies.
           </div>
         </div>
 
@@ -360,9 +421,9 @@ export default function PrivacyPolicy() {
           <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 w-fit">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <div className="text-sm font-black text-zinc-900 dark:text-white">Enterprise Safe</div>
+          <div className="text-sm font-black text-zinc-900 dark:text-white">Works Offline</div>
           <div className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed font-medium">
-            Safe for air-gapped corporate networks, banking audits, and defense VPNs.
+            Many tools keep working without a connection once the site is cached.
           </div>
         </div>
       </div>
@@ -457,7 +518,7 @@ export default function PrivacyPolicy() {
             Experience 100% Private, Client-Side Tools
           </h3>
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-            Zero sign-up, zero data collection, and zero server logging across all 250+ calculators and utilities.
+            No sign-up, and no upload of your tool inputs, across all {TOOL_COUNT_LABEL} calculators and utilities.
           </p>
         </div>
 
@@ -467,7 +528,7 @@ export default function PrivacyPolicy() {
             className="saas-button-primary py-3 px-6 text-xs font-extrabold inline-flex items-center gap-2 shadow-md cursor-pointer"
           >
             <Search className="w-4 h-4" />
-            <span>Explore All 250+ Tools</span>
+            <span>Explore All {TOOL_COUNT_LABEL} Tools</span>
           </Link>
 
           <Link

@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { FileText, Upload, Download, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import JSZip from 'jszip';
+import { toLatin1ForPdf } from '../utils/pdf/officeText';
 
 export default function WordToPDF() {
   const [file, setFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [outputBlob, setOutputBlob] = useState<Blob | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [unsupportedCount, setUnsupportedCount] = useState<number>(0);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const uploadedFile = e.target.files?.[0];
@@ -38,22 +40,54 @@ export default function WordToPDF() {
       const parser = new DOMParser();
       const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
       
-      // Extract all paragraphs (<w:p>)
+      // Extract paragraphs (<w:p>) in document order, keeping tabs / line
+      // breaks and detecting heading styles.
       const paragraphs = xmlDoc.getElementsByTagName('w:p');
-      const paragraphTexts: string[] = [];
+      const blocks: { text: string; heading: 0 | 1 | 2 | 3 }[] = [];
+      let unsupportedChars = 0;
+
+      const collectText = (node: Node): string => {
+        let out = '';
+        node.childNodes.forEach((child) => {
+          if (child.nodeType !== 1) return;
+          const el = child as Element;
+          switch (el.tagName) {
+            case 'w:t':
+              out += el.textContent || '';
+              break;
+            case 'w:tab':
+              out += '\t';
+              break;
+            case 'w:br':
+            case 'w:cr':
+              out += '\n';
+              break;
+            case 'w:p': // nested paragraphs (text boxes) are handled separately
+            case 'w:delText':
+            case 'w:instrText':
+              break;
+            default:
+              out += collectText(el);
+          }
+        });
+        return out;
+      };
 
       for (let i = 0; i < paragraphs.length; i++) {
         const p = paragraphs[i];
-        // Extract all text elements (<w:t>) inside this paragraph
-        const textElements = p.getElementsByTagName('w:t');
-        let text = '';
-        for (let j = 0; j < textElements.length; j++) {
-          text += textElements[j].textContent || '';
-        }
-        paragraphTexts.push(text);
+        const styleEl = p.getElementsByTagName('w:pStyle')[0];
+        const style = (styleEl?.getAttribute('w:val') || '').toLowerCase();
+        let heading: 0 | 1 | 2 | 3 = 0;
+        if (style === 'title' || style === 'heading1') heading = 1;
+        else if (style === 'heading2' || style === 'subtitle') heading = 2;
+        else if (/^heading[3-9]$/.test(style)) heading = 3;
+
+        const { text, unsupported } = toLatin1ForPdf(collectText(p));
+        unsupportedChars += unsupported;
+        blocks.push({ text, heading });
       }
 
-      // Generate PDF using jsPDF
+      // Generate PDF using jsPDF (built-in Helvetica; fonts are not embedded)
       const doc = new jsPDF({
         orientation: 'p',
         unit: 'pt',
@@ -64,41 +98,46 @@ export default function WordToPDF() {
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
       const maxLineWidth = pageWidth - margin * 2;
-      
-      doc.setFont('Helvetica', 'normal');
-      doc.setFontSize(11);
-      
-      let cursorY = margin;
-      const lineHeight = 16;
+      const headingSizes = { 0: 11, 1: 20, 2: 16, 3: 13 } as const;
 
-      for (const pText of paragraphTexts) {
+      let cursorY = margin;
+
+      for (const block of blocks) {
+        const fontSize = headingSizes[block.heading];
+        const lineHeight = Math.round(fontSize * 1.45);
+
         // Skip empty paragraphs (simple spacing)
-        if (!pText.trim()) {
+        if (!block.text.trim()) {
           cursorY += lineHeight / 2;
           continue;
         }
 
+        doc.setFont('Helvetica', block.heading ? 'bold' : 'normal');
+        doc.setFontSize(fontSize);
+        if (block.heading) cursorY += lineHeight / 3;
+
         // Split text to fit the page width
-        const lines: string[] = doc.splitTextToSize(pText, maxLineWidth);
+        const lines: string[] = doc.splitTextToSize(block.text, maxLineWidth);
 
         for (const line of lines) {
           if (cursorY + lineHeight > pageHeight - margin) {
             doc.addPage();
             cursorY = margin;
           }
-          doc.text(line, margin, cursorY);
+          doc.text(line, margin, cursorY + fontSize);
           cursorY += lineHeight;
         }
-        
+
         // Add paragraph spacing
         cursorY += lineHeight / 2;
       }
 
       const pdfBlob = doc.output('blob');
       setOutputBlob(pdfBlob);
-    } catch (err: any) {
+      setUnsupportedCount(unsupportedChars);
+    } catch (err: unknown) {
       console.error(err);
-      setError(err.message || 'An error occurred during Word document conversion. Ensure it is a valid .docx file.');
+      setError((err instanceof Error && err.message) || 'An error occurred during Word document conversion. Ensure it is a valid .docx file.');
     } finally {
       setIsProcessing(false);
     }
@@ -156,6 +195,10 @@ export default function WordToPDF() {
               </button>
             </div>
           )}
+
+          <div className="mt-4 p-3 rounded-xl border border-amber-200 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/20 text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
+            <strong>Approximate, text-only conversion:</strong> Paragraph text and headings are converted with a built-in Helvetica font &mdash; your document&apos;s fonts, images, tables layout, headers/footers, columns and exact page breaks are not reproduced. Non-Latin scripts (e.g. Hindi, Chinese, emoji) can&apos;t be drawn with the built-in font and are replaced with &quot;?&quot;. For a faithful PDF, use &quot;Save as PDF&quot; in Office or LibreOffice. Everything is processed in your browser.
+          </div>
         </div>
       </div>
 
@@ -192,6 +235,11 @@ export default function WordToPDF() {
                 <CheckCircle2 className="w-5 h-5 shrink-0" />
                 <span className="text-xs font-bold">Conversion Complete!</span>
               </div>
+              {unsupportedCount > 0 && (
+                <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                  {unsupportedCount} character{unsupportedCount === 1 ? '' : 's'} outside the Latin-1 range could not be rendered and {unsupportedCount === 1 ? 'was' : 'were'} replaced with &quot;?&quot;.
+                </p>
+              )}
               <button
                 onClick={handleDownload}
                 className="w-full py-2.5 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 text-xs font-bold flex items-center justify-center gap-2 shadow-sm hover:bg-zinc-800 dark:hover:bg-zinc-100 transition cursor-pointer"

@@ -1,3 +1,4 @@
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import { useState, useMemo } from 'react';
 import {
   KeyRound,
@@ -30,7 +31,7 @@ const ACCESS_CONTROLS: AccessControlItem[] = [
     pillar: 'Maker-Checker & SoD',
     title: 'Dual-Control Maker-Checker for Financial Transactions',
     requirement: 'All fund disbursements, limit modifications, account status overrides, and master parameter edits must enforce strict segregation between creator (Maker) and approver (Checker).',
-    statutoryRef: 'RBI Cyber Security Framework Annex 1 Para 3',
+    statutoryRef: 'RBI Cyber Security Framework for Banks, 2016',
     severity: 'Critical'
   },
   {
@@ -38,7 +39,7 @@ const ACCESS_CONTROLS: AccessControlItem[] = [
     pillar: 'Maker-Checker & SoD',
     title: 'Automated Segregation of Duties (SoD) Conflict Detection',
     requirement: 'Identity governance systems must actively detect and block conflicting role assignments (e.g., loan underwriting + loan disbursement authority held by the same user).',
-    statutoryRef: 'RBI MD-IT Governance 2023 Sec 11',
+    statutoryRef: 'RBI MD on IT Governance, Risk, Controls & Assurance, 2023',
     severity: 'Critical'
   },
   {
@@ -46,7 +47,7 @@ const ACCESS_CONTROLS: AccessControlItem[] = [
     pillar: 'Privileged Access (PAM)',
     title: 'Hardware-Backed MFA for Administrative Consoles',
     requirement: 'Mandatory Multi-Factor Authentication (FIDO2 / Hardware Token / Authenticator App) for all server roots, cloud dashboards, database consoles, and firewall portals.',
-    statutoryRef: 'RBI Cyber Security Framework Annex 1 Para 4',
+    statutoryRef: 'RBI Cyber Security Framework for Banks, 2016',
     severity: 'Critical'
   },
   {
@@ -54,7 +55,7 @@ const ACCESS_CONTROLS: AccessControlItem[] = [
     pillar: 'Privileged Access (PAM)',
     title: 'Privileged Session Recording & Keystroke Auditing',
     requirement: 'All privileged terminal (SSH/RDP) sessions accessing core databases and production infrastructure must be screen-recorded and keystroke-logged with tamper-proof archival.',
-    statutoryRef: 'RBI Cyber Security Framework Annex 1 Para 5',
+    statutoryRef: 'RBI Cyber Security Framework for Banks, 2016',
     severity: 'High'
   },
   {
@@ -62,7 +63,7 @@ const ACCESS_CONTROLS: AccessControlItem[] = [
     pillar: 'Quarterly UAR',
     title: 'Mandatory Quarterly User Access Review (UAR)',
     requirement: 'Department heads and system custodians must recertify access permissions for 100% of internal employees, consultants, and vendor accounts on a strict quarterly cadence.',
-    statutoryRef: 'RBI MD-IT Governance 2023 Sec 13',
+    statutoryRef: 'RBI MD on IT Governance, Risk, Controls & Assurance, 2023',
     severity: 'Critical'
   },
   {
@@ -70,7 +71,7 @@ const ACCESS_CONTROLS: AccessControlItem[] = [
     pillar: 'Offboarding & Dormancy',
     title: 'Immediate 24-Hour Offboarding De-provisioning SLA',
     requirement: 'Access rights for separated employees, terminated contractors, and rotated vendors must be revoked in directory services (AD/IdP) within 24 hours of exit.',
-    statutoryRef: 'RBI Cyber Security Framework Annex 1 Para 8',
+    statutoryRef: 'RBI Cyber Security Framework for Banks, 2016',
     severity: 'Critical'
   },
   {
@@ -78,7 +79,7 @@ const ACCESS_CONTROLS: AccessControlItem[] = [
     pillar: 'Offboarding & Dormancy',
     title: 'Automated 90-Day Dormant Account Disablement',
     requirement: 'User accounts with zero login activity for 90 consecutive days must be automatically disabled and flagged for supervisor review before reactivation.',
-    statutoryRef: 'RBI Cyber Security Framework Annex 1 Para 9',
+    statutoryRef: 'RBI Cyber Security Framework for Banks, 2016',
     severity: 'High'
   },
   {
@@ -86,7 +87,7 @@ const ACCESS_CONTROLS: AccessControlItem[] = [
     pillar: 'Maker-Checker & SoD',
     title: 'Principle of Least Privilege (PoLP) Role Baseline',
     requirement: 'Users must be provisioned with the minimum permissions strictly necessary for their current job function, with just-in-time (JIT) elevation for emergency break-glass tasks.',
-    statutoryRef: 'RBI MD-IT Governance 2023 Sec 10',
+    statutoryRef: 'RBI MD on IT Governance, Risk, Controls & Assurance, 2023',
     severity: 'High'
   }
 ];
@@ -146,7 +147,7 @@ export default function AccessControlAudit() {
       isValid = false;
       message = 'FATAL SOD VIOLATION: Maker and Checker cannot be the same individual user account!';
     } else if (isHighValue) {
-      message = 'Compliant dual-control authorization. Note: For transactions > ₹10 Lakhs, secondary Dual-Checker approval is recommended by RBI.';
+      message = 'Compliant dual-control authorization. Note: For transactions > ₹10 Lakhs, secondary Dual-Checker approval is a common internal control (set your own threshold).';
     }
 
     return { isValid, isSameUser, isHighValue, message };
@@ -172,7 +173,7 @@ DETAILED AUDIT FINDINGS:
 ${ACCESS_CONTROLS.map(c => `[${controlStatus[c.id].toUpperCase()}] ${c.title} (${c.statutoryRef}) - Severity: ${c.severity}`).join('\n')}
 =====================================================`;
 
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -208,6 +209,7 @@ ${ACCESS_CONTROLS.map(c => `[${controlStatus[c.id].toUpperCase()}] ${c.title} ($
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="the RBI Cyber Security Framework (2016) and the RBI IT Governance Master Direction (2023). Document references are indicative" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-emerald-500/5 dark:bg-emerald-500/10 border-emerald-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
@@ -424,7 +426,7 @@ ${ACCESS_CONTROLS.map(c => `[${controlStatus[c.id].toUpperCase()}] ${c.title} ($
                 </label>
                 <select
                   value={actionType}
-                  onChange={e => setActionType(e.target.value as any)}
+                  onChange={e => setActionType(e.target.value as typeof actionType)}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-hidden"
                 >
                   <option value="disbursement">Loan Principal Disbursement (RTGS/NEFT)</option>

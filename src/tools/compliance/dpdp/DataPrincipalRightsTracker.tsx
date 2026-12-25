@@ -1,4 +1,9 @@
 import { useState, useMemo } from 'react';
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
+import { todayISO } from '../../../utils/dates';
+
+/** Rule 14(3), DPDP Rules 2025: published grievance response period must not exceed 90 days. */
+const RULE_14_MAX_DAYS = 90;
 import {
   Users,
   Clock,
@@ -26,7 +31,7 @@ const SAMPLE_REQUESTS: DSRRequest[] = [
     type: 'erasure',
     receivedDate: '2026-10-01',
     status: 'in_review',
-    statutoryDaysLimit: 30
+    statutoryDaysLimit: RULE_14_MAX_DAYS
   },
   {
     id: 'DSR-2026-002',
@@ -35,7 +40,7 @@ const SAMPLE_REQUESTS: DSRRequest[] = [
     type: 'access_summary',
     receivedDate: '2026-10-08',
     status: 'pending',
-    statutoryDaysLimit: 30
+    statutoryDaysLimit: RULE_14_MAX_DAYS
   },
   {
     id: 'DSR-2026-003',
@@ -44,7 +49,7 @@ const SAMPLE_REQUESTS: DSRRequest[] = [
     type: 'correction',
     receivedDate: '2026-09-20',
     status: 'fulfilled',
-    statutoryDaysLimit: 30
+    statutoryDaysLimit: RULE_14_MAX_DAYS
   }
 ];
 
@@ -56,7 +61,7 @@ export default function DataPrincipalRightsTracker() {
   const [newName, setNewName] = useState<string>('');
   const [newEmail, setNewEmail] = useState<string>('');
   const [newType, setNewType] = useState<DSRRequest['type']>('access_summary');
-  const [newDate, setNewDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [newDate, setNewDate] = useState<string>(() => todayISO());
   const [companyName, setCompanyName] = useState<string>('Bharat Tech Solutions Pvt Ltd');
   const [copiedLetter, setCopiedLetter] = useState<boolean>(false);
 
@@ -76,7 +81,7 @@ export default function DataPrincipalRightsTracker() {
       type: newType,
       receivedDate: newDate,
       status: 'pending',
-      statutoryDaysLimit: 30
+      statutoryDaysLimit: RULE_14_MAX_DAYS
     };
 
     setRequests([newReq, ...requests]);
@@ -94,35 +99,35 @@ export default function DataPrincipalRightsTracker() {
     if (!selectedRequest) return '';
     const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 
-    let actionClause = '';
+    let actionClause: string;
     if (selectedRequest.type === 'erasure') {
-      actionClause = `In compliance with your request under Section 12(3) of the Act, we confirm that all personal data associated with your profile has been permanently erased from our primary active databases and transactional caches. No further automated processing will take place.`;
+      actionClause = `In response to your request under Section 12(3) of the Act, we confirm that your personal data has been erased, except data whose retention is necessary for the specified purpose or for compliance with any law for the time being in force: [list any retained categories and the legal basis].`;
     } else if (selectedRequest.type === 'access_summary') {
       actionClause = `Pursuant to Section 11 of the Act, please find enclosed a summary of your personal data processed by us, including categories of personal data, specified purposes of processing, and identities of other Data Fiduciaries with whom your data has been shared.`;
     } else if (selectedRequest.type === 'correction') {
-      actionClause = `Pursuant to Section 12(1) of the Act, we have updated and corrected your personal records across our customer relationship and billing systems as requested.`;
+      actionClause = `Pursuant to Section 12(2) of the Act, we have updated and corrected your personal records across our customer relationship and billing systems as requested.`;
     } else {
       actionClause = `Your request submitted under the statutory provisions of the DPDP Act, 2023 has been reviewed and acknowledged by our Data Protection desk.`;
     }
 
-    return `CONFIDENTIAL - STATUTORY RESPONSE LETTER
-ISSUED UNDER THE DIGITAL PERSONAL DATA PROTECTION ACT, 2023
+    return `CONFIDENTIAL - DRAFT RESPONSE LETTER
+DIGITAL PERSONAL DATA PROTECTION ACT, 2023
 
 Date: ${today}
 To: ${selectedRequest.citizenName}
 Email: ${selectedRequest.email}
-Statutory Reference Tracking ID: ${selectedRequest.id}
+Reference ID: ${selectedRequest.id}
 
 Dear ${selectedRequest.citizenName},
 
-Subject: Formal Response to Statutory Request under DPDP Act, 2023
+Subject: Response to your request under the DPDP Act, 2023
 
 We refer to your request dated ${selectedRequest.receivedDate} regarding the exercise of your statutory Data Principal rights.
 
 ${actionClause}
 
 GRIEVANCE ESCALATION PROCEDURE:
-If you are dissatisfied with this resolution, you may escalate this matter to our designated Grievance Redressal Officer within 30 days. Under Section 13(3) of the DPDP Act, you also hold the right to lodge a complaint with the Data Protection Board of India (DPBI).
+If you are dissatisfied with this response, you may raise a grievance with us at [grievance contact] (Section 13). After exhausting this grievance redressal mechanism, you may make a complaint to the Data Protection Board of India (Section 13(3)).
 
 Sincerely,
 Privacy & Data Protection Officer
@@ -130,13 +135,14 @@ ${companyName}`;
   }, [selectedRequest, companyName]);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(responseLetterText);
+    void navigator.clipboard.writeText(responseLetterText);
     setCopiedLetter(true);
     setTimeout(() => setCopiedLetter(false), 2000);
   };
 
   return (
     <div className="space-y-6">
+      <ComplianceDisclaimer sources="Sections 11-14 of the Digital Personal Data Protection Act, 2023 and Rule 14 of the DPDP Rules, 2025 (grievance response period you publish must not exceed 90 days)" />
       {/* Top Action Toolbar */}
       <div className="bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-teal-500/10 border border-blue-500/20 dark:border-blue-500/30 rounded-2xl p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -196,11 +202,11 @@ ${companyName}`;
               </label>
               <select
                 value={newType}
-                onChange={(e) => setNewType(e.target.value as any)}
+                onChange={(e) => setNewType(e.target.value as DSRRequest['type'])}
                 className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
               >
                 <option value="access_summary">Section 11: Right to Access Summary</option>
-                <option value="correction">Section 12(1): Right to Correction / Updating</option>
+                <option value="correction">Section 12(2): Right to Correction / Updating</option>
                 <option value="erasure">Section 12(3): Right to Erasure / Deletion</option>
                 <option value="grievance">Section 13: Grievance Redressal</option>
                 <option value="nomination">Section 14: Right to Nominate</option>
@@ -223,7 +229,7 @@ ${companyName}`;
               type="submit"
               className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-colors"
             >
-              Register Statutory Ticket
+              Register Request
             </button>
           </form>
         </div>
@@ -235,7 +241,7 @@ ${companyName}`;
               <Clock className="w-4 h-4 text-blue-500" />
               Active Tickets ({requests.length})
             </h3>
-            <span className="text-[11px] text-slate-400">30-day statutory SLA</span>
+            <span className="text-[11px] text-slate-400">Rule 14(3): max 90 days</span>
           </div>
 
           <div className="space-y-2.5 overflow-y-auto max-h-[460px] pr-1">
@@ -258,7 +264,7 @@ ${companyName}`;
                     <select
                       value={req.status}
                       onClick={(e) => e.stopPropagation()}
-                      onChange={(e) => handleStatusChange(req.id, e.target.value as any)}
+                      onChange={(e) => handleStatusChange(req.id, e.target.value as DSRRequest['status'])}
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-lg border ${
                         req.status === 'fulfilled'
                           ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
@@ -292,7 +298,7 @@ ${companyName}`;
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                Statutory Fulfillment Letter
+                Draft Response Letter
               </label>
               <button
                 onClick={handleCopy}
@@ -322,8 +328,8 @@ ${companyName}`;
             />
           </div>
           <div className="text-[11px] text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-            <span>SLA: 30 Days Maximum</span>
-            <span className="text-blue-600 dark:text-blue-400 font-semibold">DPDP Act Compliant</span>
+            <span>Outer limit: 90 days (Rule 14(3)) - use your published period</span>
+            <span className="text-amber-600 dark:text-amber-400 font-semibold">Draft - review before sending</span>
           </div>
         </div>
       </div>

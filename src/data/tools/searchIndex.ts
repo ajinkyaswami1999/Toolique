@@ -37,7 +37,7 @@ export const searchTools: SearchToolItem[] = [
     "category": "civil",
     "slug": "boq-calculator",
     "icon": "Hammer",
-    "shortDescription": "Complete 20-category construction BOQ calculator, material takeoff, measurement sheets, regional rate analysis, and 10-sheet Excel/PDF estimator compliant with IS 456, IS 1786 & IS 1200.",
+    "shortDescription": "Complete 20-category construction BOQ calculator with material takeoff, measurement sheets, regional rate analysis and 10-sheet Excel/PDF export, using IS 456, IS 1786 & IS 1200 methods.",
     "keywords": [
       "boq calculator online",
       "boq calculator india",
@@ -225,7 +225,7 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "staircase-calculator",
     "icon": "Compass",
-    "shortDescription": "Universal Staircase & Structural Studio. Calculate exact risers, treads, total run, pitch slope, headroom clearance, NBC 2016 / IRC compliance, carpenter cut-lists, and RCC/timber material BOQ.",
+    "shortDescription": "Universal Staircase & Structural Studio. Calculate risers, treads, total run, pitch, headroom, checks against NBC 2016 / IRC limits, carpenter cut-lists, and RCC/timber material BOQ.",
     "keywords": [
       "staircase calculator",
       "stair riser and tread calculator",
@@ -488,14 +488,14 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "super-built-up-area-calculator",
     "icon": "Compass",
-    "shortDescription": "Calculate total saleable super built-up area by applying apartment loading factors and common shared areas to the base built-up area.",
+    "shortDescription": "Estimate built-up and super built-up area from RERA carpet area (or back-calculate carpet from a quoted super built-up area) using wall and loading percentages you set.",
     "keywords": [
       "super built up area calculator",
-      "loading factor calculator flat",
-      "super built up area formula",
-      "saleable area calculator",
-      "carpet to super built up calculator",
-      "apartment common area ratio"
+      "carpet to super built up",
+      "loading factor calculator",
+      "RERA carpet area",
+      "built up area calculator",
+      "effective carpet rate"
     ]
   },
   {
@@ -536,7 +536,7 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "occupancy-load-calculator",
     "icon": "Compass",
-    "shortDescription": "Estimate maximum occupant capacity limits for building safety, egress planning, and IBC code clearances.",
+    "shortDescription": "Estimate occupant load for building safety and egress planning from floor area and occupant load factors.",
     "keywords": [
       "occupancy load calculator",
       "calculate occupant load",
@@ -568,7 +568,7 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "ramp-slope-calculator",
     "icon": "Compass",
-    "shortDescription": "Compute ramp run lengths, slope gradients, rise heights, and access codes (ADA/NBC) for building clearances.",
+    "shortDescription": "Compute ramp run lengths, slope gradients and rise heights, and compare them with ADA/NBC accessibility limits.",
     "keywords": [
       "ramp slope calculator",
       "wheelchair ramp slope calculator",
@@ -613,8 +613,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Calculate required window dimensions for daylight and ventilation guidelines.",
     "keywords": [
-      "Window Size Calculator",
-      "Window Size Calculator calculator",
+      "window size calculator",
       "architectural planning",
       "building design"
     ]
@@ -627,8 +626,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Find minimum corridor width clearances according to occupant capacities.",
     "keywords": [
-      "Corridor Width Calculator",
-      "Corridor Width Calculator calculator",
+      "corridor width calculator",
       "architectural planning",
       "building design"
     ]
@@ -641,8 +639,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Compute minimum and recommended room ceiling heights by category.",
     "keywords": [
-      "Ceiling Height Calculator",
-      "Ceiling Height Calculator calculator",
+      "ceiling height calculator",
       "architectural planning",
       "building design"
     ]
@@ -653,10 +650,9 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "headroom-calculator",
     "icon": "Compass",
-    "shortDescription": "Calculate stair and landing headroom clearances for code compliance.",
+    "shortDescription": "Calculate stair and landing headroom clearances and compare them with typical minimum values.",
     "keywords": [
-      "Headroom Calculator",
-      "Headroom Calculator calculator",
+      "headroom calculator",
       "architectural planning",
       "building design"
     ]
@@ -688,8 +684,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Estimate required elevator size, capacity, and count for buildings.",
     "keywords": [
-      "Elevator Capacity Calculator",
-      "Elevator Capacity Calculator calculator",
+      "elevator capacity calculator",
       "architectural planning",
       "building design"
     ]
@@ -702,8 +697,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Compute exit door widths based on total floor occupancy load limits.",
     "keywords": [
-      "Fire Exit Width Calculator",
-      "Fire Exit Width Calculator calculator",
+      "fire exit width calculator",
       "architectural planning",
       "building design"
     ]
@@ -764,12 +758,14 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "shadow-length-calculator",
     "icon": "Compass",
-    "shortDescription": "Compute architectural shadow cast lengths based on sun angles.",
+    "shortDescription": "Calculate the shadow length and direction of a building or object from its height and the sun position for any location, date and time (NOAA solar equations).",
     "keywords": [
-      "Shadow Length Calculator",
-      "Shadow Length Calculator calculator",
-      "architectural planning",
-      "building design"
+      "shadow length calculator",
+      "building shadow calculator",
+      "sun elevation angle",
+      "shadow direction",
+      "sun altitude by time",
+      "winter shadow length"
     ]
   },
   {
@@ -780,8 +776,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Calculate solar angles, azimuth, and elevation for site coordinates.",
     "keywords": [
-      "Sun Path Calculator",
-      "Sun Path Calculator calculator",
+      "sun path calculator",
       "architectural planning",
       "building design"
     ]
@@ -794,8 +789,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Analyze building orientation parameters for passive solar design.",
     "keywords": [
-      "Site Orientation Tool",
-      "Site Orientation Tool calculator",
+      "site orientation tool",
       "architectural planning",
       "building design"
     ]
@@ -808,8 +802,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Evaluate prevailing wind patterns for natural ventilation placement.",
     "keywords": [
-      "Wind Direction Analyzer",
-      "Wind Direction Analyzer calculator",
+      "wind direction analyzer",
       "architectural planning",
       "building design"
     ]
@@ -840,8 +833,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Determine contour line heights and elevations from site map intervals.",
     "keywords": [
-      "Contour Interval Calculator",
-      "Contour Interval Calculator calculator",
+      "contour interval calculator",
       "architectural planning",
       "building design"
     ]
@@ -854,8 +846,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Convert physical drawing dimensions to real-world architectural lengths.",
     "keywords": [
-      "Architectural Scale Calculator",
-      "Architectural Scale Calculator calculator",
+      "architectural scale calculator",
       "architectural planning",
       "building design"
     ]
@@ -868,8 +859,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Convert dimensions between metric and imperial scale ratios.",
     "keywords": [
-      "Drawing Scale Converter",
-      "Drawing Scale Converter calculator",
+      "drawing scale converter",
       "architectural planning",
       "building design"
     ]
@@ -882,8 +872,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Calculate conversion multiplier scale factors for CAD and printing.",
     "keywords": [
-      "Scale Factor Calculator",
-      "Scale Factor Calculator calculator",
+      "scale factor calculator",
       "architectural planning",
       "building design"
     ]
@@ -896,8 +885,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Estimate actual site and room areas directly from scaled drawings.",
     "keywords": [
-      "Blueprint Area Calculator",
-      "Blueprint Area Calculator calculator",
+      "blueprint area calculator",
       "architectural planning",
       "building design"
     ]
@@ -908,12 +896,14 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "pdf-scale-measurement-tool",
     "icon": "Compass",
-    "shortDescription": "Calibrate and measure lengths on PDF drawings using dynamic scaling.",
+    "shortDescription": "Scale calibration calculator: turn lengths measured on a PDF or printed drawing into real-world sizes using a known dimension or the sheet scale and print %.",
     "keywords": [
-      "PDF Scale Measurement Tool",
-      "PDF Scale Measurement Tool calculator",
-      "architectural planning",
-      "building design"
+      "pdf scale calculator",
+      "drawing scale calibration",
+      "measure from scaled drawing",
+      "print scale correction",
+      "fit to page scale",
+      "PDF points to mm"
     ]
   },
   {
@@ -922,12 +912,15 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "cad-scale-converter",
     "icon": "Compass",
-    "shortDescription": "Calculate model space vs layout space viewport scale factors.",
+    "shortDescription": "Convert between drawing and real lengths at metric (1:50, 1:100…) and imperial (1/4\" = 1'-0\", 1\" = 20') scales, and get CAD viewport and annotation scale factors.",
     "keywords": [
-      "CAD Scale Converter",
-      "CAD Scale Converter calculator",
-      "architectural planning",
-      "building design"
+      "CAD scale converter",
+      "viewport scale calculator",
+      "zoom xp calculator",
+      "drawing scale converter",
+      "1:100 scale calculator",
+      "architectural scale 1/4 inch",
+      "dimscale calculator"
     ]
   },
   {
@@ -938,8 +931,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Calculate the area of regular and irregular multi-sided polygons.",
     "keywords": [
-      "Polygon Area Calculator",
-      "Polygon Area Calculator calculator",
+      "polygon area calculator",
       "architectural planning",
       "building design"
     ]
@@ -952,8 +944,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Compute triangle areas, perimeter, side lengths, and angle values.",
     "keywords": [
-      "Triangle Calculator",
-      "Triangle Calculator calculator",
+      "triangle calculator",
       "architectural planning",
       "building design"
     ]
@@ -964,12 +955,14 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "circle-calculator",
     "icon": "Compass",
-    "shortDescription": "Calculate circle area, diameter, circumference, and sectors.",
+    "shortDescription": "Calculate radius, diameter, circumference and area of a circle from any one of them, with area in m² and sq ft.",
     "keywords": [
-      "Circle Calculator",
-      "Circle Calculator calculator",
-      "architectural planning",
-      "building design"
+      "circle calculator",
+      "circle area calculator",
+      "circumference calculator",
+      "diameter from circumference",
+      "radius from area",
+      "circular column area"
     ]
   },
   {
@@ -978,12 +971,15 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "arc-calculator",
     "icon": "Compass",
-    "shortDescription": "Compute arch and curved wall lengths, radii, and chord details.",
+    "shortDescription": "Find arc length, chord, rise (sagitta), radius, central angle, sector and segment area from radius + angle, chord + rise, radius + chord or radius + arc length.",
     "keywords": [
-      "Arc Calculator",
-      "Arc Calculator calculator",
-      "architectural planning",
-      "building design"
+      "arc calculator",
+      "arc length calculator",
+      "chord and rise to radius",
+      "sagitta calculator",
+      "segment area calculator",
+      "arch radius calculator",
+      "curved wall length"
     ]
   },
   {
@@ -992,12 +988,15 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "angle-calculator",
     "icon": "Compass",
-    "shortDescription": "Determine pitch, slope angles, and trigonometric corner angles.",
+    "shortDescription": "Convert angles between degrees, DMS, radians and gradians, and between angle, slope %, 1:N ratio and roof pitch.",
     "keywords": [
-      "Angle Calculator",
-      "Angle Calculator calculator",
-      "architectural planning",
-      "building design"
+      "angle calculator",
+      "degrees to radians",
+      "DMS converter",
+      "slope percent to degrees",
+      "roof pitch to angle",
+      "ramp ratio to angle",
+      "gradian converter"
     ]
   },
   {
@@ -1006,12 +1005,14 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "radius-diameter-calculator",
     "icon": "Compass",
-    "shortDescription": "Convert and calculate circle properties from radius and diameter.",
+    "shortDescription": "Get radius and diameter from diameter, radius, circumference, area, or a chord and rise measured on site, converted to mm, cm, m, in and ft.",
     "keywords": [
-      "Radius & Diameter Calculator",
-      "Radius & Diameter Calculator calculator",
-      "architectural planning",
-      "building design"
+      "radius calculator",
+      "diameter calculator",
+      "radius from chord and height",
+      "diameter from circumference",
+      "radius from area",
+      "curve radius calculator"
     ]
   },
   {
@@ -1022,8 +1023,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Calculate indoor daylight factor percentages for spatial illumination.",
     "keywords": [
-      "Daylight Factor Calculator",
-      "Daylight Factor Calculator calculator",
+      "daylight factor calculator",
       "architectural planning",
       "building design"
     ]
@@ -1034,10 +1034,9 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "window-to-wall-ratio-calculator",
     "icon": "Compass",
-    "shortDescription": "Compute WWR percentages for thermal and lighting efficiency compliance.",
+    "shortDescription": "Compute window-to-wall ratio (WWR) percentages for thermal and daylighting assessment.",
     "keywords": [
-      "Window-to-Wall Ratio Calculator",
-      "Window-to-Wall Ratio Calculator calculator",
+      "window-to-wall ratio calculator",
       "architectural planning",
       "building design"
     ]
@@ -1050,8 +1049,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Estimate solar lux levels inside rooms based on glazing features.",
     "keywords": [
-      "Natural Lighting Calculator",
-      "Natural Lighting Calculator calculator",
+      "natural lighting calculator",
       "architectural planning",
       "building design"
     ]
@@ -1062,12 +1060,14 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "solar-exposure-calculator",
     "icon": "Compass",
-    "shortDescription": "Evaluate solar radiation exposure on facade surfaces.",
+    "shortDescription": "Sunrise, sunset, daylight hours, sun altitude and azimuth through the day, and clear-sky direct-sun hours on a facade for any location and date.",
     "keywords": [
-      "Solar Exposure Calculator",
-      "Solar Exposure Calculator calculator",
-      "architectural planning",
-      "building design"
+      "solar exposure calculator",
+      "sun path calculator",
+      "daylight hours calculator",
+      "sun altitude azimuth",
+      "facade sun hours",
+      "sunrise sunset calculator india"
     ]
   },
   {
@@ -1078,8 +1078,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Calculate air change rates (ACH) and openable window areas.",
     "keywords": [
-      "Room Ventilation Calculator",
-      "Room Ventilation Calculator calculator",
+      "room ventilation calculator",
       "architectural planning",
       "building design"
     ]
@@ -1090,12 +1089,14 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "building-orientation-calculator",
     "icon": "Compass",
-    "shortDescription": "Optimize building solar paths for thermal load distributions.",
+    "shortDescription": "Compare direct-sun hours on each facade of a rectangular building, find the rotation with least summer facade sun, and read indicative climate-zone orientation guidance.",
     "keywords": [
-      "Building Orientation Calculator",
-      "Building Orientation Calculator calculator",
-      "architectural planning",
-      "building design"
+      "building orientation calculator",
+      "passive solar orientation",
+      "facade sun exposure",
+      "best house orientation india",
+      "climate zone orientation",
+      "east west long axis"
     ]
   },
   {
@@ -1104,10 +1105,9 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "occupant-load-calculator",
     "icon": "Compass",
-    "shortDescription": "Determine occupant load factor codes for various assembly categories.",
+    "shortDescription": "Look up occupant load factors and estimate occupant loads for different occupancy categories.",
     "keywords": [
-      "Occupant Load Calculator",
-      "Occupant Load Calculator calculator",
+      "occupant load calculator",
       "architectural planning",
       "building design"
     ]
@@ -1118,12 +1118,14 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "exit-capacity-calculator",
     "icon": "Compass",
-    "shortDescription": "Compute total escape egress widths for emergency exits.",
+    "shortDescription": "Exit capacity from clear widths of stairs, ramps and doors using the NBC 2016 unit-exit-width method and IBC 2021 inches-per-occupant factors, shown separately.",
     "keywords": [
-      "Exit Capacity Calculator",
-      "Exit Capacity Calculator calculator",
-      "architectural planning",
-      "building design"
+      "exit capacity calculator",
+      "egress width calculator",
+      "unit exit width NBC",
+      "IBC egress width 0.2 0.3",
+      "stair capacity calculator",
+      "fire exit width"
     ]
   },
   {
@@ -1132,7 +1134,7 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "accessible-ramp-calculator",
     "icon": "Compass",
-    "shortDescription": "Calculate disabled-access ramp slopes conforming to ADA/Bylaw standards.",
+    "shortDescription": "Calculate disabled-access ramp slopes, runs and landings and check them against ADA and Indian guideline limits.",
     "keywords": [
       "accessible ramp calculator",
       "wheelchair ramp slope calculator",
@@ -1154,10 +1156,9 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "accessible-toilet-clearance-calculator",
     "icon": "Compass",
-    "shortDescription": "Verify accessible toilet clearances and turning space layouts.",
+    "shortDescription": "Check accessible toilet clearances and turning space against common guideline dimensions.",
     "keywords": [
-      "Accessible Toilet Clearance Calculator",
-      "Accessible Toilet Clearance Calculator calculator",
+      "accessible toilet clearance calculator",
       "architectural planning",
       "building design"
     ]
@@ -1168,10 +1169,9 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "parking-requirement-calculator",
     "icon": "Compass",
-    "shortDescription": "Calculate mandatory parking bays required based on floor area.",
+    "shortDescription": "Estimate the number of parking bays required from floor area and the parking norms you select.",
     "keywords": [
-      "Parking Requirement Calculator",
-      "Parking Requirement Calculator calculator",
+      "parking requirement calculator",
       "architectural planning",
       "building design"
     ]
@@ -1182,12 +1182,13 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "fire-escape-travel-distance-calculator",
     "icon": "Compass",
-    "shortDescription": "Verify exit travel path distance compliance limits.",
+    "shortDescription": "Add up a measured escape route and compare it with an indicative maximum travel distance for the selected occupancy (NBC 2016 or IBC 2021), or your own limit.",
     "keywords": [
-      "Fire Escape Travel Distance Calculator",
-      "Fire Escape Travel Distance Calculator calculator",
-      "architectural planning",
-      "building design"
+      "travel distance calculator",
+      "fire escape travel distance",
+      "maximum travel distance NBC",
+      "IBC exit access travel distance",
+      "egress path length"
     ]
   },
   {
@@ -1196,12 +1197,14 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "floor-area-estimator",
     "icon": "Compass",
-    "shortDescription": "Estimate gross and net floor area splits for multi-story buildings.",
+    "shortDescription": "Add up rooms and shapes (rectangles, L-shapes, triangles, trapezoids, circles), deduct voids and shafts, and multiply by identical floors.",
     "keywords": [
-      "Floor Area Estimator",
-      "Floor Area Estimator calculator",
-      "architectural planning",
-      "building design"
+      "floor area calculator",
+      "house floor area estimator",
+      "L shape area calculator",
+      "room area total",
+      "square feet of house",
+      "multi storey floor area"
     ]
   },
   {
@@ -1212,8 +1215,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Calculate total building envelope volume for HVAC and cost projections.",
     "keywords": [
-      "Building Volume Calculator",
-      "Building Volume Calculator calculator",
+      "building volume calculator",
       "architectural planning",
       "building design"
     ]
@@ -1226,8 +1228,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Calculate exterior wall facade surface areas for cladding estimation.",
     "keywords": [
-      "Facade Area Calculator",
-      "Facade Area Calculator calculator",
+      "facade area calculator",
       "architectural planning",
       "building design"
     ]
@@ -1238,12 +1239,13 @@ export const searchTools: SearchToolItem[] = [
     "category": "architecture",
     "slug": "wall-area-calculator",
     "icon": "Compass",
-    "shortDescription": "Calculate internal wall surface areas subtracting door/window openings.",
+    "shortDescription": "Net wall area for multiple walls minus doors and windows, with optional paint litres and cement-sand plaster quantities.",
     "keywords": [
-      "Wall Area Calculator",
-      "Wall Area Calculator calculator",
-      "architectural planning",
-      "building design"
+      "wall area calculator",
+      "net wall area minus openings",
+      "paint quantity calculator",
+      "plaster quantity calculator",
+      "wall square feet calculator"
     ]
   },
   {
@@ -1254,8 +1256,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Estimate structural glass and glazing area weights.",
     "keywords": [
-      "Glass Area Calculator",
-      "Glass Area Calculator calculator",
+      "glass area calculator",
       "architectural planning",
       "building design"
     ]
@@ -1268,8 +1269,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Determine standard cement, bricks, and concrete quantities for basic modules.",
     "keywords": [
-      "Material Quantity Estimator",
-      "Material Quantity Estimator calculator",
+      "material quantity estimator",
       "architectural planning",
       "building design"
     ]
@@ -1282,8 +1282,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Identify the release version and format of DWG file drawing headers.",
     "keywords": [
-      "DWG Version Checker",
-      "DWG Version Checker calculator",
+      "dwg version checker",
       "architectural planning",
       "building design"
     ]
@@ -1296,8 +1295,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Inspect drawing exchanges and vector entities in browser.",
     "keywords": [
-      "DXF Viewer",
-      "DXF Viewer calculator",
+      "dxf viewer",
       "architectural planning",
       "building design"
     ]
@@ -1310,8 +1308,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Count and list layers inside CAD dxf/dwg structural formats.",
     "keywords": [
-      "CAD Layer Counter",
-      "CAD Layer Counter calculator",
+      "cad layer counter",
       "architectural planning",
       "building design"
     ]
@@ -1324,8 +1321,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Read basic metadata from IFC and Revit file formats.",
     "keywords": [
-      "BIM File Information Viewer",
-      "BIM File Information Viewer calculator",
+      "bim file information viewer",
       "architectural planning",
       "building design"
     ]
@@ -1338,8 +1334,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Visually overlay and compare revisions of architectural drawings.",
     "keywords": [
-      "Drawing Revision Comparator",
-      "Drawing Revision Comparator calculator",
+      "drawing revision comparator",
       "architectural planning",
       "building design"
     ]
@@ -1352,8 +1347,7 @@ export const searchTools: SearchToolItem[] = [
     "icon": "Compass",
     "shortDescription": "Merge multi-sheet architectural blueprints into a single vector PDF file.",
     "keywords": [
-      "PDF Drawing Merger",
-      "PDF Drawing Merger calculator",
+      "pdf drawing merger",
       "architectural planning",
       "building design"
     ]
@@ -1758,8 +1752,8 @@ export const searchTools: SearchToolItem[] = [
       "income tax calculator",
       "income tax calculator india",
       "old vs new tax regime calculator",
-      "income tax calculator fy 2024-25",
       "income tax calculator fy 2025-26",
+      "income tax calculator fy 2026-27",
       "new tax regime slabs",
       "standard deduction 75000",
       "section 87a rebate calculator",
@@ -3419,7 +3413,7 @@ export const searchTools: SearchToolItem[] = [
     "category": "pdf",
     "slug": "pdf-password-protect",
     "icon": "Lock",
-    "shortDescription": "Encrypt PDF files with open passwords, granular ISO 32000 permissions, and 100% in-browser privacy.",
+    "shortDescription": "Add an open password and print/copy permissions to a PDF in your browser (RC4 40-bit, pages converted to images).",
     "keywords": [
       "Password protect PDF",
       "Encrypt PDF online free",
@@ -5022,7 +5016,7 @@ export const searchTools: SearchToolItem[] = [
     "category": "dpdp-privacy",
     "slug": "dpdp-readiness-evaluator",
     "icon": "Shield",
-    "shortDescription": "Assess enterprise compliance with the Digital Personal Data Protection (DPDP) Act 2023, calculate Significant Data Fiduciary (SDF) status under Section 10, simulate Section 33 statutory penalties up to ₹250 Crores, and generate Section 5 bilingual consent notices.",
+    "shortDescription": "Assess enterprise compliance with the Digital Personal Data Protection (DPDP) Act 2023, review factors relevant to Significant Data Fiduciary (SDF) notification under Section 10 (only the Central Government notifies SDFs), see Schedule penalty ceilings, and draft a Section 5 notice.",
     "keywords": [
       "DPDP Act 2023",
       "Digital Personal Data Protection Act India",
@@ -5062,7 +5056,7 @@ export const searchTools: SearchToolItem[] = [
     "category": "uidai-aadhaar",
     "slug": "aadhaar-data-vault-validator",
     "icon": "Fingerprint",
-    "shortDescription": "Validate 12-digit Aadhaar numbers using the official UIDAI Dihedral D5 Verhoeff checksum algorithm, format statutory masked Aadhaar (XXXX-XXXX-1234), and simulate Aadhaar Data Vault (ADV) surrogate tokenization with zero server storage.",
+    "shortDescription": "Validate 12-digit Aadhaar numbers using the official UIDAI Dihedral D5 Verhoeff checksum algorithm, format masked Aadhaar (XXXX XXXX 1234), and simulate a random Aadhaar Data Vault (ADV) reference key, all in your browser.",
     "keywords": [
       "Aadhaar validator",
       "Verhoeff algorithm Aadhaar",
@@ -5082,7 +5076,7 @@ export const searchTools: SearchToolItem[] = [
     "category": "audit-evidence",
     "slug": "cert-in-incident-calculator",
     "icon": "FileCheck",
-    "shortDescription": "Calculate the mandatory 6-hour CERT-In incident reporting countdown under IT Act § 70B, verify 180-day ICT logs retention compliance with India NPL NTP stratum, and generate Section 65B / BSA 2023 Digital Evidence Certificates.",
+    "shortDescription": "Calculate the mandatory 6-hour CERT-In incident reporting countdown under IT Act § 70B, plan 180-day ICT log retention and NIC / NPL clock synchronisation, and draft a Section 63 BSA 2023 electronic evidence certificate (Part A).",
     "keywords": [
       "CERT-In incident reporting",
       "6 hour incident reporting clock",
@@ -5090,7 +5084,7 @@ export const searchTools: SearchToolItem[] = [
       "IT Act Section 70B",
       "180 days log retention India",
       "NPL India NTP synchronization",
-      "Section 65B Indian Evidence Act",
+      "Section 63 BSA electronic evidence certificate",
       "Bharatiya Sakshya Adhiniyam Section 63",
       "BSA 2023 digital evidence certificate",
       "Cybersecurity compliance India"
@@ -5102,7 +5096,7 @@ export const searchTools: SearchToolItem[] = [
     "category": "dpdp-privacy",
     "slug": "dpdp-compliance-checklist",
     "icon": "Shield",
-    "shortDescription": "Audit organizational compliance against the 8 statutory pillars of the Digital Personal Data Protection (DPDP) Act 2023, calculate Significant Data Fiduciary (SDF) status under Section 10, and simulate Section 33 statutory penalties up to ₹250 Crores.",
+    "shortDescription": "Audit organizational compliance against the 8 statutory pillars of the Digital Personal Data Protection (DPDP) Act 2023, review factors relevant to Significant Data Fiduciary (SDF) notification under Section 10, and see Section 33 Schedule penalty ceilings.",
     "keywords": [
       "DPDP compliance checklist",
       "DPDP Act 2023 checklist",
@@ -5132,7 +5126,7 @@ export const searchTools: SearchToolItem[] = [
     "category": "dpdp-privacy",
     "slug": "personal-data-masking-tool",
     "icon": "EyeOff",
-    "shortDescription": "Transform sensitive personal identity records into compliant masked formats: Aadhaar (XXXX-XXXX-1234), PAN (ABCDE****F), Email (u***r@domain.com), Phone (+91-******3210), and Card (****-****-****-1234).",
+    "shortDescription": "Mask personal identifiers in your browser: Aadhaar (XXXX XXXX 1234), VID (last 4 of 16), PAN (ABCDEXXXXF), email (u***r@domain.com), phone (XXXXXX3210) and card (XXXX XXXX XXXX 1234).",
     "keywords": [
       "personal data masking tool",
       "Aadhaar masking XXXX",
@@ -5185,11 +5179,11 @@ export const searchTools: SearchToolItem[] = [
   },
   {
     "id": "DataBreachAssessment",
-    "name": "DPDP Data Breach Severity & DPBI Notification Evaluator",
+    "name": "DPDP Data Breach Intimation Planner (Section 8(6) & Rule 7)",
     "category": "dpdp-privacy",
     "slug": "data-breach-assessment",
     "icon": "AlertTriangle",
-    "shortDescription": "Assess personal data breach incidents under DPDP Section 8(6), calculate statutory penalty exposures up to ₹250 Crores under Section 33, and generate statutory breach notification drafts for the Data Protection Board of India (DPBI).",
+    "shortDescription": "Every personal data breach must be intimated to the Data Protection Board and affected Data Principals (DPDP s.8(6)). Track the Rule 7 72-hour report and draft notices from your facts.",
     "keywords": [
       "DPDP data breach assessment",
       "DPBI breach notification draft",
@@ -5199,11 +5193,11 @@ export const searchTools: SearchToolItem[] = [
   },
   {
     "id": "DataPrincipalRightsTracker",
-    "name": "Data Principal Rights (DPR) & 30-Day SLA Tracker",
+    "name": "Data Principal Rights (DPR) Request Tracker",
     "category": "dpdp-privacy",
     "slug": "data-principal-rights-tracker",
     "icon": "Users",
-    "shortDescription": "Manage and track Data Principal Rights (DPR) intake under DPDP Act Sections 11, 12, and 13. Track statutory 30-day resolution countdowns, categorize access/correction/erasure requests, and generate formal response letters.",
+    "shortDescription": "Track Data Principal requests under DPDP Act Sections 11-14 against your published response period (not more than 90 days under Rule 14), and draft response letters.",
     "keywords": [
       "Data Principal Rights tracker",
       "DPDP access correction erasure",
@@ -5336,7 +5330,7 @@ export const searchTools: SearchToolItem[] = [
     "category": "uidai-aadhaar",
     "slug": "aadhaar-data-masking-tool",
     "icon": "Fingerprint",
-    "shortDescription": "Generate statutory XXXX-XXXX-1234 masked Aadhaar numbers with official Dihedral D5 Verhoeff checksum validation. Redact raw 12-digit numbers in batch text, CSV, and SQL dumps with zero server retention.",
+    "shortDescription": "Mask Aadhaar numbers and VIDs to the last 4 digits (XXXX XXXX 1234) with Verhoeff checksum checks, singly or in batch text, CSV and SQL dumps, in your browser.",
     "keywords": [
       "Aadhaar data masking tool",
       "Masked Aadhaar generator XXXX",
@@ -5443,7 +5437,7 @@ export const searchTools: SearchToolItem[] = [
       "Aadhaar data exposure scanner",
       "Aadhaar Data Vault ADV audit",
       "Aadhaar leak detector",
-      "Section 42 Aadhaar Act compliance",
+      "Aadhaar Act section 29 masking",
       "Log sanitizer Aadhaar"
     ]
   },
@@ -5467,7 +5461,7 @@ export const searchTools: SearchToolItem[] = [
     "category": "audit-evidence",
     "slug": "audit-evidence-organizer",
     "icon": "FolderArchive",
-    "shortDescription": "Catalog audit artifacts, compute in-browser SHA-256 cryptographic hashes, track custodian metadata, and export court-admissible electronic evidence manifests under BSA 2023 Section 63 / Evidence Act Section 65B.",
+    "shortDescription": "Catalog audit artifacts, compute in-browser SHA-256 cryptographic hashes, track custodian metadata, and export chain-of-custody manifests to support a certificate under Section 63 of the Bharatiya Sakshya Adhiniyam, 2023.",
     "keywords": [
       "audit evidence organizer",
       "BSA 2023 section 63 evidence manifest",
@@ -5636,7 +5630,7 @@ export const searchTools: SearchToolItem[] = [
     "category": "business",
     "slug": "currency-converter",
     "icon": "Globe",
-    "shortDescription": "Convert values between major fiat currencies with live rates, historical trends, forex markups, and travel calculators.",
+    "shortDescription": "Convert values between major fiat currencies with timestamped reference rates, historical lookup, forex markups, and travel calculators.",
     "keywords": [
       "Currency Converter",
       "live exchange rates",

@@ -517,20 +517,29 @@ export function computeExpandedMaterialTakeoff(
 
     switch (it.materialBinding) {
       case 'concrete_pcc':
+      case 'concrete_dpc':
       case 'concrete_m20':
       case 'concrete_m25': {
+        // Material takeoff uses the procurement quantity (net × (1 + line wastage)) — the same
+        // basis as steel and the material cost — so wastage is applied exactly once.
+        const isDpc = it.materialBinding === 'concrete_dpc';
         let volCum = 0;
-        if (it.unit === 'Cum') volCum = qty;
-        else if (it.unit === 'Cft') volCum = qty / CFT_PER_CUM;
-        else if (it.unit === 'Sqm') volCum = qty * 0.075; // chajjas / DPC average thickness
-        else if (it.unit === 'Rmt') volCum = qty * 0.045; // parapet coping / pile
-        const mix = it.materialBinding === 'concrete_pcc' ? 'pcc_1_4_8' : it.materialBinding === 'concrete_m25' ? 'm25' : 'm20';
+        if (it.unit === 'Cum') volCum = procQty;
+        else if (it.unit === 'Cft') volCum = procQty / CFT_PER_CUM;
+        // DPC: typical 40 mm thick (1:2:4 / M15 with waterproofing compound); chajjas ~75 mm average
+        else if (it.unit === 'Sqm') volCum = procQty * (isDpc ? 0.04 : 0.075);
+        else if (it.unit === 'Rmt') volCum = procQty * 0.045; // parapet coping / pile
+        const mix = it.materialBinding === 'concrete_pcc'
+          ? 'pcc_1_4_8'
+          : isDpc
+          ? 'pcc_1_2_4'
+          : it.materialBinding === 'concrete_m25' ? 'm25' : 'm20';
         // includeSteel = false because steel rebar is a dedicated line item (03.09) -> avoids double counting
         const res = estimateConcreteMaterials(volCum, 'cum', mix, false);
         structuralCementBags += res.cementBags;
         structuralSandCuft += res.sandCft;
         aggregateCuft += res.aggregateCft;
-        if (mix !== 'pcc_1_4_8') {
+        if (mix !== 'pcc_1_4_8' && !isDpc) {
           admixtureLitres += volCum * 1.8;
         }
         break;
@@ -552,7 +561,7 @@ export function computeExpandedMaterialTakeoff(
       case 'brickwork_flyash':
       case 'blockwork_aac':
       case 'blockwork_concrete': {
-        const volCum = it.unit === 'Cum' ? qty : it.unit === 'Sqm' ? qty * 0.115 : qty / CFT_PER_CUM;
+        const volCum = it.unit === 'Cum' ? procQty : it.unit === 'Sqm' ? procQty * 0.115 : procQty / CFT_PER_CUM;
         const bType =
           it.materialBinding === 'brickwork_flyash'
             ? 'fly_ash'
@@ -572,6 +581,8 @@ export function computeExpandedMaterialTakeoff(
         break;
       }
       case 'plaster_cement': {
+        // Plaster: the shared method's default 20 % allowance already covers joint filling,
+        // uneven surfaces AND wastage, so it is applied to the NET quantity (line wastage not added again).
         const sqm = it.unit === 'Sqft' ? qty / SQFT_PER_SQM : qty;
         const res = estimatePlasterMaterials(sqm, 'sqm', it.plasterThicknessMm || 12, it.mortarRatio || '1_4');
         plasterCementBags += res.cementBags;
@@ -587,19 +598,19 @@ export function computeExpandedMaterialTakeoff(
         break;
       }
       case 'putty': {
-        const sqft = it.unit === 'Sqm' ? qty * SQFT_PER_SQM : qty;
+        const sqft = it.unit === 'Sqm' ? procQty * SQFT_PER_SQM : procQty;
         const res = estimatePaintingMaterials(sqft, 'sqft', 2);
         puttyKg += res.puttyKg;
         break;
       }
       case 'primer': {
-        const sqft = it.unit === 'Sqm' ? qty * SQFT_PER_SQM : qty;
+        const sqft = it.unit === 'Sqm' ? procQty * SQFT_PER_SQM : procQty;
         const res = estimatePaintingMaterials(sqft, 'sqft', 2);
         primerLitres += res.primerLitres;
         break;
       }
       case 'paint': {
-        const sqft = it.unit === 'Sqm' ? qty * SQFT_PER_SQM : qty;
+        const sqft = it.unit === 'Sqm' ? procQty * SQFT_PER_SQM : procQty;
         const res = estimatePaintingMaterials(sqft, 'sqft', 2);
         paintLitres += res.paintLitres;
         break;

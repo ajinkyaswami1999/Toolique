@@ -21,6 +21,8 @@ import {
   History,
   FileText
 } from 'lucide-react';
+import { redactRequest, listOutgoingSecrets } from '../utils/apiTester/redact';
+import { runPreRequestScript } from '../utils/apiTester/scriptSandbox';
 
 interface KeyValueRow {
   id: string;
@@ -87,6 +89,18 @@ interface EnvVariable {
   key: string;
   value: string;
 }
+
+/** History entries are persisted: strip credentials (auth fields, sensitive headers/params/JSON keys). */
+const redactHistoryItem = (item: HistoryItem): HistoryItem => ({
+  ...item,
+  url: redactRequest({ url: item.url }).url ?? item.url,
+  requestConfig: item.requestConfig ? redactRequest(item.requestConfig) : item.requestConfig
+});
+
+const redactCollection = (col: Collection): Collection => ({
+  ...col,
+  requests: (col.requests || []).map((r) => redactRequest(r))
+});
 
 // Predefined Mock Datasets for testing
 const SAMPLE_DATASETS = [
@@ -343,10 +357,19 @@ export default function ApiTester() {
   useEffect(() => {
     try {
       const storedHist = localStorage.getItem('toolique_api_history_v3');
-      if (storedHist) setHistory(JSON.parse(storedHist));
+      if (storedHist) {
+        // Older versions stored credentials in history: redact and re-save on load.
+        const parsed = (JSON.parse(storedHist) as HistoryItem[]).map(redactHistoryItem);
+        setHistory(parsed);
+        localStorage.setItem('toolique_api_history_v3', JSON.stringify(parsed));
+      }
 
       const storedCols = localStorage.getItem('toolique_api_collections_v3');
-      if (storedCols) setCollections(JSON.parse(storedCols));
+      if (storedCols) {
+        const parsedCols = (JSON.parse(storedCols) as Collection[]).map(redactCollection);
+        setCollections(parsedCols);
+        localStorage.setItem('toolique_api_collections_v3', JSON.stringify(parsedCols));
+      }
 
       const storedEnvs = localStorage.getItem('toolique_api_env_v3');
       if (storedEnvs) setEnvVars(JSON.parse(storedEnvs));
@@ -360,20 +383,26 @@ export default function ApiTester() {
 
   const saveHistory = (items: HistoryItem[]) => {
     try {
-      localStorage.setItem('toolique_api_history_v3', JSON.stringify(items));
-    } catch {}
+      localStorage.setItem('toolique_api_history_v3', JSON.stringify(items.map(redactHistoryItem)));
+    } catch {
+      /* storage full or unavailable */
+    }
   };
 
   const saveCollections = (cols: Collection[]) => {
     try {
-      localStorage.setItem('toolique_api_collections_v3', JSON.stringify(cols));
-    } catch {}
+      localStorage.setItem('toolique_api_collections_v3', JSON.stringify(cols.map(redactCollection)));
+    } catch {
+      /* storage full or unavailable */
+    }
   };
 
   const saveEnvVars = (envs: Record<string, EnvVariable[]>) => {
     try {
       localStorage.setItem('toolique_api_env_v3', JSON.stringify(envs));
-    } catch {}
+    } catch {
+      /* storage full or unavailable */
+    }
   };
 
   // Interpolate {{variables}}
@@ -576,24 +605,19 @@ export default function ApiTester() {
     setAssertionResults([]);
 
     // 1. Run Pre-Request Script in Sandbox
-    const dynamicVars: Record<string, string> = {};
+    // Runs in an isolated Web Worker (no DOM/localStorage access) and is killed after 3 seconds.
+    let dynamicVars: Record<string, string> = {};
+    let scriptError: string | null = null;
     if (activeTab.scriptPreRequest && activeTab.scriptPreRequest.trim()) {
-      try {
-        const pm = {
-          variables: {
-            set: (k: string, v: string) => {
-              dynamicVars[k] = String(v);
-            },
-            get: (k: string) => {
-              return dynamicVars[k] || envVars[currentEnv]?.find((x) => x.key === k)?.value;
-            }
-          }
-        };
-        const scriptFn = new Function('pm', 'console', activeTab.scriptPreRequest);
-        scriptFn(pm, console);
-      } catch (err) {
-        console.warn('Pre-request script execution:', err);
-      }
+      const lookup: Record<string, string> = {};
+      (envVars[currentEnv] || []).forEach((x) => {
+        lookup[x.key] = x.value;
+      });
+      const result = await runPreRequestScript(activeTab.scriptPreRequest, lookup);
+      dynamicVars = result.variables || {};
+      result.logs.forEach((line) => console.log('[pre-request]', line));
+      scriptError = result.error;
+      if (scriptError) console.warn('Pre-request script:', scriptError);
     }
 
     // Apply dynamic pre-request generated variables
@@ -612,7 +636,9 @@ export default function ApiTester() {
         urlObj.searchParams.set(interpolate(p.key), interpolate(p.value));
       });
       targetUrl = urlObj.toString();
-    } catch {}
+    } catch {
+      /* not a parseable URL: send as typed */
+    }
 
     let finalFetchUrl = targetUrl;
     if (activeTab.useCorsProxy) {
@@ -637,6 +663,22 @@ export default function ApiTester() {
       headersObj['Authorization'] = `Basic ${credentials}`;
     } else if (activeTab.authType === 'apikey' && activeTab.authApiKeyLocation === 'header' && activeTab.authApiKeyName) {
       headersObj[interpolate(activeTab.authApiKeyName)] = interpolate(activeTab.authApiKeyValue);
+    }
+
+    // Relaying through corsproxy.io hands the full request (URL, headers, body) to a third party.
+    if (activeTab.useCorsProxy) {
+      const secrets = listOutgoingSecrets(headersObj, targetUrl);
+      if (secrets.length > 0) {
+        const ok = window.confirm(
+          `This request includes credentials (${secrets.join(', ')}).\n\n` +
+            'With the CORS proxy enabled, the full request, including these credentials and the body, is sent to corsproxy.io, a third-party service not run by Toolique.\n\n' +
+            'Press OK to send anyway, or Cancel to stop (you can disable the proxy in the Settings tab).'
+        );
+        if (!ok) {
+          setIsSending(false);
+          return;
+        }
+      }
     }
 
     // 2. Build multi-format Request Body
@@ -682,7 +724,9 @@ export default function ApiTester() {
         let parsedVars = {};
         try {
           parsedVars = JSON.parse(interpolate(activeTab.bodyGraphQLVars || '{}'));
-        } catch {}
+        } catch {
+          /* invalid variables JSON: send empty object */
+        }
         reqBody = JSON.stringify({
           query: interpolate(activeTab.bodyGraphQLQuery || ''),
           variables: parsedVars
@@ -711,7 +755,9 @@ export default function ApiTester() {
       try {
         jsonPayload = JSON.parse(textOutput);
         isJson = true;
-      } catch {}
+      } catch {
+        /* not JSON */
+      }
 
       const resHeaders: Record<string, string> = {};
       res.headers.forEach((val, key) => {
@@ -732,7 +778,7 @@ export default function ApiTester() {
         url: targetUrl
       };
 
-      setResponseState(payload);
+      setResponseState(scriptError ? { ...payload, scriptError } : payload);
 
       // Run assertion checks
       runAssertions(payload, activeTab.assertions);
@@ -747,7 +793,7 @@ export default function ApiTester() {
         statusText: payload.statusText,
         time: latency,
         size: sizeKb,
-        requestConfig: { ...activeTab }
+        requestConfig: redactRequest({ ...activeTab })
       };
       const newHist = [histItem, ...history].slice(0, 40);
       setHistory(newHist);
@@ -761,7 +807,9 @@ export default function ApiTester() {
         headers: {},
         isJson: false,
         json: null,
-        text: `Request Failed: ${err?.message || 'Failed to fetch'}\n\nTip: Enable the 'CORS Proxy Relay' checkbox in the Settings tab to bypass cross-origin browser limits.`,
+        text: `Request Failed: ${err?.message || 'Failed to fetch'}\n\nThe browser blocked the request (the API does not allow cross-origin calls via CORS) or the server is unreachable.${
+          scriptError ? `\nPre-request script error: ${scriptError}` : ''
+        }\nTip: the optional CORS Proxy Relay (Settings tab) routes requests through corsproxy.io, a third-party service that will see the full request.`,
         url: targetUrl
       };
       setResponseState(errorPayload);
@@ -1074,7 +1122,8 @@ export default function ApiTester() {
                               <button
                                 onClick={() => {
                                   if (confirm(`Delete environment "${envName}"?`)) {
-                                    const { [envName]: _, ...rest } = envVars;
+                                    const rest = { ...envVars };
+                                    delete rest[envName];
                                     setEnvVars(rest);
                                     saveEnvVars(rest);
                                     if (currentEnv === envName) {
@@ -2061,6 +2110,11 @@ export default function ApiTester() {
                     renderLineNumberedCode(activeTab.scriptPostResponse, (val) =>
                       updateActiveTab({ scriptPostResponse: val })
                     )}
+                  <p className="text-[11px] text-zinc-500 dark:text-slate-500 leading-relaxed">
+                    {scriptSubTab === 'before'
+                      ? 'Runs your JavaScript in an isolated Web Worker before each request (no access to the page, cookies or storage; stopped after 3 s). Only pm.variables.set/get and console are available. Only run code you trust.'
+                      : 'Note: after-response scripts are saved with the request but are not executed yet. Use the Tests/assertions tab to check responses.'}
+                  </p>
 
                   <div className="flex items-center justify-end gap-2 text-xs font-mono">
                     <button
@@ -2109,6 +2163,16 @@ export default function ApiTester() {
                     onChange={(e) => updateActiveTab({ useCorsProxy: e.target.checked })}
                     className="w-4 h-4 rounded accent-indigo-600 cursor-pointer"
                   />
+                </div>
+                <div className="p-3 rounded-xl border border-amber-300/60 bg-amber-50 dark:bg-amber-950/20 text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
+                  <strong>Third-party relay:</strong> when enabled, the whole request (URL, headers including Authorization /
+                  API keys, and body) is sent to corsproxy.io, which is not operated by Toolique. You will be asked to confirm
+                  before any request containing credentials is relayed. Do not use it with production secrets.
+                </div>
+                <div className="text-[11px] text-zinc-500 dark:text-slate-500 leading-relaxed">
+                  Storage: request history and collections are saved in this browser with credentials (auth tokens,
+                  passwords, API keys, sensitive headers/params) replaced by &quot;[redacted]&quot;. Environment variables are
+                  saved as entered, in plain text in this browser&apos;s localStorage.
                 </div>
               </div>
             )}

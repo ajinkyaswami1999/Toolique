@@ -1,3 +1,4 @@
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import { useState, useMemo } from 'react';
 import {
   Landmark,
@@ -30,7 +31,7 @@ const RBI_CHECKLIST_ITEMS: ChecklistItem[] = [
     category: 'Digital Lending',
     title: 'Direct Account-to-Account Disbursement',
     requirement: 'All loan disbursements and repayments must execute strictly between the bank account of the Regulated Entity (RE) and borrower, without pass-through via any pool account of Lending Service Providers (LSPs).',
-    statutoryRef: 'RBI DLG Para 3.1',
+    statutoryRef: 'RBI (Digital Lending) Directions, 2025',
     severity: 'Critical'
   },
   {
@@ -38,7 +39,7 @@ const RBI_CHECKLIST_ITEMS: ChecklistItem[] = [
     category: 'Digital Lending',
     title: 'Direct Fee Payment to LSPs by RE',
     requirement: 'Any fees, charges, or payable commissions to LSPs must be paid directly by the RE. No charges shall be directly deducted from the borrower by the LSP.',
-    statutoryRef: 'RBI DLG Para 3.3',
+    statutoryRef: 'RBI (Digital Lending) Directions, 2025',
     severity: 'High'
   },
   {
@@ -46,7 +47,7 @@ const RBI_CHECKLIST_ITEMS: ChecklistItem[] = [
     category: 'FLDG Structure',
     title: 'Statutory 5% Ceiling on Default Loss Guarantee',
     requirement: 'The total amount of Default Loss Guarantee (DLG/FLDG) agreed upon by the RE with any LSP across an outstanding portfolio shall not exceed 5% of the total loan portfolio volume.',
-    statutoryRef: 'RBI Circular DOR.CRE.REC.23/21.07.001/2023-24',
+    statutoryRef: 'RBI (Digital Lending) Directions, 2025',
     severity: 'Critical'
   },
   {
@@ -54,7 +55,7 @@ const RBI_CHECKLIST_ITEMS: ChecklistItem[] = [
     category: 'FLDG Structure',
     title: 'Recognized Forms of DLG Collateral',
     requirement: 'DLG cover is accepted exclusively in three permitted structures: (i) Cash deposit with RE, (ii) SCB Fixed Deposit with marked lien in favor of RE, or (iii) Bank Guarantee in favor of RE.',
-    statutoryRef: 'RBI FLDG Directions Para 4',
+    statutoryRef: 'RBI (Digital Lending) Directions, 2025 (DLG)',
     severity: 'Critical'
   },
   {
@@ -62,7 +63,7 @@ const RBI_CHECKLIST_ITEMS: ChecklistItem[] = [
     category: 'KFS & Transparency',
     title: 'Standardized Key Fact Statement (KFS) Prior to Execution',
     requirement: 'Borrowers must receive a standardized Key Fact Statement (KFS) before loan execution, itemizing sanctioned amount, tenure, APR, fee breakdown, and schedule.',
-    statutoryRef: 'RBI Master Direction KFS 2024',
+    statutoryRef: 'RBI KFS circular, 15 Apr 2024',
     severity: 'Critical'
   },
   {
@@ -70,7 +71,7 @@ const RBI_CHECKLIST_ITEMS: ChecklistItem[] = [
     category: 'KFS & Transparency',
     title: 'True Annual Percentage Rate (APR) Disclosure',
     requirement: 'APR must be computed using the internal rate of return (IRR) method, incorporating all upfront processing fees, verification expenses, and third-party charges into an annualized cost.',
-    statutoryRef: 'RBI KFS Circular 2024 Para 5',
+    statutoryRef: 'RBI KFS circular, 15 Apr 2024',
     severity: 'High'
   },
   {
@@ -78,7 +79,7 @@ const RBI_CHECKLIST_ITEMS: ChecklistItem[] = [
     category: 'KFS & Transparency',
     title: 'Statutory Cooling-off / Look-up Period',
     requirement: 'Explicit look-up period during which borrowers can exit the digital loan by paying principal and proportionate APR without any prepayment penalty (min 3 days for >=7 days tenure).',
-    statutoryRef: 'RBI DLG Para 4.1',
+    statutoryRef: 'RBI (Digital Lending) Directions, 2025',
     severity: 'High'
   },
   {
@@ -86,7 +87,7 @@ const RBI_CHECKLIST_ITEMS: ChecklistItem[] = [
     category: 'Data Privacy',
     title: 'Strict Prohibition on Device Storage Access',
     requirement: 'Digital Lending Apps (DLAs) must never access mobile device files, media, contact lists, call logs, or telephone status. One-time access to camera/mic is permitted solely for KYC.',
-    statutoryRef: 'RBI DLG Para 6.1',
+    statutoryRef: 'RBI (Digital Lending) Directions, 2025',
     severity: 'Critical'
   },
   {
@@ -94,7 +95,7 @@ const RBI_CHECKLIST_ITEMS: ChecklistItem[] = [
     category: 'Data Privacy',
     title: 'Data Localization and In-Country Processing',
     requirement: 'All personal data, transactional data, and biometric verifications collected by DLAs and LSPs must be stored securely on servers located within India.',
-    statutoryRef: 'RBI DLG Para 6.4',
+    statutoryRef: 'RBI (Digital Lending) Directions, 2025',
     severity: 'Critical'
   },
   {
@@ -102,7 +103,7 @@ const RBI_CHECKLIST_ITEMS: ChecklistItem[] = [
     category: 'Data Privacy',
     title: 'Clear Consent for Data Sharing and Revocation',
     requirement: 'Explicit, unbundled consent must be captured prior to sharing borrower data with any third party, along with a functional mechanism to revoke consent and delete stored records.',
-    statutoryRef: 'RBI DLG Para 6.2',
+    statutoryRef: 'RBI (Digital Lending) Directions, 2025',
     severity: 'High'
   },
   {
@@ -110,7 +111,7 @@ const RBI_CHECKLIST_ITEMS: ChecklistItem[] = [
     category: 'Grievance & Recovery',
     title: 'Nodal Grievance Redressal Officer (GRO) & CMS Integration',
     requirement: 'REs and LSPs must designate a dedicated GRO whose details are prominently visible on websites/apps, with escalation to the RBI Ombudsman if unresolved within 30 days.',
-    statutoryRef: 'RBI DLG Para 7.1',
+    statutoryRef: 'RBI (Digital Lending) Directions, 2025',
     severity: 'High'
   },
   {
@@ -118,7 +119,7 @@ const RBI_CHECKLIST_ITEMS: ChecklistItem[] = [
     category: 'Grievance & Recovery',
     title: 'Strict Recovery Agent Code of Conduct',
     requirement: 'Recovery agents must be certified, communicated to borrowers in advance, and may only contact between 08:00 and 19:00 hours. Threats, abusive language, or family intimidation is prohibited.',
-    statutoryRef: 'RBI Fair Practices Code Para 2.4',
+    statutoryRef: 'RBI Fair Practices Code',
     severity: 'Critical'
   },
   {
@@ -134,7 +135,7 @@ const RBI_CHECKLIST_ITEMS: ChecklistItem[] = [
     category: 'IT & Cyber Governance',
     title: 'Automated Credit Bureau Reporting',
     requirement: 'All digital lending transactions, drawdowns, and delinquencies must be reported to all four Credit Information Companies (CICs) without exception under the borrower’s name.',
-    statutoryRef: 'RBI DLG Para 5.1',
+    statutoryRef: 'RBI (Digital Lending) Directions, 2025',
     severity: 'Critical'
   }
 ];
@@ -260,7 +261,7 @@ DETAILED STATUTORY FINDINGS:
 ${RBI_CHECKLIST_ITEMS.map(item => `[${checklistStatus[item.id].toUpperCase()}] ${item.title} (${item.statutoryRef}) - Severity: ${item.severity}`).join('\n')}
 =====================================================`;
 
-    navigator.clipboard.writeText(reportText);
+    void navigator.clipboard.writeText(reportText);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -306,6 +307,7 @@ ${RBI_CHECKLIST_ITEMS.map(item => `[${checklistStatus[item.id].toUpperCase()}] $
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="the RBI (Digital Lending) Directions, 2025 and the RBI KFS circular (15 Apr 2024). Check rbi.org.in for amendments" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-emerald-500/5 dark:bg-emerald-500/10 border-emerald-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
@@ -526,7 +528,7 @@ ${RBI_CHECKLIST_ITEMS.map(item => `[${checklistStatus[item.id].toUpperCase()}] $
                 Default Loss Guarantee (FLDG) 5% Statutory Portfolio Cap
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                Under RBI Circular DOR.CRE.REC.23/21.07.001/2023-24, total contractual FLDG cover on any portfolio must never exceed 5%.
+                Under RBI (Digital Lending) Directions, 2025, total contractual FLDG cover on any portfolio must never exceed 5%.
               </p>
             </div>
 
@@ -581,7 +583,7 @@ ${RBI_CHECKLIST_ITEMS.map(item => `[${checklistStatus[item.id].toUpperCase()}] $
                   </label>
                   <select
                     value={fldgType}
-                    onChange={e => setFldgType(e.target.value as any)}
+                    onChange={e => setFldgType(e.target.value as typeof fldgType)}
                     className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-hidden"
                   >
                     <option value="fd_lien">Fixed Deposit with Lien marked to RE (Permitted)</option>

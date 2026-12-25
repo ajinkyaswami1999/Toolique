@@ -24,6 +24,7 @@ import {
   Eye,
   Info
 } from 'lucide-react';
+import { escapeHtml } from '../utils/escapeHtml';
 
 export type BarcodeFormat =
   | 'CODE128'
@@ -460,15 +461,15 @@ export default function BarcodeGenerator() {
 
       let injectedHeader = '';
       if (showHeader && headerText) {
-        injectedHeader = `<text x="${width / 2}" y="16" fill="${lineColor}" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">${headerText.toUpperCase()}</text>`;
+        injectedHeader = `<text x="${width / 2}" y="16" fill="${escapeHtml(lineColor)}" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">${escapeHtml(headerText.toUpperCase())}</text>`;
       }
       let injectedFooter = '';
       if (showFooter && footerText) {
-        injectedFooter = `<text x="${width / 2}" y="${newHeight - 8}" fill="${lineColor}" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">${footerText}</text>`;
+        injectedFooter = `<text x="${width / 2}" y="${newHeight - 8}" fill="${escapeHtml(lineColor)}" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">${escapeHtml(footerText)}</text>`;
       }
 
       svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${newHeight}" viewBox="0 0 ${width} ${newHeight}">
-        <rect width="100%" height="100%" fill="${bgColor}"/>
+        <rect width="100%" height="100%" fill="${escapeHtml(bgColor)}"/>
         ${injectedHeader}
         <g transform="translate(0, ${topOffset})">
           ${svg.innerHTML}
@@ -529,7 +530,7 @@ export default function BarcodeGenerator() {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Print Barcode - ${value}</title>
+          <title>Print Barcode - ${escapeHtml(value)}</title>
           <style>
             @page { margin: 10mm; }
             body {
@@ -554,8 +555,8 @@ export default function BarcodeGenerator() {
         </head>
         <body>
           <div class="label-card">
-            <img src="${imgData}" alt="Barcode ${value}" />
-            <div class="info">Format: ${format} • ${new Date().toLocaleDateString()}</div>
+            <img src="${imgData}" alt="Barcode ${escapeHtml(value)}" />
+            <div class="info">Format: ${escapeHtml(format)} • ${new Date().toLocaleDateString()}</div>
           </div>
           <script>
             window.onload = function() { window.print(); };
@@ -775,11 +776,11 @@ export default function BarcodeGenerator() {
               .map(
                 () => `
               <div class="label-item">
-                <div class="prod-title">${sheetProductName}</div>
+                <div class="prod-title">${escapeHtml(sheetProductName)}</div>
                 <img class="barcode-img" src="${imgData}" alt="barcode" />
                 <div class="price-row">
-                  <span>${sheetPrice}</span>
-                  <span class="subtext">${sheetSubtext}</span>
+                  <span>${escapeHtml(sheetPrice)}</span>
+                  <span class="subtext">${escapeHtml(sheetSubtext)}</span>
                 </div>
               </div>
             `

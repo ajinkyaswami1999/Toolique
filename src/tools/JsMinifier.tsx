@@ -1,5 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   FileCode,
   Sparkles,
@@ -18,6 +17,7 @@ import {
   Layers,
   TrendingDown
 } from 'lucide-react';
+import { processJs, type JsProcessOptions } from '../utils/devformat/js';
 
 // --- Preset Code Templates ---
 interface CodePreset {
@@ -275,16 +275,7 @@ function initParticleCanvas(canvasId, particleCount = 100) {
 ];
 
 // --- Minification / Beautification Options ---
-export interface MinifyOptions {
-  mode: 'safe' | 'aggressive' | 'beautify';
-  stripComments: 'all' | 'keep_license' | 'keep_all';
-  stripConsole: boolean;
-  stripDebugger: boolean;
-  shortenBooleans: boolean;
-  shortenUndefined: boolean;
-  removeTrailingSemicolons: boolean;
-  indentSpaces: number;
-}
+export type MinifyOptions = JsProcessOptions;
 
 export default function JsMinifier() {
   const [activeTab, setActiveTab] = useState<'editor' | 'diff' | 'bookmarklet' | 'metrics'>('editor');
@@ -295,12 +286,9 @@ export default function JsMinifier() {
   // Options State
   const [options, setOptions] = useState<MinifyOptions>({
     mode: 'safe',
-    stripComments: 'keep_license',
+    keepLicenseComments: true,
     stripConsole: false,
     stripDebugger: true,
-    shortenBooleans: false,
-    shortenUndefined: false,
-    removeTrailingSemicolons: false,
     indentSpaces: 2
   });
 
@@ -309,269 +297,48 @@ export default function JsMinifier() {
     setOptions((prev) => ({ ...prev, [key]: value }));
   };
 
-  // --- Smart JavaScript Lexer / Minifier & Beautifier Engine ---
+  // --- terser engine (AST-based: strings, regex and template literals are never corrupted) ---
+  const [engineResult, setEngineResult] = useState<{ code: string; error: string | null; source: string; key: string }>({
+    code: '',
+    error: null,
+    source: '',
+    key: ''
+  });
+  const optionsKey = JSON.stringify(options);
+
+  useEffect(() => {
+    let cancelled = false;
+    const source = rawCode;
+    const key = optionsKey;
+    const t = setTimeout(async () => {
+      if (!source.trim()) {
+        if (!cancelled) setEngineResult({ code: '', error: null, source, key });
+        return;
+      }
+      const res = await processJs(source, JSON.parse(key) as JsProcessOptions);
+      if (!cancelled) setEngineResult({ ...res, source, key });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [rawCode, optionsKey]);
+
+  const isProcessing = engineResult.source !== rawCode || engineResult.key !== optionsKey;
+
   const { processedCode, parseErrors, stats } = useMemo(() => {
-    if (!rawCode.trim()) {
-      return {
-        processedCode: '',
-        parseErrors: [] as string[],
-        stats: {
-          rawBytes: 0,
-          processedBytes: 0,
-          savingsPct: 0,
-          rawLines: 0,
-          processedLines: 0,
-          gzipEstBytes: 0,
-          brotliEstBytes: 0,
-          download3gMs: 0,
-          download4gMs: 0
-        }
-      };
-    }
-
-    const errors: string[] = [];
-
-    // Basic syntax balance verification
-    let openBraces = 0;
-    let openBrackets = 0;
-    let openParens = 0;
-    let inSingleQuote = false;
-    let inDoubleQuote = false;
-    let inTemplate = false;
-
-    for (let i = 0; i < rawCode.length; i++) {
-      const char = rawCode[i];
-      const prev = i > 0 ? rawCode[i - 1] : '';
-
-      if (char === "'" && prev !== '\\' && !inDoubleQuote && !inTemplate) inSingleQuote = !inSingleQuote;
-      else if (char === '"' && prev !== '\\' && !inSingleQuote && !inTemplate) inDoubleQuote = !inDoubleQuote;
-      else if (char === '`' && prev !== '\\' && !inSingleQuote && !inDoubleQuote) inTemplate = !inTemplate;
-
-      if (!inSingleQuote && !inDoubleQuote && !inTemplate) {
-        if (char === '{') openBraces++;
-        else if (char === '}') openBraces--;
-        else if (char === '[') openBrackets++;
-        else if (char === ']') openBrackets--;
-        else if (char === '(') openParens++;
-        else if (char === ')') openParens--;
-      }
-    }
-
-    if (openBraces !== 0) errors.push(`Unbalanced curly braces { } (net: ${openBraces > 0 ? '+' : ''}${openBraces})`);
-    if (openBrackets !== 0) errors.push(`Unbalanced square brackets [ ] (net: ${openBrackets > 0 ? '+' : ''}${openBrackets})`);
-    if (openParens !== 0) errors.push(`Unbalanced parentheses ( ) (net: ${openParens > 0 ? '+' : ''}${openParens})`);
-    if (inSingleQuote || inDoubleQuote || inTemplate) errors.push('Unterminated string or template literal detected');
-
-    let output = rawCode;
-
-    // 1. Strip Console Logging
-    if (options.stripConsole) {
-      output = output.replace(/console\.(log|debug|info|warn|table|trace|time|timeEnd|dir)\s*\([\s\S]*?\)\s*;?/g, '');
-    }
-
-    // 2. Strip Debugger
-    if (options.stripDebugger) {
-      output = output.replace(/\bdebugger\s*;?/g, '');
-    }
-
-    if (options.mode === 'beautify') {
-      // --- Beautify Mode ---
-      let indent = 0;
-      const indentStr = ' '.repeat(options.indentSpaces);
-      const lines = output.split('\n');
-      const formattedLines: string[] = [];
-
-      for (let rawLine of lines) {
-        const trimmed = rawLine.trim();
-        if (!trimmed) continue;
-
-        if (trimmed.startsWith('}') || trimmed.startsWith(']') || trimmed.startsWith(')')) {
-          indent = Math.max(0, indent - 1);
-        }
-
-        formattedLines.push(indentStr.repeat(indent) + trimmed);
-
-        if (trimmed.endsWith('{') || trimmed.endsWith('[') || trimmed.endsWith('(')) {
-          indent++;
-        }
-      }
-      output = formattedLines.join('\n');
-    } else {
-      // --- Minify Mode ---
-      let result = '';
-      let i = 0;
-      const len = output.length;
-      let lastChar = '';
-
-      while (i < len) {
-        const c = output[i];
-        const next = i + 1 < len ? output[i + 1] : '';
-
-        // License / Multi-line Comment
-        if (c === '/' && next === '*') {
-          const isLicense = output.substr(i, 4) === '/*!' || output.substr(i, 3) === '/**';
-          const endIdx = output.indexOf('*/', i + 2);
-          if (endIdx === -1) {
-            i = len;
-          } else {
-            const commentText = output.substring(i, endIdx + 2);
-            if (options.stripComments === 'keep_all' || (options.stripComments === 'keep_license' && isLicense)) {
-              result += commentText + '\n';
-            }
-            i = endIdx + 2;
-          }
-          continue;
-        }
-
-        // Single-line Comment
-        if (c === '/' && next === '/') {
-          const isShebang = i === 0 && output.substr(i, 2) === '#!';
-          const endIdx = output.indexOf('\n', i + 2);
-          if (isShebang) {
-            result += output.substring(i, endIdx === -1 ? len : endIdx) + '\n';
-          }
-          i = endIdx === -1 ? len : endIdx + 1;
-          continue;
-        }
-
-        // String literals (Single & Double quotes)
-        if (c === "'" || c === '"') {
-          const quote = c;
-          let str = quote;
-          i++;
-          while (i < len) {
-            const sc = output[i];
-            str += sc;
-            if (sc === '\\') {
-              i++;
-              if (i < len) str += output[i];
-            } else if (sc === quote) {
-              break;
-            }
-            i++;
-          }
-          result += str;
-          lastChar = quote;
-          i++;
-          continue;
-        }
-
-        // Template Literals (Backticks)
-        if (c === '`') {
-          let str = '`';
-          i++;
-          while (i < len) {
-            const tc = output[i];
-            str += tc;
-            if (tc === '\\') {
-              i++;
-              if (i < len) str += output[i];
-            } else if (tc === '`') {
-              break;
-            }
-            i++;
-          }
-          result += str;
-          lastChar = '`';
-          i++;
-          continue;
-        }
-
-        // Regular Expression Literal Detection (Lookbehind check)
-        if (c === '/') {
-          const isDivision = /[a-zA-Z0-9_$)\]]/.test(lastChar);
-          if (!isDivision) {
-            let regexStr = '/';
-            i++;
-            while (i < len) {
-              const rc = output[i];
-              regexStr += rc;
-              if (rc === '\\') {
-                i++;
-                if (i < len) regexStr += output[i];
-              } else if (rc === '/') {
-                i++;
-                // Capture flags
-                while (i < len && /[a-z]/i.test(output[i])) {
-                  regexStr += output[i];
-                  i++;
-                }
-                break;
-              }
-              i++;
-            }
-            result += regexStr;
-            lastChar = '/';
-            continue;
-          }
-        }
-
-        // Whitespace and Token Collapsing
-        if (/\s/.test(c)) {
-          // Check if space is mandatory between two alphanumeric/keyword characters
-          let nextNonWs = '';
-          let k = i + 1;
-          while (k < len && /\s/.test(output[k])) {
-            k++;
-          }
-          if (k < len) nextNonWs = output[k];
-
-          const needsSpace =
-            /[a-zA-Z0-9_$]/.test(lastChar) && /[a-zA-Z0-9_$]/.test(nextNonWs);
-
-          // Handle automatic semicolon insertion protection across newlines
-          const hasNewline = output.substring(i, k).includes('\n');
-          const isTerminatingPrev = /[a-zA-Z0-9_$)\]+'"`]/.test(lastChar);
-          const isStartingNext = /^[a-zA-Z0-9_$(]/.test(nextNonWs);
-
-          if (hasNewline && isTerminatingPrev && isStartingNext && !needsSpace && lastChar !== ';') {
-            result += ';';
-            lastChar = ';';
-          } else if (needsSpace) {
-            result += ' ';
-            lastChar = ' ';
-          }
-          i = k;
-          continue;
-        }
-
-        // Regular code character
-        result += c;
-        lastChar = c;
-        i++;
-      }
-
-      output = result;
-
-      // Aggressive optimizations
-      if (options.mode === 'aggressive' || options.shortenBooleans) {
-        output = output
-          .replace(/\btrue\b/g, '!0')
-          .replace(/\bfalse\b/g, '!1');
-      }
-
-      if (options.mode === 'aggressive' || options.shortenUndefined) {
-        output = output.replace(/\bundefined\b/g, 'void 0');
-      }
-
-      if (options.removeTrailingSemicolons) {
-        output = output.replace(/;}/g, '}');
-      }
-
-      // Final trim
-      output = output.trim();
-    }
+    const output = engineResult.code;
+    const errors: string[] = engineResult.error ? [`Syntax error: ${engineResult.error}`] : [];
 
     // Performance & Wire Metrics
     const rawBytes = new Blob([rawCode]).size;
     const processedBytes = new Blob([output]).size;
-    const savingsPct = rawBytes > 0 ? ((rawBytes - processedBytes) / rawBytes) * 100 : 0;
-    const rawLines = rawCode.split('\n').length;
-    const processedLines = output.split('\n').length;
+    const savingsPct = rawBytes > 0 && output ? ((rawBytes - processedBytes) / rawBytes) * 100 : 0;
+    const rawLines = rawCode ? rawCode.split('\n').length : 0;
+    const processedLines = output ? output.split('\n').length : 0;
 
-    // Gzip estimation (~65% reduction on minified text)
+    // Rough estimates only (typical gzip ~65%, brotli ~70% reduction on minified JS)
     const gzipEstBytes = Math.round(processedBytes * 0.35);
-    // Brotli estimation (~70% reduction on minified text)
     const brotliEstBytes = Math.round(processedBytes * 0.30);
 
     // Latency on mobile 3G (1.6 Mbps / 200 KB/s) & 4G (20 Mbps / 2.5 MB/s)
@@ -593,7 +360,7 @@ export default function JsMinifier() {
         download4gMs
       }
     };
-  }, [rawCode, options]);
+  }, [rawCode, engineResult]);
 
   // Copy Handlers
   const handleCopy = (type: string, textToCopy: string) => {
@@ -650,7 +417,7 @@ export default function JsMinifier() {
                 <FileCode className="w-3.5 h-3.5" /> JS Compression & AST Studio
               </span>
               <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
-                Safe Minification • Tree Optimizations • Gzip Telemetry
+                terser Engine • AST-Safe Minification • Gzip Estimates
               </span>
             </div>
             <div className="text-sm font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-2 flex-wrap">
@@ -743,7 +510,7 @@ export default function JsMinifier() {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => setActiveTab(tab.id as typeof activeTab)}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition whitespace-nowrap cursor-pointer ${
                 isActive
                   ? 'bg-indigo-600 text-white shadow-xs'
@@ -813,7 +580,7 @@ export default function JsMinifier() {
                     <span>🛡️ Safe Mode</span>
                     {options.mode === 'safe' && <Check className="w-3 h-3 text-indigo-600" />}
                   </div>
-                  <p className="text-[10px] font-normal opacity-80 mt-0.5">Whitespace & Comments</p>
+                  <p className="text-[10px] font-normal opacity-80 mt-0.5">Whitespace &amp; comments only</p>
                 </button>
 
                 <button
@@ -828,7 +595,7 @@ export default function JsMinifier() {
                     <span>⚡ Aggressive</span>
                     {options.mode === 'aggressive' && <Check className="w-3 h-3 text-indigo-600" />}
                   </div>
-                  <p className="text-[10px] font-normal opacity-80 mt-0.5">Boolean & AST Shortening</p>
+                  <p className="text-[10px] font-normal opacity-80 mt-0.5">Compress + mangle locals</p>
                 </button>
 
                 <button
@@ -872,23 +639,18 @@ export default function JsMinifier() {
                 <label className="flex items-center gap-2 cursor-pointer text-zinc-700 dark:text-zinc-300">
                   <input
                     type="checkbox"
-                    checked={options.shortenBooleans}
-                    onChange={(e) => updateOption('shortenBooleans', e.target.checked)}
+                    checked={options.keepLicenseComments}
+                    onChange={(e) => updateOption('keepLicenseComments', e.target.checked)}
                     className="rounded-sm text-indigo-600 accent-indigo-600"
                   />
-                  <span>Shorten true/false (!0 / !1)</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer text-zinc-700 dark:text-zinc-300">
-                  <input
-                    type="checkbox"
-                    checked={options.removeTrailingSemicolons}
-                    onChange={(e) => updateOption('removeTrailingSemicolons', e.target.checked)}
-                    className="rounded-sm text-indigo-600 accent-indigo-600"
-                  />
-                  <span>Omit trailing block semicolons</span>
+                  <span>Keep /*! license */ comments</span>
                 </label>
               </div>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                Powered by terser, which parses your code before rewriting it, so strings, regex and template literals are
+                preserved. Safe mode removes whitespace and comments only; Aggressive also compresses expressions and
+                renames local variables. Beautify keeps all comments.
+              </p>
             </div>
           </div>
 
@@ -900,6 +662,7 @@ export default function JsMinifier() {
                   <FileCheck className="w-4 h-4 text-emerald-500" />
                   <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
                     {options.mode === 'beautify' ? 'Formatted Output' : 'Minified Production Payload'}
+                    {isProcessing && <span className="ml-2 text-[10px] font-normal text-zinc-400">Processing…</span>}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-[11px] text-zinc-400 font-mono">

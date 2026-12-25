@@ -26,14 +26,22 @@ export default function RampSlopeCalculator() {
     minLandingSizeText: '',
   });
 
+  const riseInput = rise;
+  const runInput = run;
+  const slopeRatioInput = slopeRatioVal;
+
   useEffect(() => {
     // Standardize everything to inches/feet or cm/m for calculation
     // Imperial: Rise is in inches, Run is in feet. 1 foot = 12 inches.
     // Metric: Rise is in cm, Run is in meters. 1 meter = 100 cm.
+    // Guard against zero / negative / NaN inputs (no Infinity in outputs)
+    const safe = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
+    const rise = safe(riseInput);
+    const run = safe(runInput);
+    const slopeRatioVal = safe(slopeRatioInput) || 12;
     let calculatedRise = rise;
     let calculatedRun = run;
     let percentage = 0;
-    let angle = 0;
     let ratioDenominator = slopeRatioVal;
 
     if (calcMode === 'slope') {
@@ -78,7 +86,7 @@ export default function RampSlopeCalculator() {
     }
 
     // Common calculations
-    angle = Math.atan(percentage / 100) * (180 / Math.PI);
+    const angle = Math.atan(percentage / 100) * (180 / Math.PI);
 
     // Compliance check (ADA max slope is 1:12 = 8.33%)
     const isAdaCompliant = percentage <= 8.34; // Allow minor floating point rounding tolerances
@@ -107,7 +115,7 @@ export default function RampSlopeCalculator() {
       isWidthCompliant,
       minLandingSizeText,
     });
-  }, [unit, calcMode, rise, run, slopeRatioVal, width]);
+  }, [unit, calcMode, riseInput, runInput, slopeRatioInput, width]);
 
   const copyReport = () => {
     const riseUnitText = unit === 'imperial' ? 'inches' : 'cm';

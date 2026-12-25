@@ -2,6 +2,17 @@ import fs from 'fs';
 import path from 'path';
 
 const DIST_DIR = path.resolve('dist');
+const MAX_TITLE_LENGTH = 60;
+const MAX_DESCRIPTION_LENGTH = 160;
+
+function decodeEntities(text: string): string {
+  return text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+}
 
 interface AuditIssue {
   file: string;
@@ -89,7 +100,7 @@ function runAudit() {
   const sitemapPath = path.join(DIST_DIR, 'sitemap.xml');
   const publicSitemap = path.resolve('public/sitemap.xml');
   const targetSitemap = fs.existsSync(sitemapPath) ? sitemapPath : (fs.existsSync(publicSitemap) ? publicSitemap : null);
-  let sitemapUrls: string[] = [];
+  const sitemapUrls: string[] = [];
   
   if (!targetSitemap) {
     issuesList.push({
@@ -128,6 +139,16 @@ function runAudit() {
       });
     }
 
+    // Length checks (search engines truncate beyond these)
+    if (!isRedirect && !is404 && titleMatch && decodeEntities(titleMatch[1].trim()).length > MAX_TITLE_LENGTH) {
+      issuesList.push({
+        file: relativePath,
+        type: 'Title Length',
+        severity: 'medium',
+        message: `Title is ${decodeEntities(titleMatch[1].trim()).length} chars (recommended <= ${MAX_TITLE_LENGTH}).`
+      });
+    }
+
     // Verify Description
     const descMatch = content.match(/<meta\s+name="description"\s+content="([^"]*)"/i) || 
                       content.match(/<meta\s+content="([^"]*)"\s+name="description"/i);
@@ -139,6 +160,17 @@ function runAudit() {
         message: 'Missing or empty <meta name="description"> tag.'
       });
     }
+
+    if (!isRedirect && !is404 && descMatch && decodeEntities(descMatch[1].trim()).length > MAX_DESCRIPTION_LENGTH) {
+      issuesList.push({
+        file: relativePath,
+        type: 'Description Length',
+        severity: 'medium',
+        message: `Meta description is ${decodeEntities(descMatch[1].trim()).length} chars (recommended <= ${MAX_DESCRIPTION_LENGTH}).`
+      });
+    }
+
+    const isNoindex = /<meta\s+name="robots"\s+content="[^"]*noindex/i.test(content);
 
     // Verify Canonical (404 pages intentionally use noindex instead of self-canonical)
     const canonicalMatch = content.match(/<link\s+rel="canonical"\s+href="([^"]*)"/i);
@@ -161,7 +193,7 @@ function runAudit() {
       }
       
       // Verify Sitemap alignment (only for non-redirect, non-404 canonical indexable pages)
-      if (!isRedirect && !is404 && sitemapUrls.length > 0 && !sitemapUrls.includes(canonicalUrl)) {
+      if (!isRedirect && !is404 && !isNoindex && sitemapUrls.length > 0 && !sitemapUrls.includes(canonicalUrl)) {
         issuesList.push({
           file: relativePath,
           type: 'Sitemap Coverage',
@@ -205,21 +237,39 @@ function runAudit() {
     }
 
     // Verify JSON-LD Schema
-    const scriptRegex = /<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/gi;
+    const scriptRegex = /<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi;
     let scriptMatch;
     let schemaCount = 0;
     while ((scriptMatch = scriptRegex.exec(content)) !== null) {
       schemaCount++;
       const jsonText = scriptMatch[1].trim();
       try {
-        const parsed = JSON.parse(jsonText);
+        const parsed = JSON.parse(jsonText) as { '@graph'?: Record<string, unknown>[] };
+
+        // Fabricated ratings/reviews violate structured-data policies: we have no review data.
+        if (/"(aggregateRating|review)"\s*:/.test(jsonText)) {
+          issuesList.push({
+            file: relativePath,
+            type: 'JSON-LD Policy',
+            severity: 'high',
+            message: 'JSON-LD contains aggregateRating/review without a real review source.'
+          });
+        }
+        if (/<\/script/i.test(jsonText)) {
+          issuesList.push({
+            file: relativePath,
+            type: 'JSON-LD Escaping',
+            severity: 'high',
+            message: 'Unescaped "</script" inside JSON-LD.'
+          });
+        }
         
         // Verify entity graph keys
         if (parsed['@graph']) {
           const graph = parsed['@graph'];
-          const hasOrg = graph.some((e: any) => e['@type'] === 'Organization');
-          const hasPerson = graph.some((e: any) => e['@type'] === 'Person');
-          const hasWebSite = graph.some((e: any) => e['@type'] === 'WebSite');
+          const hasOrg = graph.some((e) => e['@type'] === 'Organization');
+          const hasPerson = graph.some((e) => e['@type'] === 'Person');
+          const hasWebSite = graph.some((e) => e['@type'] === 'WebSite');
 
           if (!hasOrg || !hasPerson || !hasWebSite) {
             issuesList.push({
@@ -230,12 +280,12 @@ function runAudit() {
             });
           }
         }
-      } catch (err: any) {
+      } catch (err) {
         issuesList.push({
           file: relativePath,
           type: 'JSON-LD Syntax',
           severity: 'high',
-          message: `Malformed JSON-LD structure: ${err.message}`
+          message: `Malformed JSON-LD structure: ${(err as Error).message}`
         });
       }
     }
@@ -292,6 +342,11 @@ function runAudit() {
   } else {
     console.log(`\nIdentified Issues:`);
     issuesList.forEach(i => console.log(` - [${i.severity.toUpperCase()}] [${i.type}] in ${i.file}: ${i.message}`));
+  }
+
+  if (highs.length > 0) {
+    console.error(`\n✖ ${highs.length} high-severity issue(s) found.`);
+    process.exit(1);
   }
 }
 

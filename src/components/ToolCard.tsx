@@ -1,29 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Heart, Copy, Check } from 'lucide-react';
 import type { Tool } from '../data/tools';
 import { categories, type Category } from '../data/categories';
 import LucideIcon from './LucideIcon';
 import { getToolCanonicalPath } from '../utils/canonicalRouting';
+import { useIsFavorite } from '../hooks/useFavorites';
+import { toggleFavorite as toggleFavoriteId } from '../utils/indexedDB';
 
 // Precomputed category map for O(1) instant lookups
 const CATEGORY_MAP: Record<string, Category> = Object.fromEntries(
   categories.map((c) => [c.id, c])
 );
-
-// Shared cached favorites Set across all tool cards to prevent redundant JSON parsing
-let cachedFavorites: Set<string> | null = null;
-
-function getFavoritesSet(): Set<string> {
-  if (cachedFavorites !== null) return cachedFavorites;
-  try {
-    const favs = localStorage.getItem('toolique_favorites');
-    cachedFavorites = new Set(favs ? JSON.parse(favs) : []);
-  } catch {
-    cachedFavorites = new Set();
-  }
-  return cachedFavorites;
-}
 
 const getToolBadge = (toolId: string) => {
   if (toolId === 'ImageStudio') {
@@ -61,36 +49,15 @@ interface ToolCardProps {
 
 function ToolCardComponent({ tool, onTagClick }: ToolCardProps) {
   const categoryInfo = CATEGORY_MAP[tool.category];
-  const [isFavorite, setIsFavorite] = useState<boolean>(() => getFavoritesSet().has(tool.id));
+  const isFavorite = useIsFavorite(tool.id);
   const [copied, setCopied] = useState(false);
   const badge = getToolBadge(tool.id);
   const canonicalPath = getToolCanonicalPath(tool.category, tool.slug);
 
-  useEffect(() => {
-    const handleFavChange = () => {
-      setIsFavorite(getFavoritesSet().has(tool.id));
-    };
-    window.addEventListener('toolique_favorite_toggle', handleFavChange);
-    return () => window.removeEventListener('toolique_favorite_toggle', handleFavChange);
-  }, [tool.id]);
-
   const toggleFavorite = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    try {
-      const favSet = getFavoritesSet();
-      if (favSet.has(tool.id)) {
-        favSet.delete(tool.id);
-        setIsFavorite(false);
-      } else {
-        favSet.add(tool.id);
-        setIsFavorite(true);
-      }
-      localStorage.setItem('toolique_favorites', JSON.stringify(Array.from(favSet)));
-      window.dispatchEvent(new CustomEvent('toolique_favorite_toggle'));
-    } catch {
-      // LocalStorage access may fail in incognito mode
-    }
+    toggleFavoriteId(tool.id);
   };
 
   const handleCopyLink = (e: React.MouseEvent) => {
@@ -144,6 +111,8 @@ function ToolCardComponent({ tool, onTagClick }: ToolCardProps) {
                   : 'bg-white/80 dark:bg-zinc-900/60 border-zinc-200/70 dark:border-zinc-800 text-zinc-400 hover:text-rose-500 hover:border-rose-200'
               }`}
               title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+              aria-label={isFavorite ? `Remove ${tool.name} from favorites` : `Add ${tool.name} to favorites`}
+              aria-pressed={isFavorite}
             >
               <Heart className={`w-3.5 h-3.5 transition-transform active:scale-125 ${isFavorite ? 'fill-current text-rose-500' : ''}`} />
             </button>

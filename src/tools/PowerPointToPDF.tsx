@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Upload, Download, CheckCircle2, AlertCircle, Loader2, Presentation } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import JSZip from 'jszip';
+import { resolvePresentationSlideOrder, slideNumberFromPath, toLatin1ForPdf } from '../utils/pdf/officeText';
 
 export default function PowerPointToPDF() {
   const [file, setFile] = useState<File | null>(null);
@@ -9,6 +10,7 @@ export default function PowerPointToPDF() {
   const [progressText, setProgressText] = useState<string>('');
   const [outputBlob, setOutputBlob] = useState<Blob | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [unsupportedCount, setUnsupportedCount] = useState<number>(0);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const uploadedFile = e.target.files?.[0];
@@ -31,28 +33,32 @@ export default function PowerPointToPDF() {
       const arrayBuffer = await file.arrayBuffer();
       const zip = await JSZip.loadAsync(arrayBuffer);
       
-      // Find all slide files: ppt/slides/slide1.xml, slide2.xml...
-      const slideFiles: { name: string; num: number; fileRef: any }[] = [];
-      
+      // Collect slide parts: ppt/slides/slide1.xml, slide2.xml, ...
+      const slideFiles = new Map<string, JSZip.JSZipObject>();
       zip.forEach((relativePath, fileRef) => {
-        if (relativePath.startsWith('ppt/slides/slide') && relativePath.endsWith('.xml')) {
-          const match = relativePath.match(/slide(\d+)\.xml$/);
-          if (match) {
-            slideFiles.push({
-              name: relativePath,
-              num: parseInt(match[1], 10),
-              fileRef: fileRef,
-            });
-          }
+        if (slideNumberFromPath(relativePath) !== null) {
+          slideFiles.set(relativePath, fileRef);
         }
       });
 
-      if (slideFiles.length === 0) {
+      if (slideFiles.size === 0) {
         throw new Error('Invalid PPTX structure. No slide files found.');
       }
 
-      // Sort slides numerically
-      slideFiles.sort((a, b) => a.num - b.num);
+      // Prefer the order declared in presentation.xml (what PowerPoint shows);
+      // fall back to numeric file order (slide1, slide2, ..., slide10).
+      let orderedPaths: string[] = [];
+      const presXml = await zip.file('ppt/presentation.xml')?.async('text');
+      const presRels = await zip.file('ppt/_rels/presentation.xml.rels')?.async('text');
+      if (presXml && presRels) {
+        orderedPaths = resolvePresentationSlideOrder(presXml, presRels).filter((path) => slideFiles.has(path));
+      }
+      if (orderedPaths.length === 0) {
+        orderedPaths = Array.from(slideFiles.keys()).sort(
+          (a, b) => (slideNumberFromPath(a) ?? 0) - (slideNumberFromPath(b) ?? 0)
+        );
+      }
+      let unsupportedChars = 0;
 
       const doc = new jsPDF({
         orientation: 'l', // Slide format landscape
@@ -64,24 +70,31 @@ export default function PowerPointToPDF() {
       const pageHeight = doc.internal.pageSize.getHeight();
       const margin = 54;
       const maxLineWidth = pageWidth - margin * 2;
-      const totalSlides = slideFiles.length;
+      const totalSlides = orderedPaths.length;
 
       for (let i = 0; i < totalSlides; i++) {
-        const slide = slideFiles[i];
+        const slidePath = orderedPaths[i];
         setProgressText(`Converting slide ${i + 1} of ${totalSlides}...`);
 
-        const xmlText = await slide.fileRef.async('text');
+        const xmlText = await slideFiles.get(slidePath)!.async('text');
         const parser = new DOMParser();
         const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
 
-        // Extract all text elements (<a:t>) inside this slide
-        const textElements = xmlDoc.getElementsByTagName('a:t');
+        // Extract text per paragraph (<a:p>), joining its runs (<a:t>) so words
+        // split across formatting runs stay on one line.
+        const paragraphEls = xmlDoc.getElementsByTagName('a:p');
         const textLines: string[] = [];
 
-        for (let j = 0; j < textElements.length; j++) {
-          const txtVal = textElements[j].textContent;
-          if (txtVal && txtVal.trim()) {
-            textLines.push(txtVal.trim());
+        for (let j = 0; j < paragraphEls.length; j++) {
+          const runs = paragraphEls[j].getElementsByTagName('a:t');
+          let paragraphText = '';
+          for (let k = 0; k < runs.length; k++) {
+            paragraphText += runs[k].textContent || '';
+          }
+          const { text, unsupported } = toLatin1ForPdf(paragraphText);
+          unsupportedChars += unsupported;
+          if (text.trim()) {
+            textLines.push(text.trim());
           }
         }
 
@@ -141,9 +154,10 @@ export default function PowerPointToPDF() {
 
       const pdfBlob = doc.output('blob');
       setOutputBlob(pdfBlob);
-    } catch (err: any) {
+      setUnsupportedCount(unsupportedChars);
+    } catch (err: unknown) {
       console.error(err);
-      setError(err.message || 'An error occurred during PowerPoint conversion. Ensure it is a valid .pptx file.');
+      setError((err instanceof Error && err.message) || 'An error occurred during PowerPoint conversion. Ensure it is a valid .pptx file.');
     } finally {
       setIsProcessing(false);
       setProgressText('');
@@ -202,6 +216,10 @@ export default function PowerPointToPDF() {
               </button>
             </div>
           )}
+
+          <div className="mt-4 p-3 rounded-xl border border-amber-200 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/20 text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
+            <strong>Approximate, text-only conversion:</strong> Only slide text is converted, one slide per landscape A4 page &mdash; images, charts, shapes, colours, animations and the original slide layout are not reproduced. Text overflowing a page is cut off. Non-Latin scripts (e.g. Hindi, Chinese, emoji) can&apos;t be drawn with the built-in font and are replaced with &quot;?&quot;. For a faithful PDF, use &quot;Save as PDF&quot; in Office or LibreOffice. Everything is processed in your browser.
+          </div>
         </div>
       </div>
 
@@ -238,6 +256,11 @@ export default function PowerPointToPDF() {
                 <CheckCircle2 className="w-5 h-5 shrink-0" />
                 <span className="text-xs font-bold">Conversion Complete!</span>
               </div>
+              {unsupportedCount > 0 && (
+                <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                  {unsupportedCount} character{unsupportedCount === 1 ? '' : 's'} outside the Latin-1 range could not be rendered and {unsupportedCount === 1 ? 'was' : 'were'} replaced with &quot;?&quot;.
+                </p>
+              )}
               <button
                 onClick={handleDownload}
                 className="w-full py-2.5 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 text-xs font-bold flex items-center justify-center gap-2 shadow-sm hover:bg-zinc-800 dark:hover:bg-zinc-100 transition cursor-pointer"

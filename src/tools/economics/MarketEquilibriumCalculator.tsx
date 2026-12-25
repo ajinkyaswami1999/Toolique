@@ -183,9 +183,22 @@ export default function MarketEquilibriumCalculator() {
     const pChokeDemand = a / b;
     const pMinSupply = -c / d; // price where Qs = 0
 
-    // Surpluses
-    const cs = Math.max(0, 0.5 * (pChokeDemand - eqP) * eqQ);
-    const ps = Math.max(0, 0.5 * (eqP - Math.max(0, pMinSupply)) * eqQ);
+    // Surpluses (exact integrals for linear curves)
+    // Consumer surplus for Q units bought at price P: ∫₀^Q (WTP(q) − P) dq, WTP(q) = (a − q)/b
+    const consumerSurplus = (A: number, Q: number, P: number) =>
+      Q > 0 ? Math.max(0, Q * (A / b - Q / (2 * b)) - P * Q) : 0;
+    // Producer surplus for Q units sold at price P: P·Q − ∫₀^Q MC(q) dq with
+    // MC(q) = max(0, (q − c)/d). When the supply intercept c > 0 the first c units
+    // are offered even at P = 0, so the area is a trapezoid, not a triangle.
+    const producerSurplus = (C: number, Q: number, P: number) => {
+      if (Q <= 0) return 0;
+      const q0 = Math.max(C, 0);
+      const mc = (q: number) => Math.max(0, (q - C) / d);
+      const costArea = Q > q0 ? (Q - q0) * (mc(q0) + mc(Q)) / 2 : 0;
+      return Math.max(0, P * Q - costArea);
+    };
+    const cs = consumerSurplus(a, eqQ, eqP);
+    const ps = producerSurplus(c, eqQ, eqP);
     const totalWelfare = cs + ps;
 
     // Elasticities at equilibrium: Ed = -b * (P/Q), Es = d * (P/Q)
@@ -212,9 +225,9 @@ export default function MarketEquilibriumCalculator() {
         taxSellerP = taxBuyerP - t;
         taxQ = Math.max(0, a - (b * taxBuyerP));
         govRevenue = t * taxQ;
-        deadweightLoss = Math.max(0, 0.5 * t * (eqQ - taxQ));
-        taxCS = Math.max(0, 0.5 * (pChokeDemand - taxBuyerP) * taxQ);
-        taxPS = Math.max(0, 0.5 * (taxSellerP - Math.max(0, pMinSupply)) * taxQ);
+        taxCS = consumerSurplus(a, taxQ, taxBuyerP);
+        taxPS = producerSurplus(c, taxQ, taxSellerP);
+        deadweightLoss = Math.max(0, totalWelfare - (taxCS + taxPS + govRevenue));
         buyerTaxShare = t > 0 ? ((taxBuyerP - eqP) / t) * 100 : 50;
         sellerTaxShare = 100 - buyerTaxShare;
       } else {
@@ -223,9 +236,10 @@ export default function MarketEquilibriumCalculator() {
         taxSellerP = taxBuyerP + t;
         taxQ = Math.max(0, a - (b * taxBuyerP));
         govRevenue = -(t * taxQ); // gov expenditure
-        deadweightLoss = Math.max(0, 0.5 * t * (taxQ - eqQ)); // subsidy deadweight loss
-        taxCS = Math.max(0, 0.5 * (pChokeDemand - taxBuyerP) * taxQ);
-        taxPS = Math.max(0, 0.5 * (taxSellerP - Math.max(0, pMinSupply)) * taxQ);
+        taxCS = consumerSurplus(a, taxQ, taxBuyerP);
+        taxPS = producerSurplus(c, taxQ, taxSellerP);
+        // subsidy deadweight loss = welfare lost after paying for the subsidy
+        deadweightLoss = Math.max(0, totalWelfare - (taxCS + taxPS + govRevenue));
       }
     }
 
@@ -251,12 +265,10 @@ export default function MarketEquilibriumCalculator() {
           controlQs = Math.max(0, c + (d * controlledPrice));
           controlQTransacted = Math.min(controlQd, controlQs);
           controlExcess = controlQd - controlQs; // Shortage
-          // Choke price for transacted quantity on demand curve
-          const pWillingness = (a - controlQTransacted) / b;
-          // DWL triangle between QTransacted and eqQ
-          controlDWL = Math.max(0, 0.5 * (pWillingness - controlledPrice) * (eqQ - controlQTransacted));
-          controlPS = Math.max(0, 0.5 * (controlledPrice - Math.max(0, pMinSupply)) * controlQTransacted);
-          controlCS = Math.max(0, ((pChokeDemand - pWillingness) * 0.5 * controlQTransacted) + ((pWillingness - controlledPrice) * controlQTransacted));
+          // Assumes efficient rationing (buyers with the highest willingness to pay get the goods)
+          controlPS = producerSurplus(c, controlQTransacted, controlledPrice);
+          controlCS = consumerSurplus(a, controlQTransacted, controlledPrice);
+          controlDWL = Math.max(0, totalWelfare - (controlCS + controlPS));
         }
       } else if (controlType === 'floor') {
         controlledPrice = priceFloor;
@@ -267,11 +279,10 @@ export default function MarketEquilibriumCalculator() {
           controlQs = Math.max(0, c + (d * controlledPrice));
           controlQTransacted = Math.min(controlQd, controlQs);
           controlExcess = controlQs - controlQd; // Surplus
-          // Minimum supply price for transacted quantity
-          const pMarginalCost = (controlQTransacted - c) / d;
-          controlDWL = Math.max(0, 0.5 * (controlledPrice - pMarginalCost) * (eqQ - controlQTransacted));
-          controlCS = Math.max(0, 0.5 * (pChokeDemand - controlledPrice) * controlQTransacted);
-          controlPS = Math.max(0, ((controlledPrice - pMarginalCost) * controlQTransacted) + (0.5 * (pMarginalCost - Math.max(0, pMinSupply)) * controlQTransacted));
+          // Assumes the lowest-cost producers make the sales
+          controlCS = consumerSurplus(a, controlQTransacted, controlledPrice);
+          controlPS = producerSurplus(c, controlQTransacted, controlledPrice);
+          controlDWL = Math.max(0, totalWelfare - (controlCS + controlPS));
         }
       }
     }
@@ -281,10 +292,8 @@ export default function MarketEquilibriumCalculator() {
     const shiftedC = c + deltaC;
     const shiftedEqP = (shiftedA - shiftedC) / denom;
     const shiftedEqQ = shiftedA - (b * shiftedEqP);
-    const shiftedChoke = shiftedA / b;
-    const shiftedPMin = -shiftedC / d;
-    const shiftedCS = Math.max(0, 0.5 * (shiftedChoke - shiftedEqP) * shiftedEqQ);
-    const shiftedPS = Math.max(0, 0.5 * (shiftedEqP - Math.max(0, shiftedPMin)) * shiftedEqQ);
+    const shiftedCS = consumerSurplus(shiftedA, shiftedEqQ, shiftedEqP);
+    const shiftedPS = producerSurplus(shiftedC, shiftedEqQ, shiftedEqP);
     const deltaEqP = shiftedEqP - eqP;
     const deltaEqQ = shiftedEqQ - eqQ;
     const pctDeltaP = eqP > 0 ? (deltaEqP / eqP) * 100 : 0;
@@ -337,7 +346,7 @@ export default function MarketEquilibriumCalculator() {
 P^* & = \\frac{${demandA} - ${supplyC}}{${demandB} + ${supplyD}} = ${calc.eqP.toFixed(2)} \\\\
 Q^* & = ${demandA} - (${demandB} \\times ${calc.eqP.toFixed(2)}) = ${calc.eqQ.toFixed(2)} \\\\
 \\text{Consumer Surplus (CS)} & = \\frac{1}{2} (${calc.pChokeDemand.toFixed(2)} - ${calc.eqP.toFixed(2)}) \\times ${calc.eqQ.toFixed(2)} = ${calc.cs.toFixed(2)} \\\\
-\\text{Producer Surplus (PS)} & = \\frac{1}{2} (${calc.eqP.toFixed(2)} - ${Math.max(0, calc.pMinSupply).toFixed(2)}) \\times ${calc.eqQ.toFixed(2)} = ${calc.ps.toFixed(2)} \\\\
+\\text{Producer Surplus (PS)} & = \\frac{1}{2} (${calc.eqP.toFixed(2)} - ${Math.max(0, calc.pMinSupply).toFixed(2)}) \\times (${Math.max(0, calc.supplyC).toFixed(2)} + ${calc.eqQ.toFixed(2)}) = ${calc.ps.toFixed(2)} \\\\
 \\text{Total Social Welfare (TSW)} & = CS + PS = ${calc.totalWelfare.toFixed(2)}
 \\end{aligned}`;
     navigator.clipboard.writeText(latex);
@@ -371,8 +380,11 @@ Q^* & = ${demandA} - (${demandB} \\times ${calc.eqP.toFixed(2)}) = ${calc.eqQ.to
     // CS Polygon: (0, Pchoke) -> (Q*, P*) -> (0, P*)
     const csPoly = `${scaleX(0)},${scaleY(calc.pChokeDemand)} ${eqPoint.x},${eqPoint.y} ${scaleX(0)},${scaleY(calc.eqP)}`;
 
-    // PS Polygon: (0, max(0, pMin)) -> (Q*, P*) -> (0, P*)
-    const psPoly = `${scaleX(0)},${scaleY(Math.max(0, calc.pMinSupply))} ${eqPoint.x},${eqPoint.y} ${scaleX(0)},${scaleY(calc.eqP)}`;
+    // PS Polygon: area between P* and the supply curve. With a positive supply
+    // intercept (c > 0) the supply curve starts at (c, 0), giving a trapezoid.
+    const psPoly = calc.supplyC > 0
+      ? `${scaleX(0)},${scaleY(0)} ${scaleX(calc.supplyC)},${scaleY(0)} ${eqPoint.x},${eqPoint.y} ${scaleX(0)},${scaleY(calc.eqP)}`
+      : `${scaleX(0)},${scaleY(Math.max(0, calc.pMinSupply))} ${eqPoint.x},${eqPoint.y} ${scaleX(0)},${scaleY(calc.eqP)}`;
 
     return { width, height, padding, maxP, maxQ, scaleX, scaleY, dStart, dEnd, sStart, sEnd, eqPoint, csPoly, psPoly };
   }, [calc, mode, priceCeiling, priceFloor]);
@@ -400,7 +412,9 @@ Q^* & = ${demandA} - (${demandB} \\times ${calc.eqP.toFixed(2)}) = ${calc.eqQ.to
       }
 
       const csVal = Math.max(0, 0.5 * Math.max(0, calc.pChokeDemand - p) * qd);
-      const psVal = Math.max(0, 0.5 * Math.max(0, p - Math.max(0, calc.pMinSupply)) * qs);
+      // Trapezoid ∫ Qs dp from max(0, Pmin) to p (exact for linear supply, incl. c > 0)
+      const pLow = Math.max(0, calc.pMinSupply);
+      const psVal = p > pLow ? 0.5 * (p - pLow) * (Math.max(0, supplyC + supplyD * pLow) + qs) : 0;
 
       tiers.push({
         price: p,

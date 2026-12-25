@@ -28,6 +28,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { pdfjs } from '../utils/pdfWorker';
+import { escapeHtml } from '../utils/escapeHtml';
 
 export type WordConversionMode = 'editable' | 'visual' | 'hybrid';
 export type WordFontFamily = 'Calibri' | 'Arial' | 'Times New Roman' | 'Georgia' | 'Segoe UI' | 'Aptos';
@@ -184,7 +185,9 @@ export default function PDFToWord() {
   };
 
   // Build Microsoft Word HTML Structure
-  const buildWordDocumentHtml = useCallback((pages: ConvertedPageData[], docTitle: string): string => {
+  const buildWordDocumentHtml = useCallback((pages: ConvertedPageData[], rawDocTitle: string): string => {
+    // File names are user-controlled: escape before interpolating into HTML.
+    const docTitle = escapeHtml(rawDocTitle);
     const marginStyles = {
       normal: 'margin: 1.0in 1.0in 1.0in 1.0in;',
       narrow: 'margin: 0.5in 0.5in 0.5in 0.5in;',
@@ -416,11 +419,11 @@ export default function PDFToWord() {
                   // End of paragraph or heading
                   if (currentBlock.trim()) {
                     if (isCurrentHeading) {
-                      pageHtml += `<h${headingLevel}>${currentBlock.trim()}</h${headingLevel}>\n`;
+                      pageHtml += `<h${headingLevel}>${escapeHtml(currentBlock.trim())}</h${headingLevel}>\n`;
                     } else if (currentBlock.trim().startsWith('•') || currentBlock.trim().startsWith('-')) {
-                      pageHtml += `<ul><li>${currentBlock.trim().replace(/^[•\-]\s*/, '')}</li></ul>\n`;
+                      pageHtml += `<ul><li>${escapeHtml(currentBlock.trim().replace(/^[•-]\s*/, ''))}</li></ul>\n`;
                     } else {
-                      pageHtml += `<p>${currentBlock.trim()}</p>\n`;
+                      pageHtml += `<p>${escapeHtml(currentBlock.trim())}</p>\n`;
                     }
                     plainText += currentBlock.trim() + '\n\n';
                   }
@@ -441,9 +444,9 @@ export default function PDFToWord() {
 
             if (currentBlock.trim()) {
               if (isCurrentHeading) {
-                pageHtml += `<h${headingLevel}>${currentBlock.trim()}</h${headingLevel}>\n`;
+                pageHtml += `<h${headingLevel}>${escapeHtml(currentBlock.trim())}</h${headingLevel}>\n`;
               } else {
-                pageHtml += `<p>${currentBlock.trim()}</p>\n`;
+                pageHtml += `<p>${escapeHtml(currentBlock.trim())}</p>\n`;
               }
               plainText += currentBlock.trim() + '\n';
             }

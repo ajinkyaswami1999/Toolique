@@ -35,73 +35,104 @@ const SSRF_BLOCKED_PREFIXES = [
   '169.254.'
 ];
 
+/** Private / loopback / reserved IPv4 check on four numeric octets. */
+function isIpv4OctetsPrivate(o: number[]): boolean {
+  if (o.length !== 4 || o.some(x => !Number.isInteger(x) || x < 0 || x > 255)) return true; // malformed is unsafe
+  const [o1, o2, o3] = o;
+  if (o1 === 0) return true; // 0.0.0.0/8 "this network"
+  if (o1 === 10) return true; // 10.0.0.0/8
+  if (o1 === 127) return true; // loopback
+  if (o1 === 169 && o2 === 254) return true; // link-local / cloud metadata
+  if (o1 === 172 && o2 >= 16 && o2 <= 31) return true; // 172.16.0.0/12
+  if (o1 === 192 && o2 === 168) return true; // 192.168.0.0/16
+  if (o1 === 100 && o2 >= 64 && o2 <= 127) return true; // CGNAT 100.64.0.0/10
+  if (o1 === 192 && o2 === 0 && (o3 === 0 || o3 === 2)) return true; // IETF protocol assignments, TEST-NET-1
+  if (o1 === 192 && o2 === 88 && o3 === 99) return true; // 6to4 relay anycast
+  if (o1 === 198 && (o2 === 18 || o2 === 19)) return true; // benchmarking
+  if (o1 === 198 && o2 === 51 && o3 === 100) return true; // TEST-NET-2
+  if (o1 === 203 && o2 === 0 && o3 === 113) return true; // TEST-NET-3
+  if (o1 >= 224) return true; // multicast, reserved, broadcast
+  return false;
+}
+
+function parseIpv4(ip: string): number[] | null {
+  const m = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  return m ? m.slice(1, 5).map(Number) : null;
+}
+
+/** Parse an IPv6 address (optionally bracketed, with zone id or embedded IPv4) into 8 hextets. */
+export function parseIpv6(input: string): number[] | null {
+  let addr = input.trim().toLowerCase();
+  if (addr.startsWith('[') && addr.endsWith(']')) addr = addr.slice(1, -1);
+  const zone = addr.indexOf('%');
+  if (zone !== -1) addr = addr.slice(0, zone);
+  if (!addr.includes(':')) return null;
+
+  // Embedded dotted IPv4 tail (e.g. ::ffff:127.0.0.1)
+  const lastColon = addr.lastIndexOf(':');
+  const tail = addr.slice(lastColon + 1);
+  if (tail.includes('.')) {
+    const v4 = parseIpv4(tail);
+    if (!v4 || v4.some(o => o > 255)) return null;
+    addr = `${addr.slice(0, lastColon + 1)}${((v4[0] << 8) | v4[1]).toString(16)}:${((v4[2] << 8) | v4[3]).toString(16)}`;
+  }
+
+  const parts = addr.split('::');
+  if (parts.length > 2) return null;
+  const head = parts[0] ? parts[0].split(':') : [];
+  const rest = parts.length === 2 && parts[1] ? parts[1].split(':') : [];
+  const missing = 8 - head.length - rest.length;
+  if (parts.length === 1 && head.length !== 8) return null;
+  if (parts.length === 2 && missing < 1) return null;
+  const groups = [...head, ...Array(parts.length === 2 ? missing : 0).fill('0'), ...rest];
+  if (groups.length !== 8) return null;
+  const nums = groups.map(g => (/^[0-9a-f]{1,4}$/.test(g) ? parseInt(g, 16) : NaN));
+  return nums.some(n => Number.isNaN(n)) ? null : nums;
+}
+
+function embeddedV4(h1: number, h2: number): number[] {
+  return [h1 >> 8, h1 & 0xff, h2 >> 8, h2 & 0xff];
+}
+
+/** Private / loopback / link-local / reserved IPv6 check, including IPv4-mapped and translated forms. */
+function isIpv6Private(h: number[]): boolean {
+  const zeros = (from: number, to: number) => h.slice(from, to).every(x => x === 0);
+  if (zeros(0, 8)) return true; // ::
+  if (zeros(0, 7) && h[7] === 1) return true; // ::1
+  if (zeros(0, 5) && h[5] === 0xffff) return isIpv4OctetsPrivate(embeddedV4(h[6], h[7])); // ::ffff:a.b.c.d (mapped)
+  if (zeros(0, 4) && h[4] === 0xffff && h[5] === 0) return isIpv4OctetsPrivate(embeddedV4(h[6], h[7])); // ::ffff:0:a.b.c.d (translated)
+  if (zeros(0, 6)) return isIpv4OctetsPrivate(embeddedV4(h[6], h[7])); // ::a.b.c.d (deprecated compatible)
+  if (h[0] === 0x64 && h[1] === 0xff9b && zeros(2, 6)) return isIpv4OctetsPrivate(embeddedV4(h[6], h[7])); // NAT64 64:ff9b::/96
+  if (h[0] === 0x64 && h[1] === 0xff9b && h[2] === 1) return true; // local-use NAT64 64:ff9b:1::/48
+  if (h[0] === 0x2002) return isIpv4OctetsPrivate(embeddedV4(h[1], h[2])); // 6to4
+  if (h[0] === 0x2001 && h[1] === 0) {
+    // Teredo: client IPv4 is bit-inverted in the last 32 bits
+    return isIpv4OctetsPrivate(embeddedV4(~h[6] & 0xffff, ~h[7] & 0xffff)) || isIpv4OctetsPrivate(embeddedV4(h[2], h[3]));
+  }
+  if (h[0] === 0x2001 && h[1] === 0x0db8) return true; // documentation
+  if (h[0] === 0x0100 && zeros(1, 4)) return true; // discard-only 100::/64
+  if ((h[0] & 0xffc0) === 0xfe80) return true; // link-local fe80::/10
+  if ((h[0] & 0xffc0) === 0xfec0) return true; // site-local fec0::/10 (deprecated)
+  if ((h[0] & 0xfe00) === 0xfc00) return true; // unique local fc00::/7
+  if ((h[0] & 0xff00) === 0xff00) return true; // multicast
+  return false;
+}
+
 /**
  * Checks if an IP address falls into a private/loopback/restricted range.
+ * Handles IPv4, IPv6 (bracketed or not, with zone ids), IPv4-mapped/compatible
+ * IPv6, NAT64, 6to4 and Teredo forms. Non-IP strings return false; malformed
+ * IP literals return true (unsafe).
  */
 export function isIpPrivate(ip: string): boolean {
-  // IPv4 Check
-  const ipv4Match = ip.trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4Match) {
-    const octets = ipv4Match.slice(1, 5).map(Number);
-    if (octets.some(o => o < 0 || o > 255)) return true; // Malformed/invalid IP is unsafe
-    
-    const [o1, o2] = octets;
-    
-    // 127.0.0.0/8 (Loopback)
-    if (o1 === 127) return true;
-    
-    // 10.0.0.0/8 (Private A)
-    if (o1 === 10) return true;
-    
-    // 172.16.0.0/12 (Private B)
-    if (o1 === 172 && o2 >= 16 && o2 <= 31) return true;
-    
-    // 192.168.0.0/16 (Private C)
-    if (o1 === 192 && o2 === 168) return true;
-    
-    // 169.254.0.0/16 (Link-local)
-    if (o1 === 169 && o2 === 254) return true;
-    
-    // 0.0.0.0/32 and loopback/reserved
-    if (o1 === 0) return true;
-    
-    // 224.0.0.0/4 (Multicast)
-    if (o1 >= 224 && o1 <= 239) return true;
-    
-    // 240.0.0.0/4 (Reserved / Broadcast)
-    if (o1 >= 240) return true;
-    
-    // 100.64.0.0/10 (Shared Address Space)
-    if (o1 === 100 && o2 >= 64 && o2 <= 127) return true;
-    
-    // 198.18.0.0/15 (Benchmarking)
-    if (o1 === 198 && o2 >= 18 && o2 <= 19) return true;
-    
-    return false;
+  const trimmed = ip.trim();
+  const v4 = parseIpv4(trimmed);
+  if (v4) return isIpv4OctetsPrivate(v4);
+  if (trimmed.includes(':')) {
+    const v6 = parseIpv6(trimmed);
+    return v6 ? isIpv6Private(v6) : true;
   }
-
-  // IPv6 Check
-  let ipv6 = ip.trim().toLowerCase();
-  // Strip bracket wrappers if present
-  if (ipv6.startsWith('[') && ipv6.endsWith(']')) {
-    ipv6 = ipv6.slice(1, -1);
-  }
-
-  // Loopback (::1)
-  if (ipv6 === '::1' || ipv6 === '0:0:0:0:0:0:0:1') return true;
-  
-  // Unspecified (::)
-  if (ipv6 === '::' || ipv6 === '0:0:0:0:0:0:0:0' || ipv6 === '') return true;
-
-  // Link-Local (fe80::/10)
-  if (ipv6.startsWith('fe8') || ipv6.startsWith('fe9') || ipv6.startsWith('fea') || ipv6.startsWith('feb')) return true;
-
-  // Unique Local Address (fc00::/7)
-  if (ipv6.startsWith('fc') || ipv6.startsWith('fd')) return true;
-
-  // Multicast (ff00::/8)
-  if (ipv6.startsWith('ff')) return true;
-
+  if (trimmed === '') return true;
   return false;
 }
 
@@ -211,10 +242,11 @@ export function isSafeUrl(urlString: string): boolean {
       return false;
     }
 
-    const hostname = url.hostname.toLowerCase();
+    // Strip a trailing root dot ("localhost." resolves like "localhost")
+    const hostname = url.hostname.toLowerCase().replace(/\.+$/, '');
     
-    // 4. Hostname string blocklist
-    if (SSRF_BLOCKED_HOSTS.includes(hostname)) {
+    // 4. Hostname string blocklist (+ *.localhost, which browsers map to loopback without DNS)
+    if (SSRF_BLOCKED_HOSTS.includes(hostname) || hostname.endsWith('.localhost')) {
       return false;
     }
     
@@ -253,9 +285,9 @@ export async function isSafeUrlAsync(urlString: string): Promise<boolean> {
 
   try {
     const url = new URL(urlString);
-    const hostname = url.hostname;
+    const hostname = url.hostname.replace(/\.+$/, '');
 
-    // If it's already an IP literal, it has been validated in isSafeUrl
+    // If it's already an IP literal (IPv4 or [IPv6]), it has been fully validated in isSafeUrl
     const isIpv4 = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname);
     const isIpv6 = hostname.includes(':');
     if (isIpv4 || isIpv6) {

@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import {
   FileCode,
   ShieldCheck,
@@ -74,7 +75,8 @@ export default function EKYCDataValidator() {
       const pincode = poaNode?.getAttribute('pc') || '';
 
       const hasPhoto = Boolean(phtNode?.textContent?.trim());
-      const hasSignature = Boolean(signatureNode);
+      const hasSignature = Boolean(signatureNode && signatureNode.getElementsByTagName('SignatureValue')[0]?.textContent?.trim());
+      const signatureAlgorithm = signatureNode?.getElementsByTagName('SignatureMethod')[0]?.getAttribute('Algorithm')?.split('#').pop() || '';
 
       const isValidOfflineStructure = isOfflineRoot && Boolean(poiNode) && Boolean(poaNode);
 
@@ -93,11 +95,12 @@ export default function EKYCDataValidator() {
           pincode,
           hasPhoto,
           hasSignature,
+          signatureAlgorithm,
           isShareCodeValid: /^[a-zA-Z0-9]{4}$/.test(shareCode)
         }
       };
-    } catch (err: any) {
-      return { isValidXml: false, error: err.message, details: null };
+    } catch (err: unknown) {
+      return { isValidXml: false, error: err instanceof Error ? err.message : String(err), details: null };
     }
   }, [xmlInput, shareCode]);
 
@@ -109,16 +112,17 @@ DOB: ${validationResult.details.dob}
 Gender: ${validationResult.details.gender}
 Address: ${validationResult.details.fullAddress}
 PIN Code: ${validationResult.details.pincode}
-Digital Signature: ${validationResult.details.hasSignature ? 'Present (XML-DSig)' : 'Missing'}
+Digital Signature: ${validationResult.details.hasSignature ? 'Present - NOT verified (verify against the UIDAI public certificate)' : 'Missing'}
 Reference ID: ${validationResult.details.referenceId}`;
 
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="UIDAI's Aadhaar Paperless Offline e-KYC format. This tool checks structure only; it does not verify the digital signature, so it cannot show the XML is genuine or unaltered" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-amber-500/5 dark:bg-amber-500/10 border-amber-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
@@ -193,7 +197,7 @@ Reference ID: ${validationResult.details.referenceId}`;
                     : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
                 }`}
               >
-                {validationResult.isValidOfflineStructure ? 'VALID OFFLINE E-KYC' : 'STRUCTURE INVALID'}
+                {validationResult.isValidOfflineStructure ? 'STRUCTURE OK - SIGNATURE NOT VERIFIED' : 'STRUCTURE INVALID'}
               </span>
             </div>
 
@@ -226,8 +230,10 @@ Reference ID: ${validationResult.details.referenceId}`;
                 <div className="border-t border-slate-200 dark:border-slate-700 pt-3 space-y-1.5">
                   <div className="flex justify-between">
                     <span className="text-slate-500">Digital Signature (XML-DSig):</span>
-                    <span className={`font-semibold ${validationResult.details.hasSignature ? 'text-emerald-600' : 'text-rose-600'}`}>
-                      {validationResult.details.hasSignature ? 'Present (RSA-SHA256)' : 'Missing Signature'}
+                    <span className={`font-semibold ${validationResult.details.hasSignature ? 'text-amber-600' : 'text-rose-600'}`}>
+                      {validationResult.details.hasSignature
+                        ? `Present${validationResult.details.signatureAlgorithm ? ` (${validationResult.details.signatureAlgorithm})` : ''} - not verified`
+                        : 'Missing Signature'}
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -239,7 +245,7 @@ Reference ID: ${validationResult.details.referenceId}`;
                   <div className="flex justify-between">
                     <span className="text-slate-500">Share Code Format:</span>
                     <span className={`font-semibold ${validationResult.details.isShareCodeValid ? 'text-emerald-600' : 'text-amber-600'}`}>
-                      {validationResult.details.isShareCodeValid ? 'Valid (4 chars)' : 'Must be 4 characters'}
+                      {validationResult.details.isShareCodeValid ? 'Format OK (4 chars)' : 'Must be 4 characters'}
                     </span>
                   </div>
                 </div>
@@ -261,7 +267,7 @@ Reference ID: ${validationResult.details.referenceId}`;
               UIDAI Paperless e-KYC Security Model
             </div>
             <p>
-              Offline XML eliminates the requirement for online biometric authentication by relying on an XML-DSig signature issued by UIDAI. The resident's actual 12-digit Aadhaar number is never included in the XML; only a reference ID is present.
+              Offline e-KYC relies on a UIDAI digital signature instead of online authentication, so the signature must be verified against UIDAI's published certificate (with a proper XML-DSig library on your server) before the data is trusted. The full Aadhaar number is not included; the reference ID starts with its last 4 digits.
             </p>
           </div>
         </div>

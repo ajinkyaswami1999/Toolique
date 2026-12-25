@@ -1,69 +1,37 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Clipboard, Check } from 'lucide-react';
 import { getStoredRates, DEFAULT_CIVIL_RATES } from '../data/civilRatesData';
+import { calculatePlasterMaterials, SQFT_PER_SQM, PLASTER_DEFAULT_ALLOWANCE_PCT } from '../utils/civilMath';
+
+const MIX_SAND_PARTS: Record<string, number> = { '1:3': 3, '1:4': 4, '1:5': 5, '1:6': 6 };
 
 export default function PlasterCalculator() {
   const [unit, setUnit] = useState<'ft' | 'm'>('ft');
   const [area, setArea] = useState<number>(500);
   const [thickness, setThickness] = useState<number>(12); // mm
   const [mix, setMix] = useState<string>('1:4');
-  const [wastage, setWastage] = useState<number>(20); // %
-
-  // Outputs
-  const [cementBags, setCementBags] = useState<number>(0);
-  const [sandCuft, setSandCuft] = useState<number>(0);
-  const [cementCost, setCementCost] = useState<number>(0);
-  const [sandCost, setSandCost] = useState<number>(0);
-  const [totalCost, setTotalCost] = useState<number>(0);
+  // Single allowance for joint filling, uneven surface and wastage (shared method, default 20 %)
+  const [wastage, setWastage] = useState<number>(PLASTER_DEFAULT_ALLOWANCE_PCT);
   const [copied, setCopied] = useState(false);
 
   const [prices] = useState(getStoredRates());
   const cementPrice = prices.cement || DEFAULT_CIVIL_RATES.cement;
   const sandPrice = prices.sand || DEFAULT_CIVIL_RATES.sand;
 
-  const mixRatios: Record<string, { cement: number; sand: number; sum: number }> = {
-    '1:3': { cement: 1, sand: 3, sum: 4 },
-    '1:4': { cement: 1, sand: 4, sum: 5 },
-    '1:5': { cement: 1, sand: 5, sum: 6 },
-    '1:6': { cement: 1, sand: 6, sum: 7 }
-  };
-
-  useEffect(() => {
-    // 1. Calculate wet volume
-    const thicknessM = thickness / 1000;
-    let wetVolM3 = 0;
-    if (unit === 'ft') {
-      const areaM2 = area * 0.092903;
-      wetVolM3 = areaM2 * thicknessM;
-    } else {
-      wetVolM3 = area * thicknessM;
-    }
-
-    // 2. Add wastage
-    const wetVolWithWastage = wetVolM3 * (1 + wastage / 100);
-
-    // 3. Dry volume factor is 1.33
-    const dryVol = wetVolWithWastage * 1.33;
-
-    // 4. Calculate material shares
-    const ratio = mixRatios[mix] || mixRatios['1:4'];
-    const cementVolM3 = (ratio.cement / ratio.sum) * dryVol;
-    const sandVolM3 = (ratio.sand / ratio.sum) * dryVol;
-
-    // 5. Convert to bags and CFT
-    // 1 bag = 0.0347 m3
-    const bags = Math.ceil(cementVolM3 / 0.0347);
-    // 1 m3 = 35.3147 CFT
-    const sandCFT = Number((sandVolM3 * 35.3147).toFixed(2));
-
-    const cCost = bags * cementPrice;
-    const sCost = Number((sandCFT * sandPrice).toFixed(0));
-
-    setCementBags(bags);
-    setSandCuft(sandCFT);
-    setCementCost(cCost);
-    setSandCost(sCost);
-    setTotalCost(cCost + sCost);
+  // Same method as the Cement and BOQ calculators: dry = wet × 1.33 × (1 + allowance)
+  const { cementBags, sandCuft, cementCost, sandCost, totalCost } = useMemo(() => {
+    const areaSqm = unit === 'ft' ? area / SQFT_PER_SQM : area;
+    const res = calculatePlasterMaterials({
+      areaSqm,
+      thicknessMm: thickness,
+      cementParts: 1,
+      sandParts: MIX_SAND_PARTS[mix] ?? 4,
+      allowancePct: wastage,
+    });
+    const sandCFT = Number(res.sandCft.toFixed(2));
+    const cCost = res.cementBags * cementPrice;
+    const sCost = Math.round(sandCFT * sandPrice);
+    return { cementBags: res.cementBags, sandCuft: sandCFT, cementCost: cCost, sandCost: sCost, totalCost: cCost + sCost };
   }, [unit, area, thickness, mix, wastage, cementPrice, sandPrice]);
 
   const handleCopy = () => {
@@ -125,7 +93,7 @@ export default function PlasterCalculator() {
                 <input
                   type="number"
                   value={area}
-                  onChange={(e) => setArea(Number(e.target.value))}
+                  onChange={(e) => setArea(Math.max(0, Number(e.target.value) || 0))}
                   className="saas-input"
                 />
               </div>
@@ -135,7 +103,7 @@ export default function PlasterCalculator() {
                   <label className="text-[10px] font-black uppercase text-zinc-400">Thickness (mm)</label>
                   <select
                     value={thickness}
-                    onChange={(e) => setThickness(Number(e.target.value))}
+                    onChange={(e) => setThickness(Math.max(0, Number(e.target.value) || 0))}
                     className="saas-select"
                   >
                     <option value={6}>6 mm (Ceiling)</option>
@@ -161,11 +129,11 @@ export default function PlasterCalculator() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase text-zinc-400">Wastage & Unevenness (%)</label>
+                <label className="text-[10px] font-black uppercase text-zinc-400">Joint filling, unevenness & wastage (%)</label>
                 <input
                   type="number"
                   value={wastage}
-                  onChange={(e) => setWastage(Number(e.target.value))}
+                  onChange={(e) => setWastage(Math.max(0, Number(e.target.value) || 0))}
                   className="saas-input"
                 />
               </div>

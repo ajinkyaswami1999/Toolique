@@ -5,12 +5,13 @@ import {
 } from 'lucide-react';
 import { downloadPdfReport } from '../utils/pdf';
 import { CopyButton, ShareWhatsApp } from '../components/common';
+import { equityGainsTax } from '../utils/tax/capitalGains';
 
 // --- Indian Currency Formatting Helpers ---
 function formatIndianCurrencyAbbr(value: number): string {
   const isNegative = value < 0;
   const abs = Math.abs(value);
-  let result = '';
+  let result: string;
   if (abs >= 10000000) {
     result = `₹${(abs / 10000000).toFixed(2)} Cr`;
   } else if (abs >= 100000) {
@@ -158,7 +159,9 @@ export default function CAGRCalculator() {
       if (yrs) setYears(Number(yrs));
       if (inf) setInflationRate(Number(inf));
       if (tax) setTaxRegime(tax);
-    } catch (e) {}
+    } catch {
+      // ignore malformed URL parameters
+    }
   }, []);
 
   // Compute exact tenure in fractional years
@@ -205,16 +208,15 @@ export default function CAGRCalculator() {
     const realCagrPercent = realCagrDecimal * 100;
     const realPurchasingPower = fin / Math.pow(1 + infDecimal, t);
 
-    // Taxation Calculation (Budget 2024 LTCG rules)
+    // Taxation (equity rules from 23 Jul 2024: STCG 20% if held ≤ 1 year, LTCG 12.5% above ₹1.25 lakh; + 4% cess)
     let taxAmount = 0;
     let postTaxValue = fin;
     let postTaxCagrPercent = cagrPercent;
 
     if (totalProfit > 0) {
       if (taxRegime === 'equity-ltcg') {
-        // Equity: ₹1.25 Lakh exemption, 12.5% on remainder
-        const taxableGain = Math.max(0, totalProfit - 125000);
-        taxAmount = taxableGain * 0.125;
+        // Assumes the whole gain is realised in one FY and the ₹1.25 lakh exemption is unused.
+        taxAmount = equityGainsTax(totalProfit, t).tax;
       } else if (taxRegime === 'debt-slab') {
         // Debt/FD: Taxed at marginal income slab (e.g. 30% + 4% cess = 31.2%)
         const effectiveSlab = (incomeTaxSlab * 1.04) / 100;
@@ -439,7 +441,7 @@ export default function CAGRCalculator() {
 
   // Generate Summary Text for Copy & Share
   const getSummaryText = () => {
-    let report = '';
+    let report: string;
     if (activeTab === 'point-to-point') {
       report = `📊 CAGR Investment Report — Toolique (https://www.toolique.in/calculators/cagr-calculator)
 --------------------------------------------------
@@ -577,7 +579,7 @@ Arithmetic Avg : ${multiYearResults?.arithmeticAverage.toFixed(2)}% p.a.
       disclaimers: [
         'CAGR represents smoothed geometric compounding and does not reflect intra-period volatility or drawdowns.',
         'Inflation-adjusted real returns assume a constant inflation rate compounding over the tenure.',
-        'Tax computation estimates apply standard capital gains rules (LTCG / slab rates) for Indian financial jurisdictions.',
+        'Equity tax: STCG 20% (held ≤ 12 months) or LTCG 12.5% on gains above ₹1.25 lakh per FY (transfers from 23 Jul 2024), plus 4% cess; debt/FD gains at slab rate plus cess. Surcharge ignored.',
       ],
       fileName: `CAGR_Report_${Math.round(initialValue)}_to_${Math.round(finalValue)}_${Date.now()}.pdf`,
     });
@@ -880,7 +882,7 @@ Arithmetic Avg : ${multiYearResults?.arithmeticAverage.toFixed(2)}% p.a.
                   <label className="text-xs font-bold text-zinc-500">Capital Gains Tax Rule</label>
                   <div className="grid grid-cols-3 gap-1.5">
                     {[
-                      { id: 'equity-ltcg', label: 'Equity LTCG (12.5%)' },
+                      { id: 'equity-ltcg', label: 'Equity (STCG 20% ≤1y / LTCG 12.5%)' },
                       { id: 'debt-slab', label: 'Debt / FD (Slab Rate)' },
                       { id: 'none', label: 'Tax-Free / None' }
                     ].map((tax) => (

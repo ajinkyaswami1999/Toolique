@@ -14,8 +14,9 @@ import SEO from '../components/SEO';
 import { Link, useNavigate } from 'react-router-dom';
 import { getToolCanonicalPath } from '../utils/canonicalRouting';
 import { useChristmasTheme } from '../utils/festiveTheme';
+import { TOOL_COUNT_LABEL } from '../data/siteStats';
 
-const categoryIcons: Record<string, React.ComponentType<any>> = {
+const categoryIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   finance: IndianRupee,
   civil: Hammer,
   architecture: Compass,
@@ -46,20 +47,20 @@ const categoryIcons: Record<string, React.ComponentType<any>> = {
 export default function Home() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
-  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  // Load search history
+  const [recentSearches, setRecentSearches] = useState<string[]>(() => {
+    try {
+      const savedSearches = localStorage.getItem('toolique_recent_searches');
+      if (savedSearches) return JSON.parse(savedSearches) as string[];
+    } catch {
+      // Storage unavailable or corrupt; fall back to defaults.
+    }
+    return ['gst calculator', 'sql formatter', 'sip planner', 'concrete mix'];
+  });
   const [featuredTab, setFeaturedTab] = useState<'trending' | 'dev' | 'finance' | 'civil'>('trending');
   const { isChristmas } = useChristmasTheme();
 
   const searchInputRef = useRef<HTMLInputElement>(null);
-
-  // Load search history
-  useEffect(() => {
-    try {
-      const savedSearches = localStorage.getItem('toolique_recent_searches');
-      if (savedSearches) setRecentSearches(JSON.parse(savedSearches));
-      else setRecentSearches(['gst calculator', 'sql formatter', 'sip planner', 'concrete mix']);
-    } catch (e) {}
-  }, []);
 
   // Keyboard shortcut Ctrl+K / Cmd+K listener
   useEffect(() => {
@@ -80,7 +81,9 @@ export default function Home() {
       setRecentSearches(updated);
       try {
         localStorage.setItem('toolique_recent_searches', JSON.stringify(updated));
-      } catch {}
+      } catch {
+        // Storage unavailable; recent searches just won't persist.
+      }
       navigate(`/tools?q=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
@@ -237,9 +240,9 @@ export default function Home() {
     },
     { 
       id: 'ai', 
-      title: 'AI Studio Assistants', 
-      badge: 'Client Sandbox',
-      desc: 'AI-assisted QA test cases, SQL generators, regex creators, and code analyzers without credentials.', 
+      title: 'Template Studio', 
+      badge: 'Offline Templates',
+      desc: 'Keyword-based starter templates for SQL queries, QA test cases and common regex patterns (no AI model).', 
       link: '/ai', 
       icon: Sparkles, 
       color: 'text-purple-700 dark:text-purple-300 bg-pastel-purple/30 border-pastel-purple/60 dark:bg-purple-950/40 dark:border-purple-800/60' 
@@ -299,7 +302,7 @@ export default function Home() {
     <div className="animate-fadeIn text-left">
       <SEO 
         title="Toolique | Free Online Tools for Work, Engineering, Finance & More" 
-        description="250+ free browser tools, financial calculators, SQL/JSON developer sandboxes, QA automation utilities, symbolic math calculators, and 3D printing studios. 100% private with no sign-up required."
+        description={`${TOOL_COUNT_LABEL} free browser tools: financial calculators, SQL/JSON developer sandboxes, QA utilities, symbolic math calculators, and 3D printing studios. Most run entirely in your browser, with no sign-up required.`}
         schemaMarkup={homeSchema}
       />
 
@@ -325,7 +328,7 @@ export default function Home() {
           aria-hidden="true"
         />
 
-        {/* Animated Background Ticker Rows of all 250+ tools */}
+        {/* Animated Background Ticker Rows of tools */}
         <HeroToolsBackground rowCount={6} />
 
         {/* Soft Radial Backing to guarantee 100% text readability over background marquee */}
@@ -341,13 +344,13 @@ export default function Home() {
             {isChristmas ? (
               <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-red-50/95 via-amber-50/95 to-emerald-50/95 dark:from-red-950/80 dark:via-emerald-950/80 dark:to-red-950/80 christmas-shimmer text-red-700 dark:text-emerald-300 border border-red-300/70 dark:border-emerald-700/70 shadow-xs backdrop-blur-sm">
                 <span className="christmas-star-twinkle text-amber-500">✦</span>
-                <span>Happy Holidays • 250+ Free Tools • Local Sandbox</span>
+                <span>Happy Holidays • {TOOL_COUNT_LABEL} Free Tools • Runs In Your Browser</span>
                 <span className="christmas-star-twinkle text-amber-500" style={{ animationDelay: '0.9s' }}>✦</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/90 dark:bg-zinc-900/90 text-indigo-800 dark:text-indigo-300 border border-pastel-indigo/50 shadow-xs backdrop-blur-sm">
                 <Sparkles className="w-3 h-3 text-indigo-500 animate-pulse" />
-                <span>✦ 250+ TOOLS • 100% FREE • ZERO SIGN-UP REQUIRED • LOCAL SANDBOX</span>
+                <span>✦ {TOOL_COUNT_LABEL} TOOLS • FREE • NO SIGN-UP REQUIRED • RUNS IN YOUR BROWSER</span>
               </span>
             )}
           </div>
@@ -368,7 +371,7 @@ export default function Home() {
           
           {/* Subtitle */}
           <p className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed max-w-2xl mx-auto font-semibold drop-shadow-xs">
-            250+ fast, browser-based tools for calculations, development, QA, engineering, design, and everyday tasks — free to use with no sign-up and no data tracking.
+            {TOOL_COUNT_LABEL} fast, browser-based tools for calculations, development, QA, engineering, design, and everyday tasks — free to use with no sign-up. Most tools process your data locally; analytics only run if you consent.
           </p>
 
           {/* Global Search Bar */}
@@ -380,7 +383,7 @@ export default function Home() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search 250+ tools (e.g. GST, SQL Formatter, SIP, JSON, Concrete, JWT...)"
+                placeholder={`Search ${TOOL_COUNT_LABEL} tools (e.g. GST, SQL Formatter, SIP, JSON, Concrete, JWT...)`}
                 className="w-full pl-10 pr-16 py-2.5 rounded-2xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-zinc-200/90 dark:border-zinc-800 text-xs font-semibold text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-pastel-indigo/30 shadow-sm transition"
               />
               <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none">
@@ -411,7 +414,7 @@ export default function Home() {
               to="/tools"
               className="px-4 py-2 rounded-2xl bg-zinc-950 hover:bg-zinc-850 dark:bg-white dark:hover:bg-zinc-100 text-white dark:text-zinc-950 font-extrabold text-xs shadow-md transition-all duration-200 active:scale-98 cursor-pointer flex items-center gap-1.5"
             >
-              <span>Explore All 250+ Tools</span>
+              <span>Explore All {TOOL_COUNT_LABEL} Tools</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
             <Link
@@ -440,16 +443,16 @@ export default function Home() {
           {/* Compact Stats Row */}
           <div className="pt-2 max-w-3xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
             <div className="py-2 px-3 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-900/80 backdrop-blur-md shadow-2xs">
-              <div className="text-base sm:text-lg font-black text-zinc-900 dark:text-white tracking-tight">250+</div>
+              <div className="text-base sm:text-lg font-black text-zinc-900 dark:text-white tracking-tight">{TOOL_COUNT_LABEL}</div>
               <div className="text-[9px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Online Tools</div>
             </div>
             <div className="py-2 px-3 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-900/80 backdrop-blur-md shadow-2xs">
-              <div className="text-base sm:text-lg font-black text-zinc-900 dark:text-white tracking-tight">19</div>
-              <div className="text-[9px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Specialized Suites</div>
+              <div className="text-base sm:text-lg font-black text-zinc-900 dark:text-white tracking-tight">{categories.length}</div>
+              <div className="text-[9px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Tool Categories</div>
             </div>
             <div className="py-2 px-3 rounded-2xl border border-pastel-emerald/50 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-900/80 backdrop-blur-md shadow-2xs">
-              <div className="text-base sm:text-lg font-black text-emerald-700 dark:text-emerald-400 tracking-tight">100%</div>
-              <div className="text-[9px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Private Sandbox</div>
+              <div className="text-base sm:text-lg font-black text-emerald-700 dark:text-emerald-400 tracking-tight">Local</div>
+              <div className="text-[9px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Processing (Most Tools)</div>
             </div>
             <div className="py-2 px-3 rounded-2xl border border-pastel-indigo/50 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-900/80 backdrop-blur-md shadow-2xs">
               <div className="text-base sm:text-lg font-black text-indigo-700 dark:text-indigo-400 tracking-tight">0</div>
@@ -756,7 +759,7 @@ export default function Home() {
               🔒 Are my calculations and developer inputs kept private?
             </h4>
             <p className="text-zinc-500 dark:text-zinc-400 font-medium">
-              Yes, 100%. Toolique tools execute client-side inside your browser sandbox. Your JSON payloads, SQL scripts, API auth headers, and tax inputs are never sent or stored on remote servers.
+              For most tools, yes: calculators, formatters and converters run entirely in your browser, so inputs like JSON payloads, SQL scripts and tax figures are not uploaded. A few tools need the network by design (for example the API tester, speed test or URL checks) and say so on the page. Analytics run only if you consent.
             </p>
           </div>
 
@@ -765,7 +768,7 @@ export default function Home() {
               ⚡ Do I need to create an account or pay a fee?
             </h4>
             <p className="text-zinc-500 dark:text-zinc-400 font-medium">
-              No. All 250+ calculators, generators, and learning academy tracks are completely free with zero registration or paywalls.
+              No. All {TOOL_COUNT_LABEL} calculators, generators, and learning academy tracks are free with no registration or paywalls.
             </p>
           </div>
 
@@ -797,7 +800,7 @@ export default function Home() {
           Ready to supercharge your workflow?
         </h2>
         <p className="text-xs md:text-sm text-zinc-400 max-w-lg mx-auto leading-relaxed font-medium relative z-10">
-          Access 250+ fast, client-side tools designed for builders, engineers, and analysts. No subscriptions, zero limits.
+          Access {TOOL_COUNT_LABEL} fast, browser-based tools designed for builders, engineers, and analysts. No subscriptions.
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-2 relative z-10">
           <Link

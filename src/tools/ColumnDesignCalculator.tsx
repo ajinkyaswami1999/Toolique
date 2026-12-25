@@ -1,5 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Ruler, Copy, Check, RotateCcw } from 'lucide-react';
+import {
+  MM_PER_INCH,
+  METERS_PER_FOOT,
+  STEEL_REBAR_FACTOR,
+  checkShortColumn,
+  lapLengthsMm,
+} from '../utils/civilMath';
+
+const num = (v: string) => {
+  const n = parseFloat(v);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
 
 export default function ColumnDesignCalculator() {
   const [width, setWidth] = useState<number>(12); // inches
@@ -9,52 +21,72 @@ export default function ColumnDesignCalculator() {
   const [rebarsSize, setRebarsSize] = useState<number>(16); // mm
   const [stirrupSize, setStirrupSize] = useState<number>(8); // mm
   const [stirrupSpacing, setStirrupSpacing] = useState<number>(6); // inches
+  const [fck, setFck] = useState<number>(20); // N/mm²
+  const [fy, setFy] = useState<number>(500); // N/mm²
   const [copied, setCopied] = useState<boolean>(false);
 
-  const [results, setResults] = useState({
-    concreteVol: 0,
-    mainSteelKg: 0,
-    stirrupSteelKg: 0,
-    totalSteelKg: 0,
-    shutteringSqm: 0,
-  });
-
-  useEffect(() => {
+  const results = useMemo(() => {
+    const empty = {
+      valid: false, concreteVol: 0, mainSteelKg: 0, stirrupSteelKg: 0, totalSteelKg: 0, shutteringSqm: 0,
+      lapCompressionMm: 0, lapTensionMm: 0, axialCapacityKN: 0, steelPct: 0, checks: [] as { label: string; pass: boolean; ref: string }[],
+    };
     // 1. Convert dimensions to meters
-    const wM = width * 0.0254;
-    const dM = depth * 0.0254;
-    const hM = height * 0.3048;
+    const wM = (width * MM_PER_INCH) / 1000;
+    const dM = (depth * MM_PER_INCH) / 1000;
+    const hM = height * METERS_PER_FOOT;
+    const spacingM = (stirrupSpacing * MM_PER_INCH) / 1000;
+    const coverM = 0.04; // 40 mm nominal cover for columns (IS 456 cl. 26.4.2.1)
+
+    // Inputs must be positive and the section must be larger than 2 × cover
+    if (![wM, dM, hM, spacingM].every((v) => Number.isFinite(v) && v > 0) || wM <= 2 * coverM || dM <= 2 * coverM) {
+      return empty;
+    }
 
     // 2. Concrete Volume
     const concreteVol = wM * dM * hM;
 
-    // 3. Main Rebars Steel Weight
-    // Each bar length = column height + standard hook/lap expansion (~0.5m lap length per bar)
-    const barLength = hM + 0.5;
-    const mainWeightPerM = (rebarsSize * rebarsSize) / 162.2;
+    // 3. Main bars: column height + one lap splice per bar.
+    // Column bars are lapped in compression: max(Ld,c, 24φ) — IS 456 cl. 26.2.5.1(c).
+    // Where the bars may see tension (moments / seismic), use max(Ld, 30φ).
+    const laps = lapLengthsMm(rebarsSize, fy, fck);
+    const barLength = hM + laps.compressionMm / 1000;
+    const mainWeightPerM = (rebarsSize * rebarsSize) / STEEL_REBAR_FACTOR;
     const mainSteelKg = rebarsCount * barLength * mainWeightPerM;
 
-    // 4. Stirrups (Ties) Calculation
-    // Total stirrups count = (Height / Spacing) + 1
-    const spacingM = stirrupSpacing * 0.0254;
+    // 4. Ties: count = floor(height / spacing) + 1; length = core perimeter + 2 hooks (~0.15 m)
     const stirrupCount = Math.floor(hM / spacingM) + 1;
-    // Length of single stirrup = Perimeter of column - concrete cover (assume 40mm on each of 4 sides)
-    const coverM = 0.04; // 40mm
-    const stirrupLength = 2 * (wM - 2 * coverM) + 2 * (dM - 2 * coverM) + 0.15; // +15cm hooks
-    const stirrupWeightPerM = (stirrupSize * stirrupSize) / 162.2;
+    const stirrupLength = 2 * (wM - 2 * coverM) + 2 * (dM - 2 * coverM) + 0.15;
+    const stirrupWeightPerM = (stirrupSize * stirrupSize) / STEEL_REBAR_FACTOR;
     const stirrupSteelKg = stirrupCount * stirrupLength * stirrupWeightPerM;
 
     // 5. Shuttering Area (Perimeter * Height)
     const shutteringSqm = 2 * (wM + dM) * hM;
 
-    setResults({
+    const check = checkShortColumn({
+      widthMm: wM * 1000,
+      depthMm: dM * 1000,
+      barCount: rebarsCount,
+      barDiaMm: rebarsSize,
+      tieDiaMm: stirrupSize,
+      tieSpacingMm: spacingM * 1000,
+      fck,
+      fy,
+    });
+
+    return {
+      valid: true,
       concreteVol: Number(concreteVol.toFixed(3)),
       mainSteelKg: Math.round(mainSteelKg),
       stirrupSteelKg: Math.round(stirrupSteelKg),
       totalSteelKg: Math.round(mainSteelKg + stirrupSteelKg),
       shutteringSqm: Number(shutteringSqm.toFixed(1)),
-    });
-  }, [width, depth, height, rebarsCount, rebarsSize, stirrupSize, stirrupSpacing]);
+      lapCompressionMm: Math.round(laps.compressionMm),
+      lapTensionMm: Math.round(laps.tensionMm),
+      axialCapacityKN: Math.round(check.axialCapacityKN),
+      steelPct: Number(check.steelPct.toFixed(2)),
+      checks: check.checks,
+    };
+  }, [width, depth, height, rebarsCount, rebarsSize, stirrupSize, stirrupSpacing, fck, fy]);
 
   const copyReport = () => {
     const text = `Column Structural Estimate (Toolique)
@@ -69,7 +101,14 @@ Stirrups   : ${results.stirrupSteelKg} kg
 Total Steel: ${results.totalSteelKg} kg
 Shuttering : ${results.shutteringSqm} m²
 ----------------------------------------
-Estimated u/s standard IS-456 reinforcement concrete limits.`;
+Concrete / Steel : M${fck} / Fe${fy}
+Steel ratio      : ${results.steelPct}% (IS 456: 0.8%–4% recommended, 6% max)
+Lap (compression): ${results.lapCompressionMm} mm  | Lap (tension): ${results.lapTensionMm} mm
+Pu (IS 456 cl. 39.3, short axially loaded): ${results.axialCapacityKN} kN
+${results.checks.map((c) => `${c.pass ? 'OK  ' : 'FAIL'} ${c.label} (${c.ref})`).join('\n')}
+----------------------------------------
+Preliminary estimate only — not a structural design. Slenderness, moments and
+seismic detailing (IS 13920) are not checked; have a structural engineer design the column.`;
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -83,6 +122,8 @@ Estimated u/s standard IS-456 reinforcement concrete limits.`;
     setRebarsSize(16);
     setStirrupSize(8);
     setStirrupSpacing(6);
+    setFck(20);
+    setFy(500);
   };
 
   return (
@@ -114,7 +155,7 @@ Estimated u/s standard IS-456 reinforcement concrete limits.`;
             <input
               type="number"
               value={width || ''}
-              onChange={(e) => setWidth(Math.max(0, parseInt(e.target.value) || 0))}
+              onChange={(e) => setWidth(num(e.target.value))}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-transparent text-sm text-slate-755 dark:text-slate-200 focus:border-teal-500 focus:outline-none"
             />
           </div>
@@ -125,7 +166,7 @@ Estimated u/s standard IS-456 reinforcement concrete limits.`;
             <input
               type="number"
               value={depth || ''}
-              onChange={(e) => setDepth(Math.max(0, parseInt(e.target.value) || 0))}
+              onChange={(e) => setDepth(num(e.target.value))}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-transparent text-sm text-slate-755 dark:text-slate-200 focus:border-teal-500 focus:outline-none"
             />
           </div>
@@ -136,9 +177,37 @@ Estimated u/s standard IS-456 reinforcement concrete limits.`;
             <input
               type="number"
               value={height || ''}
-              onChange={(e) => setHeight(Math.max(0, parseFloat(e.target.value) || 0))}
+              onChange={(e) => setHeight(num(e.target.value))}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-transparent text-sm text-slate-755 dark:text-slate-200 focus:border-teal-500 focus:outline-none"
             />
+          </div>
+        </div>
+
+        {/* Material grades */}
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-400 mb-1.5">Concrete Grade (fck)</label>
+            <select
+              value={fck}
+              onChange={(e) => setFck(parseFloat(e.target.value) || 20)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm text-slate-755 dark:text-slate-200 focus:border-teal-500 focus:outline-none"
+            >
+              {[20, 25, 30, 35, 40].map((g) => (
+                <option key={g} value={g}>M{g}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-400 mb-1.5">Steel Grade (fy)</label>
+            <select
+              value={fy}
+              onChange={(e) => setFy(parseFloat(e.target.value) || 500)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm text-slate-755 dark:text-slate-200 focus:border-teal-500 focus:outline-none"
+            >
+              {[415, 500, 550].map((g) => (
+                <option key={g} value={g}>Fe{g}</option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -203,7 +272,7 @@ Estimated u/s standard IS-456 reinforcement concrete limits.`;
             <input
               type="number"
               value={stirrupSpacing || ''}
-              onChange={(e) => setStirrupSpacing(Math.max(0, parseInt(e.target.value) || 0))}
+              onChange={(e) => setStirrupSpacing(num(e.target.value))}
               className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-transparent text-sm text-slate-755 dark:text-slate-200 focus:border-teal-500 focus:outline-none"
             />
           </div>
@@ -260,12 +329,40 @@ Estimated u/s standard IS-456 reinforcement concrete limits.`;
                 </span>
               </div>
             </div>
+
+            {!results.valid && (
+              <p className="text-[11px] text-rose-500">Enter positive dimensions (section larger than 2 × 40 mm cover) and tie spacing.</p>
+            )}
+
+            {results.valid && (
+              <div className="border-t border-slate-100 dark:border-slate-800/60 pt-4 space-y-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Steel ratio</span>
+                  <span className="font-mono font-bold">{results.steelPct}%</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Lap length (compression / tension)</span>
+                  <span className="font-mono font-bold">{results.lapCompressionMm} / {results.lapTensionMm} mm</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Axial capacity Pu (cl. 39.3)</span>
+                  <span className="font-mono font-bold">{results.axialCapacityKN} kN</span>
+                </div>
+                <ul className="pt-1 space-y-1">
+                  {results.checks.map((c) => (
+                    <li key={c.label} className={c.pass ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
+                      {c.pass ? '✓' : '✗'} {c.label} <span className="text-slate-400">({c.ref})</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
 
         <div className="mt-8 pt-4 border-t border-slate-100 dark:border-slate-800/60 text-[10px] text-slate-400 leading-relaxed">
           <p>
-            Main rebars calculate hook overlap allowance. Stirrups length assumes a standard 40mm concrete cover protection u/s code rules.
+            Preliminary estimate, not a structural design. Main bar length = storey height + one compression lap, max(Ld, 24φ) per IS 456 cl. 26.2.5.1 (use max(Ld, 30φ) where bars can go into tension). Pu = 0.4·fck·Ac + 0.67·fy·Asc applies only to short, axially loaded columns (IS 456 cl. 39.3); slenderness, moments and IS 13920 seismic detailing are not checked. Ties assume 40 mm cover.
           </p>
         </div>
       </div>

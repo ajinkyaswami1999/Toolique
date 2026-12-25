@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import SEO from '../components/SEO';
+import { arcElasticity, marginalArc, linearMarket } from './economics/economicsMath';
 import { downloadPdfReport } from '../utils/pdf';
 import { CopyButton, ShareWhatsApp } from '../components/common';
 
@@ -356,7 +357,7 @@ export default function EconomicsCalculator() {
   const [pedQ2, setPedQ2] = useState<number>(80);
   const [pedP1, setPedP1] = useState<number>(50);
   const [pedP2, setPedP2] = useState<number>(60);
-  const [pedUseMidpoint, setPedUseMidpoint] = useState<boolean>(false);
+  const [pedUseMidpoint, setPedUseMidpoint] = useState<boolean>(true); // arc (midpoint) by default
 
   // YED
   const [yedQ1, setYedQ1] = useState<number>(100);
@@ -515,9 +516,8 @@ export default function EconomicsCalculator() {
       case 'ped': {
         const deltaQ = pedQ2 - pedQ1;
         const deltaP = pedP2 - pedP1;
-        let pctQ = 0;
-        let pctP = 0;
-        let pedValue = 0;
+        let pctQ: number;
+        let pctP: number;
 
         if (pedUseMidpoint) {
           const avgQ = (pedQ1 + pedQ2) / 2;
@@ -529,14 +529,19 @@ export default function EconomicsCalculator() {
           pctP = pedP1 !== 0 ? (deltaP / pedP1) * 100 : 0;
         }
 
-        pedValue = pctP !== 0 ? pctQ / pctP : 0;
+        const pedOrNull = arcElasticity(pedQ1, pedQ2, pedP1, pedP2, pedUseMidpoint ? 'midpoint' : 'point');
+        const pedValue = pedOrNull ?? NaN;
         const absPed = Math.abs(pedValue);
 
         let classification = 'Inelastic Demand';
         let badgeColor = 'text-amber-600 bg-amber-50 dark:bg-amber-950/40 border-amber-200';
         let interpretation = 'Consumers are relatively unresponsive to price changes. A price increase will increase Total Revenue.';
 
-        if (absPed === 0) {
+        if (pedOrNull === null) {
+          classification = 'Undefined (price unchanged or zero base value)';
+          badgeColor = 'text-zinc-600 bg-zinc-50 dark:bg-zinc-900/40 border-zinc-200';
+          interpretation = 'Elasticity cannot be computed: the price must change between the two points and base values must be non-zero.';
+        } else if (absPed === 0) {
           classification = 'Perfectly Inelastic Demand (|PED| = 0)';
           badgeColor = 'text-blue-600 bg-blue-50 dark:bg-blue-950/40 border-blue-200';
           interpretation = 'Quantity demanded does not change at all when price changes (e.g. life-saving medicine).';
@@ -555,8 +560,8 @@ export default function EconomicsCalculator() {
         const deltaTR = tr2 - tr1;
 
         return {
-          primaryValue: `${pedValue.toFixed(2)}`,
-          primaryLabel: 'Price Elasticity of Demand (PED)',
+          primaryValue: pedOrNull === null ? 'Undefined' : `${pedValue.toFixed(2)}`,
+          primaryLabel: pedUseMidpoint ? 'Price Elasticity of Demand (PED, midpoint/arc)' : 'Price Elasticity of Demand (PED, point from initial values)',
           classification,
           badgeColor,
           interpretation,
@@ -569,8 +574,8 @@ export default function EconomicsCalculator() {
             pedUseMidpoint
               ? `4. Midpoint %ΔP = (${deltaP} / ${((pedP1 + pedP2)/2).toFixed(1)}) × 100 = ${pctP.toFixed(2)}%`
               : `4. Standard %ΔP = (${deltaP} / ${pedP1}) × 100 = ${pctP.toFixed(2)}%`,
-            `5. PED = %ΔQ ÷ %ΔP = (${pctQ.toFixed(2)}%) ÷ (${pctP.toFixed(2)}%) = ${pedValue.toFixed(2)}`,
-            `6. Absolute Elasticity |PED| = ${absPed.toFixed(2)} → ${classification}`,
+            `5. PED = %ΔQ ÷ %ΔP = (${pctQ.toFixed(2)}%) ÷ (${pctP.toFixed(2)}%) = ${pedOrNull === null ? 'undefined' : pedValue.toFixed(2)}`,
+            `6. Absolute Elasticity |PED| = ${pedOrNull === null ? 'undefined' : absPed.toFixed(2)} → ${classification}`,
             `7. Total Revenue Impact: TR changed from ₹${tr1.toLocaleString('en-IN')} to ₹${tr2.toLocaleString('en-IN')} (${deltaTR >= 0 ? '+' : ''}₹${deltaTR.toLocaleString('en-IN')})`
           ]
         };
@@ -656,15 +661,22 @@ export default function EconomicsCalculator() {
       case 'pes': {
         const deltaQ = pesQS2 - pesQS1;
         const deltaP = pesP2 - pesP1;
-        const pctQ = pesQS1 !== 0 ? (deltaQ / pesQS1) * 100 : 0;
-        const pctP = pesP1 !== 0 ? (deltaP / pesP1) * 100 : 0;
-        const pesValue = pctP !== 0 ? pctQ / pctP : 0;
+        // Midpoint (arc) method: symmetric between the two points
+        const avgQs = (pesQS1 + pesQS2) / 2;
+        const avgPs = (pesP1 + pesP2) / 2;
+        const pctQ = avgQs !== 0 ? (deltaQ / avgQs) * 100 : 0;
+        const pctP = avgPs !== 0 ? (deltaP / avgPs) * 100 : 0;
+        const pesOrNull = arcElasticity(pesQS1, pesQS2, pesP1, pesP2, 'midpoint');
+        const pesValue = pesOrNull ?? NaN;
 
         let classification = 'Inelastic Supply (PES < 1)';
         let badgeColor = 'text-amber-600 bg-amber-50 dark:bg-amber-950/40 border-amber-200';
         let interpretation = 'Suppliers cannot quickly adjust output to price shifts (e.g., agricultural crops, heavy industrial machinery).';
 
-        if (pesValue > 1) {
+        if (pesOrNull === null) {
+          classification = 'Undefined (price unchanged or zero base value)';
+          interpretation = 'Elasticity cannot be computed unless the price changes between the two points.';
+        } else if (pesValue > 1) {
           classification = 'Elastic Supply (PES > 1)';
           badgeColor = 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200';
           interpretation = 'Suppliers can easily ramp up production when market price increases.';
@@ -675,15 +687,15 @@ export default function EconomicsCalculator() {
         }
 
         return {
-          primaryValue: `${pesValue.toFixed(2)}`,
-          primaryLabel: 'Price Elasticity of Supply (PES)',
+          primaryValue: pesOrNull === null ? 'Undefined' : `${pesValue.toFixed(2)}`,
+          primaryLabel: 'Price Elasticity of Supply (PES, midpoint/arc)',
           classification,
           badgeColor,
           interpretation,
           steps: [
-            `1. %ΔQ_s = ((${pesQS2} - ${pesQS1}) / ${pesQS1}) × 100 = ${pctQ.toFixed(2)}%`,
-            `2. %ΔP = ((${pesP2} - ${pesP1}) / ${pesP1}) × 100 = ${pctP.toFixed(2)}%`,
-            `3. PES = %ΔQ_s ÷ %ΔP = ${pctQ.toFixed(2)}% ÷ ${pctP.toFixed(2)}% = ${pesValue.toFixed(2)}`,
+            `1. Midpoint %ΔQ_s = ((${pesQS2} - ${pesQS1}) / ${avgQs.toFixed(2)}) × 100 = ${pctQ.toFixed(2)}%`,
+            `2. Midpoint %ΔP = ((${pesP2} - ${pesP1}) / ${avgPs.toFixed(2)}) × 100 = ${pctP.toFixed(2)}%`,
+            `3. PES = %ΔQ_s ÷ %ΔP = ${pctQ.toFixed(2)}% ÷ ${pctP.toFixed(2)}% = ${pesOrNull === null ? 'undefined' : pesValue.toFixed(2)}`,
             `4. Supply Behavior: ${classification}`
           ]
         };
@@ -693,18 +705,20 @@ export default function EconomicsCalculator() {
       case 'mc': {
         const deltaTC = mcTC2 - mcTC1;
         const deltaQ = mcQ2 - mcQ1;
-        const mcValue = deltaQ !== 0 ? deltaTC / deltaQ : 0;
+        const mcOrNull = marginalArc(mcTC1, mcTC2, mcQ1, mcQ2);
+        const mcValue = mcOrNull ?? NaN;
 
         return {
-          primaryValue: `₹${mcValue.toFixed(2)} / unit`,
+          primaryValue: mcOrNull === null ? 'Undefined (ΔQ = 0)' : `₹${mcValue.toFixed(2)} / unit`,
           primaryLabel: 'Marginal Cost (MC)',
-          classification: `Incremental Cost: ₹${mcValue.toFixed(2)} per additional unit`,
+          classification: mcOrNull === null ? 'Output must change to compute MC' : `Incremental Cost: ₹${mcValue.toFixed(2)} per additional unit`,
           badgeColor: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200',
-          interpretation: `Every extra unit produced in this range adds approximately ₹${mcValue.toFixed(2)} to total operating expenditure.`,
+          interpretation: mcOrNull === null ? 'ΔQ is zero, so marginal cost is undefined.' : `Every extra unit produced in this range adds on average ₹${mcValue.toFixed(2)} to total cost (arc marginal cost).`,
           steps: [
             `1. Change in Total Cost (ΔTC) = ₹${mcTC2.toLocaleString('en-IN')} - ₹${mcTC1.toLocaleString('en-IN')} = ₹${deltaTC.toLocaleString('en-IN')}`,
             `2. Change in Output Quantity (ΔQ) = ${mcQ2} - ${mcQ1} = ${deltaQ} units`,
-            `3. Marginal Cost (MC) = ΔTC ÷ ΔQ = ₹${deltaTC.toLocaleString('en-IN')} ÷ ${deltaQ} = ₹${mcValue.toFixed(2)} per unit`
+            `3. Marginal Cost (MC) = ΔTC ÷ ΔQ = ₹${deltaTC.toLocaleString('en-IN')} ÷ ${deltaQ} = ${mcOrNull === null ? 'undefined' : `₹${mcValue.toFixed(2)} per unit`}`,
+            `Method: arc (average incremental) marginal cost over the interval, not the instantaneous derivative.`
           ]
         };
       }
@@ -713,18 +727,19 @@ export default function EconomicsCalculator() {
       case 'mr': {
         const deltaTR = mrTR2 - mrTR1;
         const deltaQ = mrQ2 - mrQ1;
-        const mrValue = deltaQ !== 0 ? deltaTR / deltaQ : 0;
+        const mrOrNull = marginalArc(mrTR1, mrTR2, mrQ1, mrQ2);
+        const mrValue = mrOrNull ?? NaN;
 
         return {
-          primaryValue: `₹${mrValue.toFixed(2)} / unit`,
+          primaryValue: mrOrNull === null ? 'Undefined (ΔQ = 0)' : `₹${mrValue.toFixed(2)} / unit`,
           primaryLabel: 'Marginal Revenue (MR)',
-          classification: `Incremental Revenue: ₹${mrValue.toFixed(2)} per additional unit`,
+          classification: mrOrNull === null ? 'Quantity must change to compute MR' : `Incremental Revenue: ₹${mrValue.toFixed(2)} per additional unit`,
           badgeColor: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200',
-          interpretation: `Selling an extra unit in this range generates ₹${mrValue.toFixed(2)} of additional gross revenue.`,
+          interpretation: mrOrNull === null ? 'ΔQ is zero, so marginal revenue is undefined.' : `Selling an extra unit in this range generates on average ₹${mrValue.toFixed(2)} of additional gross revenue.`,
           steps: [
             `1. Change in Total Revenue (ΔTR) = ₹${mrTR2.toLocaleString('en-IN')} - ₹${mrTR1.toLocaleString('en-IN')} = ₹${deltaTR.toLocaleString('en-IN')}`,
             `2. Change in Quantity (ΔQ) = ${mrQ2} - ${mrQ1} = ${deltaQ} units`,
-            `3. Marginal Revenue (MR) = ΔTR ÷ ΔQ = ₹${deltaTR.toLocaleString('en-IN')} ÷ ${deltaQ} = ₹${mrValue.toFixed(2)} per unit`
+            `3. Marginal Revenue (MR) = ΔTR ÷ ΔQ = ₹${deltaTR.toLocaleString('en-IN')} ÷ ${deltaQ} = ${mrOrNull === null ? 'undefined' : `₹${mrValue.toFixed(2)} per unit`}`
           ]
         };
       }
@@ -894,7 +909,8 @@ export default function EconomicsCalculator() {
             `1. Market Equilibrium Price (P_eq) = ₹${psEqP}`,
             `2. Minimum Supply Price (P_min) = ₹${psMinP}`,
             `3. Market Equilibrium Quantity (Q_eq) = ${psEqQ} units`,
-            `4. Producer Surplus = 0.5 × (P_eq - P_min) × Q_eq = 0.5 × (₹${psEqP} - ₹${psMinP}) × ${psEqQ} = ₹${psValue.toLocaleString('en-IN')}`
+            `4. Producer Surplus = 0.5 × (P_eq - P_min) × Q_eq = 0.5 × (₹${psEqP} - ₹${psMinP}) × ${psEqQ} = ₹${psValue.toLocaleString('en-IN')}`,
+            `Note: the triangle formula assumes a linear supply curve with zero quantity at P_min. If suppliers offer a positive quantity at price 0, use the Market Equilibrium calculator (trapezoid).`
           ]
         };
       }
@@ -906,8 +922,10 @@ export default function EconomicsCalculator() {
         const qEq = eqDemandA - eqDemandB * pEq;
 
         const maxDemandP = eqDemandB > 0 ? eqDemandA / eqDemandB : 0;
-        const cs = 0.5 * Math.max(0, maxDemandP - pEq) * Math.max(0, qEq);
-        const ps = 0.5 * Math.max(0, pEq) * Math.max(0, qEq);
+        // Exact surpluses for linear curves (PS is a trapezoid when the supply intercept is positive)
+        const market = linearMarket(eqDemandA, eqDemandB, eqSupplyC, eqSupplyD);
+        const cs = market.valid ? market.cs : 0;
+        const ps = market.valid ? market.ps : 0;
         const totalSurplus = cs + ps;
 
         return {

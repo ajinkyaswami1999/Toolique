@@ -6,7 +6,6 @@ import {
   RefreshCw,
   AlertCircle,
   Sparkles,
-  TrendingUp,
   Calendar,
   Calculator,
   Wallet,
@@ -52,7 +51,9 @@ const currencies: Currency[] = [
   { code: 'QAR', name: 'Qatari Riyal', symbol: 'ر.ق', flag: '🇶🇦' },
 ];
 
-// Fallback rates where USD = 1.0
+// Offline fallback rates (USD = 1.0). Approximate snapshot only — used when every rate API is unreachable,
+// and always shown to the user as such.
+const FALLBACK_AS_OF = 'mid-2024, approximate';
 const fallbackRates: Record<string, number> = {
   USD: 1.0,
   INR: 83.50,
@@ -88,6 +89,7 @@ export default function CurrencyConverter() {
   const [rates, setRates] = useState<Record<string, number>>(fallbackRates);
   const [lastUpdated, setLastUpdated] = useState<string>('');
   const [syncStatus, setSyncStatus] = useState<'loading' | 'success' | 'error'>('loading');
+  const [rateSource, setRateSource] = useState<string>('');
 
   // Search & custom dropdown selector state
   const [showFromSearch, setShowFromSearch] = useState<boolean>(false);
@@ -97,23 +99,11 @@ export default function CurrencyConverter() {
 
   // Favorites & History
   const [favorites, setFavorites] = useState<string[][]>([]);
-  const [history, setHistory] = useState<any[]>([]);
+  const [history, setHistory] = useState<{ id: string; from: string; to: string; val: number }[]>([]);
 
   // Share indicators
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [copiedText, setCopiedText] = useState<boolean>(false);
-
-  // Seeded Random Generator for static Charts & mock stats
-  const getSeededRandom = (seedStr: string) => {
-    let hash = 0;
-    for (let i = 0; i < seedStr.length; i++) {
-      hash = seedStr.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    return () => {
-      const x = Math.sin(hash++) * 10000;
-      return x - Math.floor(x);
-    };
-  };
 
   // --- Live Rates API Crawler ---
   useEffect(() => {
@@ -150,8 +140,9 @@ export default function CurrencyConverter() {
           });
 
           setRates(ratesObj);
+          setRateSource(new URL(url).hostname);
           setSyncStatus('success');
-          setLastUpdated(updatedTime ? new Date(updatedTime).toLocaleString('en-IN') : new Date().toLocaleString('en-IN'));
+          setLastUpdated(updatedTime ? new Date(updatedTime).toLocaleString('en-IN') : 'time not provided by source');
           return; // Success, terminate loops
         } catch (e) {
           console.warn(`Exchange rate gateway failed: ${url}`, e);
@@ -174,7 +165,9 @@ export default function CurrencyConverter() {
       if (toParam) setToCurrency(toParam.toUpperCase());
       if (valParam) setAmount(valParam);
       if (modeParam) setActiveMode(modeParam as WorkspaceMode);
-    } catch (e) {}
+    } catch {
+      // ignore malformed URL parameters
+    }
 
     // Load local storage items
     const favs = localStorage.getItem('toolique_curr_favs');
@@ -222,12 +215,6 @@ export default function CurrencyConverter() {
     return val * currentRate;
   }, [amount, currentRate]);
 
-  // Dynamic fluctuation change % (Seeded on currencies to keep stable)
-  const rateFluctuation = useMemo(() => {
-    const rng = getSeededRandom(fromCurrency + toCurrency + 'fluct');
-    const percent = (rng() * 1.2 - 0.6).toFixed(2);
-    return parseFloat(percent);
-  }, [fromCurrency, toCurrency]);
 
   // --- Search Filter Lists ---
   const filteredFromCurrencies = useMemo(() => {
@@ -285,7 +272,7 @@ export default function CurrencyConverter() {
   const copyConversionText = () => {
     const fromSymbol = currencies.find(c => c.code === fromCurrency)?.symbol || '';
     const toSymbol = currencies.find(c => c.code === toCurrency)?.symbol || '';
-    const text = `${fromSymbol}${amount} ${fromCurrency} = ${toSymbol}${conversionResult.toFixed(precision)} ${toCurrency}\nRate: 1 ${fromCurrency} = ${currentRate.toFixed(6)} ${toCurrency}\nUpdated: ${lastUpdated || 'Toolique live markets'}`;
+    const text = `${fromSymbol}${amount} ${fromCurrency} = ${toSymbol}${conversionResult.toFixed(precision)} ${toCurrency}\nRate: 1 ${fromCurrency} = ${currentRate.toFixed(6)} ${toCurrency}\nUpdated: ${syncStatus === 'success' ? `${lastUpdated} (${rateSource})` : `offline fallback rates, ${FALLBACK_AS_OF}`}`;
     navigator.clipboard.writeText(text);
     setCopiedText(true);
     setTimeout(() => setCopiedText(false), 2000);
@@ -294,7 +281,7 @@ export default function CurrencyConverter() {
   // --- Favorites Handler ---
   const toggleFavorite = () => {
     const isFav = favorites.some((f) => f[0] === fromCurrency && f[1] === toCurrency);
-    let updated = [];
+    let updated: string[][];
     if (isFav) {
       updated = favorites.filter((f) => !(f[0] === fromCurrency && f[1] === toCurrency));
     } else {
@@ -326,7 +313,7 @@ export default function CurrencyConverter() {
 
   // --- Historical Rate Selector states ---
   const [historicalDate, setHistoricalDate] = useState<string>(new Date().toISOString().split('T')[0]);
-  const [historicalRates, setHistoricalRates] = useState<Record<string, number>>(fallbackRates);
+  const [historicalRates, setHistoricalRates] = useState<Record<string, number>>({});
   const [histSyncStatus, setHistSyncStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
 
   // Trigger historical rate download
@@ -340,37 +327,27 @@ export default function CurrencyConverter() {
         if (!res.ok) throw new Error('Failed to load date rates');
         const data = await res.json();
         
-        let fetched: Record<string, number> = {};
+        const fetched: Record<string, number> = {};
         if (data && data.usd) {
           Object.keys(data.usd).forEach(k => {
             fetched[k.toUpperCase()] = data.usd[k];
           });
         }
-        const ratesObj: Record<string, number> = {};
-        Object.keys(fallbackRates).forEach((code) => {
-          ratesObj[code] = fetched[code] || fallbackRates[code];
-        });
-        setHistoricalRates(ratesObj);
+        // Only real data for that date — no substitution with today's or fallback rates.
+        setHistoricalRates(fetched);
         setHistSyncStatus('success');
-      } catch (e) {
-        // Safe seeded mock fallback for date if network fails
-        const rng = getSeededRandom(historicalDate + 'seed');
-        const simulated: Record<string, number> = {};
-        Object.keys(fallbackRates).forEach((code) => {
-          const variance = (rng() * 0.1 - 0.05); // +/-5%
-          simulated[code] = fallbackRates[code] * (1 + variance);
-        });
-        setHistoricalRates(simulated);
-        setHistSyncStatus('success');
+      } catch {
+        setHistoricalRates({});
+        setHistSyncStatus('error');
       }
     };
     fetchHistorical();
   }, [historicalDate, activeMode]);
 
   const historicalRate = useMemo(() => {
-    const fromR = historicalRates[fromCurrency] || fallbackRates[fromCurrency];
-    const toR = historicalRates[toCurrency] || fallbackRates[toCurrency];
-    return fromR > 0 ? toR / fromR : 0;
+    const fromR = historicalRates[fromCurrency];
+    const toR = historicalRates[toCurrency];
+    return fromR > 0 && toR > 0 ? toR / fromR : 0;
   }, [historicalRates, fromCurrency, toCurrency]);
 
   const historicalResult = useMemo(() => {
@@ -444,79 +421,6 @@ export default function CurrencyConverter() {
     });
   }, [amount, fromCurrency, rates]);
 
-  // --- Interactive Seeded Charts Walk ---
-  const [chartRange, setChartRange] = useState<string>('1M');
-  const [chartType, setChartType] = useState<'area' | 'line'>('area');
-  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
-
-  const chartData = useMemo(() => {
-    const rng = getSeededRandom(fromCurrency + toCurrency + chartRange + 'chart_walk');
-    let pointsCount = 30;
-    if (chartRange === '7D') pointsCount = 7;
-    if (chartRange === '3M') pointsCount = 90;
-    if (chartRange === '6M') pointsCount = 180;
-    if (chartRange === '1Y') pointsCount = 365;
-    if (chartRange === '5Y') pointsCount = 260; // weekly steps
-
-    const list = [];
-    let currentWalkRate = currentRate * 0.96; // Offset slightly lower
-    const step = 0.005;
-
-    for (let i = 0; i < pointsCount; i++) {
-      const change = (rng() * 2 - 1) * step * currentWalkRate;
-      currentWalkRate += change;
-      
-      const dateOffset = (pointsCount - 1 - i) * 24 * 60 * 60 * 1000;
-      const date = new Date(Date.now() - dateOffset).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric'
-      });
-
-      list.push({ date, rate: currentWalkRate });
-    }
-
-    // Replace the final point with the exact current live rate
-    if (list.length > 0) {
-      list[list.length - 1].rate = currentRate;
-    }
-
-    const ratesOnly = list.map(item => item.rate);
-    const high = Math.max(...ratesOnly);
-    const low = Math.min(...ratesOnly);
-    const avg = ratesOnly.reduce((a, b) => a + b, 0) / ratesOnly.length;
-    const diffPercent = ((currentRate - list[0].rate) / list[0].rate) * 100;
-
-    return {
-      list,
-      high,
-      low,
-      avg,
-      diffPercent
-    };
-  }, [currentRate, fromCurrency, toCurrency, chartRange]);
-
-  // Render SVG charts math coordinates
-  const svgCoordinates = useMemo(() => {
-    if (!chartData.list || chartData.list.length === 0) return { path: '', area: '', points: [] };
-    const width = 680;
-    const height = 240;
-    const ratesOnly = chartData.list.map(p => p.rate);
-    const maxVal = Math.max(...ratesOnly);
-    const minVal = Math.min(...ratesOnly);
-    const valRange = maxVal - minVal || 1;
-
-    const points = chartData.list.map((p, idx) => {
-      const x = (idx / (chartData.list.length - 1)) * (width - 40) + 20;
-      const y = height - ((p.rate - minVal) / valRange) * (height - 60) - 30;
-      return { x, y, rate: p.rate, date: p.date };
-    });
-
-    const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
-    const area = `${path} L ${points[points.length - 1].x} ${height} L ${points[0].x} ${height} Z`;
-
-    return { path, area, points };
-  }, [chartData]);
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto text-left">
@@ -529,7 +433,7 @@ export default function CurrencyConverter() {
           </div>
           <div>
             <h3 className="font-extrabold text-zinc-900 dark:text-white text-sm">Global Exchange Desk</h3>
-            <p className="text-[10px] text-zinc-500 dark:text-zinc-400 font-medium">Synced with interbank exchange registries</p>
+            <p className="text-[10px] text-zinc-500 dark:text-zinc-400 font-medium">Mid-market reference rates from open.er-api.com / exchangerate-api.com</p>
           </div>
         </div>
 
@@ -537,19 +441,19 @@ export default function CurrencyConverter() {
         {syncStatus === 'loading' && (
           <span className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/30 dark:border-zinc-800/30 px-3 py-1 rounded-lg flex items-center gap-1.5 shadow-sm">
             <RefreshCw className="w-3 h-3 animate-spin text-zinc-500" />
-            <span>Syncing live markets...</span>
+            <span>Fetching latest rates...</span>
           </span>
         )}
         {syncStatus === 'success' && (
           <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-lg flex items-center gap-1.5 shadow-sm">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Live rates active ({lastUpdated})</span>
+            <span>Rates from {rateSource || 'API'} · updated {lastUpdated}</span>
           </span>
         )}
         {syncStatus === 'error' && (
           <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-3 py-1 rounded-lg flex items-center gap-1.5 shadow-sm">
             <AlertCircle className="w-3.5 h-3.5 text-rose-500" />
-            <span>Fallback rates active</span>
+            <span>Offline fallback rates (as of {FALLBACK_AS_OF}) — not live</span>
           </span>
         )}
       </div>
@@ -773,14 +677,14 @@ export default function CurrencyConverter() {
                       <span className="font-mono font-bold text-zinc-800 dark:text-zinc-200">1 {toCurrency} = {reverseRate.toFixed(5)} {fromCurrency}</span>
                     </div>
                     <div className="flex justify-between items-center text-xs">
-                      <span className="font-bold text-zinc-500">Fluctuation Today:</span>
-                      <span className={`font-mono font-bold flex items-center ${rateFluctuation >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
-                        {rateFluctuation >= 0 ? '+' : ''}{rateFluctuation}%
+                      <span className="font-bold text-zinc-500">Rate as of:</span>
+                      <span className="font-mono font-bold text-zinc-800 dark:text-zinc-200">
+                        {syncStatus === 'success' ? lastUpdated : `offline fallback (${FALLBACK_AS_OF})`}
                       </span>
                     </div>
                   </div>
                   <div className="text-[9px] text-zinc-450 dark:text-zinc-500 font-semibold leading-relaxed border-t border-zinc-200/50 dark:border-zinc-800/80 pt-2 break-words">
-                    <strong>Reference Rates Notice:</strong> Excludes retail bank markup fees. Standard interbank values plotted locally.
+                    <strong>Reference Rates Notice:</strong> Mid-market rates exclude bank/card markups. Not for trading.
                   </div>
                 </div>
               </div>
@@ -917,6 +821,12 @@ export default function CurrencyConverter() {
                   <h3 className="text-sm font-black text-zinc-900 dark:text-white uppercase tracking-wider">Historical Currency lookup</h3>
                   <p className="text-[10px] text-zinc-400 font-semibold mt-0.5">Evaluate what currency conversions were worth on a specific historical date.</p>
                 </div>
+                {histSyncStatus === 'error' && (
+                  <span className="text-[10px] text-rose-500 font-bold flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    <span>Rates for this date could not be loaded — no value shown.</span>
+                  </span>
+                )}
                 {histSyncStatus === 'loading' && (
                   <span className="text-[10px] text-indigo-500 font-bold flex items-center gap-1.5">
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -992,7 +902,7 @@ export default function CurrencyConverter() {
                     <div className="flex justify-between">
                       <span className="font-bold text-zinc-500">Growth Difference:</span>
                       <span className={`font-mono font-bold ${currentRate >= historicalRate ? 'text-emerald-600' : 'text-rose-500'}`}>
-                        {currentRate >= historicalRate ? '+' : ''}{(((currentRate - historicalRate) / historicalRate) * 100).toFixed(2)}%
+                        {currentRate >= historicalRate ? '+' : ''}{historicalRate > 0 ? (((currentRate - historicalRate) / historicalRate) * 100).toFixed(2) : '—'}%
                       </span>
                     </div>
                   </div>
@@ -1232,171 +1142,6 @@ export default function CurrencyConverter() {
             </div>
           )}
 
-          {/* INTERACTIVE HISTORICAL CHART CARD */}
-          <div className="p-6 rounded-3xl bg-white dark:bg-zinc-900/40 border border-zinc-200/60 dark:border-zinc-800/60 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-5">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-              <div>
-                <h3 className="text-sm font-black text-zinc-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-                  <TrendingUp className="w-4 h-4 text-indigo-500" />
-                  <span>Exchange Rate trends ({fromCurrency} ➔ {toCurrency})</span>
-                </h3>
-                <p className="text-[10px] text-zinc-400 font-semibold mt-0.5">Explore volatility graphs and historical values.</p>
-              </div>
-
-              {/* Controls */}
-              <div className="flex gap-2">
-                {/* Interval selector */}
-                <div className="flex bg-zinc-100 dark:bg-zinc-950 p-1 rounded-xl">
-                  {['7D', '1M', '6M', '1Y', '5Y'].map((range) => (
-                    <button
-                      key={range}
-                      onClick={() => {
-                        setChartRange(range);
-                        setHoverIndex(null);
-                      }}
-                      className={`px-2 py-1 text-[9px] font-black rounded-lg transition duration-200 ${
-                        chartRange === range
-                          ? 'bg-white dark:bg-zinc-900 shadow-sm text-indigo-600 dark:text-indigo-400'
-                          : 'text-zinc-500 hover:text-zinc-700'
-                      }`}
-                    >
-                      {range}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Line vs Area toggle */}
-                <div className="flex bg-zinc-100 dark:bg-zinc-950 p-1 rounded-xl">
-                  {(['area', 'line'] as const).map((type) => (
-                    <button
-                      key={type}
-                      onClick={() => setChartType(type)}
-                      className={`px-2 py-1 text-[9px] font-black rounded-lg capitalize transition duration-200 ${
-                        chartType === type
-                          ? 'bg-white dark:bg-zinc-900 shadow-sm text-indigo-600'
-                          : 'text-zinc-500 hover:text-zinc-700'
-                      }`}
-                    >
-                      {type}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Statistics Row */}
-            <div className="grid grid-cols-4 gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/60 font-mono text-[10px] font-bold text-zinc-500">
-              <div>
-                <span className="text-[9px] text-zinc-400 font-bold block">1M FLUCTUATE</span>
-                <span className={chartData.diffPercent >= 0 ? 'text-emerald-500' : 'text-rose-500'}>
-                  {chartData.diffPercent >= 0 ? '▲' : '▼'} {chartData.diffPercent.toFixed(2)}%
-                </span>
-              </div>
-              <div>
-                <span className="text-[9px] text-zinc-400 font-bold block">PERIOD HIGH</span>
-                <span className="text-zinc-800 dark:text-zinc-200">{chartData.high.toFixed(4)}</span>
-              </div>
-              <div>
-                <span className="text-[9px] text-zinc-400 font-bold block">PERIOD LOW</span>
-                <span className="text-zinc-800 dark:text-zinc-200">{chartData.low.toFixed(4)}</span>
-              </div>
-              <div>
-                <span className="text-[9px] text-zinc-400 font-bold block">PERIOD AVERAGE</span>
-                <span className="text-zinc-800 dark:text-zinc-200">{chartData.avg.toFixed(4)}</span>
-              </div>
-            </div>
-
-            {/* SVG Render Canvas */}
-            <div className="relative pt-4 bg-zinc-50/30 dark:bg-zinc-950/20 rounded-2xl border border-zinc-150/40 dark:border-zinc-850/50 p-2">
-              <svg viewBox="0 0 680 240" className="w-full overflow-visible">
-                {/* Y-axis grid helper lines */}
-                {[0.25, 0.5, 0.75].map((ratio, i) => (
-                  <line
-                    key={i}
-                    x1="20"
-                    y1={240 * ratio}
-                    x2="660"
-                    y2={240 * ratio}
-                    className="stroke-zinc-200 dark:stroke-zinc-800"
-                    strokeWidth="1"
-                    strokeDasharray="4 4"
-                  />
-                ))}
-
-                {/* SVG Graph path drawing */}
-                {chartType === 'area' && (
-                  <path
-                    d={svgCoordinates.area}
-                    fill="url(#indigoGrad)"
-                    className="opacity-20 dark:opacity-10"
-                  />
-                )}
-                <path
-                  d={svgCoordinates.path}
-                  fill="none"
-                  className="stroke-indigo-600 dark:stroke-indigo-400"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-
-                {/* Hover vertical indicator */}
-                {hoverIndex !== null && svgCoordinates.points[hoverIndex] && (
-                  <>
-                    <line
-                      x1={svgCoordinates.points[hoverIndex].x}
-                      y1="10"
-                      x2={svgCoordinates.points[hoverIndex].x}
-                      y2="230"
-                      className="stroke-zinc-400 dark:stroke-zinc-650"
-                      strokeWidth="1.5"
-                      strokeDasharray="3 3"
-                    />
-                    <circle
-                      cx={svgCoordinates.points[hoverIndex].x}
-                      cy={svgCoordinates.points[hoverIndex].y}
-                      r="5"
-                      className="fill-indigo-600 dark:fill-indigo-400 stroke-white dark:stroke-zinc-900"
-                      strokeWidth="2"
-                    />
-                  </>
-                )}
-
-                {/* Mouse interaction overlay */}
-                {svgCoordinates.points.map((p, idx) => (
-                  <rect
-                    key={idx}
-                    x={p.x - 10}
-                    y="0"
-                    width="20"
-                    height="240"
-                    fill="transparent"
-                    className="cursor-crosshair"
-                    onMouseMove={() => setHoverIndex(idx)}
-                    onMouseLeave={() => setHoverIndex(null)}
-                  />
-                ))}
-
-                {/* Gradients configurations */}
-                <defs>
-                  <linearGradient id="indigoGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#4f46e5" />
-                    <stop offset="100%" stopColor="#4f46e5" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-              </svg>
-
-              {/* Chart Tooltips Display */}
-              {hoverIndex !== null && svgCoordinates.points[hoverIndex] && (
-                <div className="absolute top-4 left-4 p-3 rounded-xl bg-zinc-950 text-white shadow-xl z-20 font-mono text-[10px] space-y-1">
-                  <p className="text-zinc-400 font-bold">{svgCoordinates.points[hoverIndex].date}</p>
-                  <p className="font-extrabold text-indigo-400 text-xs">
-                    1 {fromCurrency} = {svgCoordinates.points[hoverIndex].rate.toFixed(5)} {toCurrency}
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
         </div>
 
         {/* RIGHT COLUMN: DETAIL CARDS AND LISTS */}
@@ -1439,17 +1184,9 @@ export default function CurrencyConverter() {
                 <span>REVERSE CONVERSION</span>
                 <span className="text-zinc-850 dark:text-zinc-250">1 {toCurrency} = {reverseRate.toFixed(5)} {fromCurrency}</span>
               </div>
-              <div className="flex justify-between">
-                <span>EST DAILY HIGH</span>
-                <span className="text-zinc-855 dark:text-zinc-300">{(currentRate * 1.0025).toFixed(4)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>EST DAILY LOW</span>
-                <span className="text-zinc-855 dark:text-zinc-300">{(currentRate * 0.9975).toFixed(4)}</span>
-              </div>
               <div className="flex justify-between border-t border-zinc-100 dark:border-zinc-800/50 pt-2 text-[9.5px]">
                 <span>LAST UPDATE REF</span>
-                <span className="text-zinc-400">{lastUpdated || 'Offline snapshot'}</span>
+                <span className="text-zinc-400">{syncStatus === 'success' ? `${lastUpdated} (${rateSource})` : `Offline fallback, ${FALLBACK_AS_OF}`}</span>
               </div>
             </div>
           </div>
@@ -1458,16 +1195,9 @@ export default function CurrencyConverter() {
           <div className="p-6 rounded-3xl bg-zinc-900 border border-zinc-850 text-white space-y-3.5">
             <h3 className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-indigo-400" />
-              <span>Smart Market Insights</span>
+              <span>Quick Facts</span>
             </h3>
             <div className="space-y-2 text-[10.5px] leading-relaxed text-zinc-350 font-semibold">
-              <p>
-                📈 {fromCurrency} is currently trading{' '}
-                <strong className={rateFluctuation >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                  {rateFluctuation >= 0 ? 'higher by' : 'lower by'} {Math.abs(rateFluctuation)}%
-                </strong>{' '}
-                against {toCurrency} compared to yesterday's baseline.
-              </p>
               <p>
                 💵 10,000 {fromCurrency} compiles approximately {formatCurrency(10000 * currentRate, toCurrency)} at mid-market rates.
               </p>

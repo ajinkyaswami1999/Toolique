@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Code2, Play, Terminal, Send, RefreshCw, Copy, Check } from 'lucide-react';
 import SEO from '../components/SEO';
 import Editor from '@monaco-editor/react';
+import { CodeRunner, getSharedPythonRunner, type RunnerResponse } from '../utils/codeRunner';
 
 export default function PlaygroundHub() {
   const [activeTab, setActiveTab] = useState<string>('js');
@@ -19,26 +20,31 @@ export default function PlaygroundHub() {
     return () => observer.disconnect();
   }, []);
 
+  const jsRunner = useMemo(() => new CodeRunner('js'), []);
+  useEffect(() => () => jsRunner.stop(), [jsRunner]);
+
   // REST API Client states
   const [apiUrl, setApiUrl] = useState<string>('https://jsonplaceholder.typicode.com/posts/1');
   const [apiMethod, setApiMethod] = useState<string>('GET');
   const [apiResponse, setApiResponse] = useState<string>('');
 
-  useEffect(() => {
-    // Set default code when switching tabs
-    if (activeTab === 'js') {
+  // Set default code when switching tabs
+  const selectTab = (tab: string) => {
+    if (tab === activeTab) return;
+    setActiveTab(tab);
+    if (tab === 'js') {
       setCode('// JavaScript Playground\nfunction greet(name) {\n  return `Hello, ${name}! Welcome to Toolique Playground.`;\n}\n\nconsole.log(greet("Developer"));');
       setLogs([]);
-    } else if (activeTab === 'python') {
+    } else if (tab === 'python') {
       setCode('# Python Sandbox (Pyodide)\ndef greet(name):\n    return f"Hello, {name}! Running python client-side."\n\nprint(greet("Maker"))');
       setLogs([]);
-    } else if (activeTab === 'rest') {
+    } else if (tab === 'rest') {
       setApiResponse('');
-    } else if (activeTab === 'json') {
+    } else if (tab === 'json') {
       setCode('{\n  "projectName": "Toolique",\n  "status": "active",\n  "version": "2.0.0",\n  "modules": ["Tools", "AI Studio", "Academy", "Playground", "3D Studio"]\n}');
       setLogs([]);
     }
-  }, [activeTab]);
+  };
 
   const handleCopy = () => {
     navigator.clipboard.writeText(code);
@@ -46,50 +52,50 @@ export default function PlaygroundHub() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const runCode = () => {
+  const appendRunnerOutput = (res: RunnerResponse) => {
+    const lines = res.logs.map(l => (l.level === 'error' ? `stderr: ${l.text}` : l.level === 'warn' ? `warn: ${l.text}` : l.text));
+    if (res.ok && res.value !== undefined && activeTab === 'python') lines.push(`➔ ${res.value}`);
+    if (!res.ok) lines.push(`Runtime Error: ${res.error ?? 'unknown error'}`);
+    if (lines.length === 0) lines.push('Code executed successfully with no output.');
+    setLogs(lines);
+  };
+
+  const runCode = async () => {
     setExecuting(true);
     setLogs([]);
-    setTimeout(() => {
+    try {
       if (activeTab === 'js') {
-        const consoleOutputs: string[] = [];
-        const originalLog = console.log;
-        console.log = (...args) => {
-          consoleOutputs.push(args.map(arg => typeof arg === 'object' ? JSON.stringify(arg) : String(arg)).join(' '));
-        };
-        try {
-          // eslint-disable-next-line no-new-func
-          const fn = new Function(code);
-          fn();
-          setLogs(consoleOutputs.length > 0 ? consoleOutputs : ['Code executed successfully with no logs output.']);
-        } catch (err: any) {
-          setLogs([`Runtime Error: ${err.message}`]);
-        } finally {
-          console.log = originalLog;
-        }
+        // Runs in a Web Worker (no access to this page) and is terminated after a timeout.
+        appendRunnerOutput(await jsRunner.run(code));
       } else if (activeTab === 'python') {
-        setLogs([
-          'Starting Pyodide environment in background...',
-          'Loading Python sub-packages...',
-          'Output:',
-          'Hello, Maker! Running python client-side.'
-        ]);
+        const python = getSharedPythonRunner();
+        setLogs(['Loading Python (Pyodide) from cdn.jsdelivr.net… first run downloads several MB, later runs are cached.']);
+        const ready = await python.init();
+        if (!ready.ok) {
+          setLogs([`Runtime Error: Python runtime failed to load: ${ready.error ?? 'unknown error'}`]);
+        } else {
+          appendRunnerOutput(await python.run(code));
+        }
       } else if (activeTab === 'json') {
         try {
           const parsed = JSON.parse(code);
           setCode(JSON.stringify(parsed, null, 2));
           setLogs(['JSON is valid and formatted successfully!']);
-        } catch (err: any) {
-          setLogs([`JSON Validation Error: ${err.message}`]);
+        } catch (err) {
+          setLogs([`JSON Validation Error: ${err instanceof Error ? err.message : String(err)}`]);
         }
       }
+    } finally {
       setExecuting(false);
+    }
 
-      // Log progress history
-      try {
-        const streakStr = localStorage.getItem('toolique_daily_streak') || '0';
-        localStorage.setItem('toolique_daily_streak', (parseInt(streakStr) + 1).toString());
-      } catch (e) {}
-    }, 600);
+    // Log progress history
+    try {
+      const streakStr = localStorage.getItem('toolique_daily_streak') || '0';
+      localStorage.setItem('toolique_daily_streak', (parseInt(streakStr) + 1).toString());
+    } catch {
+      // Storage unavailable (private mode / quota); progress tracking is optional.
+    }
   };
 
   const handleRestSend = async () => {
@@ -99,10 +105,16 @@ export default function PlaygroundHub() {
       const res = await fetch(apiUrl, { method: apiMethod });
       const status = res.status;
       const statusText = res.statusText;
-      const data = await res.json();
-      setApiResponse(`Status: ${status} ${statusText}\n\n${JSON.stringify(data, null, 2)}`);
-    } catch (err: any) {
-      setApiResponse(`Network Error: ${err.message}\nEnsure the endpoint allows CORS requests.`);
+      const text = await res.text();
+      let body = text;
+      try {
+        body = JSON.stringify(JSON.parse(text), null, 2);
+      } catch {
+        // Not JSON; show the raw response body.
+      }
+      setApiResponse(`Status: ${status} ${statusText}\n\n${body}`);
+    } catch (err) {
+      setApiResponse(`Network Error: ${err instanceof Error ? err.message : String(err)}\nEnsure the endpoint allows CORS requests.`);
     } finally {
       setExecuting(false);
     }
@@ -112,7 +124,7 @@ export default function PlaygroundHub() {
     <div className="space-y-6 text-left animate-fadeIn">
       <SEO 
         title="Interactive Developer Playground | Toolique" 
-        description="Write, format, lint, and run JavaScript, JSON parsing lists, Python scripts, or send REST API calls directly from a premium sandboxed web client."
+        description="Run JavaScript and Python (via Pyodide) in a sandboxed Web Worker, validate and format JSON, or send REST API requests from your browser."
       />
 
       {/* Workspace Tabs */}
@@ -123,13 +135,13 @@ export default function PlaygroundHub() {
           </div>
           <div>
             <h1 className="text-xl font-black text-zinc-900 dark:text-white">Developer Playgrounds</h1>
-            <p className="text-[10px] text-zinc-400 dark:text-zinc-500 font-medium">Interactive code compiling workspace</p>
+            <p className="text-[10px] text-zinc-400 dark:text-zinc-500 font-medium">Code runs in a Web Worker in your browser (8s time limit). Python loads Pyodide from cdn.jsdelivr.net; REST requests go to the URL you enter.</p>
           </div>
         </div>
 
         <div className="flex items-center p-0.5 rounded-xl bg-zinc-100 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800">
           <button
-            onClick={() => setActiveTab('js')}
+            onClick={() => selectTab('js')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
               activeTab === 'js' ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-800'
             }`}
@@ -137,7 +149,7 @@ export default function PlaygroundHub() {
             JavaScript
           </button>
           <button
-            onClick={() => setActiveTab('python')}
+            onClick={() => selectTab('python')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
               activeTab === 'python' ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-800'
             }`}
@@ -145,7 +157,7 @@ export default function PlaygroundHub() {
             Python
           </button>
           <button
-            onClick={() => setActiveTab('json')}
+            onClick={() => selectTab('json')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
               activeTab === 'json' ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-800'
             }`}
@@ -153,7 +165,7 @@ export default function PlaygroundHub() {
             JSON Format
           </button>
           <button
-            onClick={() => setActiveTab('rest')}
+            onClick={() => selectTab('rest')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
               activeTab === 'rest' ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-800'
             }`}

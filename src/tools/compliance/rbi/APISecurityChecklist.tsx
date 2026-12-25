@@ -1,3 +1,4 @@
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import { useState, useMemo } from 'react';
 import {
   Code2,
@@ -30,7 +31,7 @@ const API_CONTROLS: ApiControl[] = [
     pillar: 'Authentication & mTLS',
     title: 'Mutual TLS (mTLS) 1.2+ for Partner Gateways',
     requirement: 'All communication between Regulated Entities and FinTech / LSP API gateways must enforce two-way mutual TLS using SHA-256 certificates from certified CAs.',
-    statutoryRef: 'RBI MD-IT Governance 2023 Sec 12',
+    statutoryRef: 'RBI MD on IT Governance, Risk, Controls & Assurance, 2023',
     severity: 'Critical'
   },
   {
@@ -38,7 +39,7 @@ const API_CONTROLS: ApiControl[] = [
     pillar: 'Authentication & mTLS',
     title: 'OAuth 2.0 with PKCE & Ephemeral JWTs',
     requirement: 'API authentication must use OAuth 2.0 with short-lived access tokens (max 15 mins) and cryptographically signed JWTs verifying audience and issuer claims.',
-    statutoryRef: 'RBI MD-IT Governance 2023 Sec 14',
+    statutoryRef: 'RBI MD on IT Governance, Risk, Controls & Assurance, 2023',
     severity: 'Critical'
   },
   {
@@ -62,7 +63,7 @@ const API_CONTROLS: ApiControl[] = [
     pillar: 'Rate Limiting & WAF',
     title: 'API Rate Limiting, Throttling & DDoS Defense',
     requirement: 'API Gateways must enforce token-bucket rate limits per client ID and IP address to mitigate brute-force and Denial-of-Service attacks.',
-    statutoryRef: 'RBI Cyber Security Framework Section 4.2',
+    statutoryRef: 'RBI Cyber Security Framework for Banks, 2016',
     severity: 'High'
   },
   {
@@ -70,7 +71,7 @@ const API_CONTROLS: ApiControl[] = [
     pillar: 'Rate Limiting & WAF',
     title: 'OWASP API Security Top 10 Active Controls',
     requirement: 'Automated protection against Broken Object Level Authorization (BOLA), mass assignment, SQL/NoSQL injection, and SSRF in API input schemas.',
-    statutoryRef: 'RBI MD-IT Governance Sec 16',
+    statutoryRef: 'RBI MD on IT Governance, Risk, Controls & Assurance, 2023',
     severity: 'Critical'
   },
   {
@@ -78,7 +79,7 @@ const API_CONTROLS: ApiControl[] = [
     pillar: 'Logging & Secrets',
     title: 'Zero Storage of Secrets & Passwords in Logs',
     requirement: 'Gateway access logs and microservice traces must strictly redact passwords, PINs, CVV, OTPs, and private keys using automated log sanitization pipelines.',
-    statutoryRef: 'RBI MD-DPSC Section 24',
+    statutoryRef: 'RBI MD on Digital Payment Security Controls, 2021',
     severity: 'Critical'
   },
   {
@@ -86,7 +87,7 @@ const API_CONTROLS: ApiControl[] = [
     pillar: 'Logging & Secrets',
     title: 'Mandatory 90-Day API Secret Key Rotation',
     requirement: 'Production API keys, webhook signing secrets, and service account tokens must undergo mandatory rotation every 90 days with zero-downtime dual-key support.',
-    statutoryRef: 'RBI MD-IT Governance Sec 19',
+    statutoryRef: 'RBI MD on IT Governance, Risk, Controls & Assurance, 2023',
     severity: 'High'
   }
 ];
@@ -106,7 +107,7 @@ export default function APISecurityChecklist() {
 
   // Live HMAC Generator State
   const [hmacSecret, setHmacSecret] = useState<string>('rbi_secret_key_demo_2024');
-  const [hmacPayload, setHmacPayload] = useState<string>(
+  const [hmacPayload, setHmacPayload] = useState<string>(() =>
     JSON.stringify(
       {
         txnId: 'TXN-982310-IND',
@@ -193,7 +194,7 @@ DETAILED AUDIT FINDINGS:
 ${API_CONTROLS.map(c => `[${controlStatus[c.id].toUpperCase()}] ${c.title} (${c.statutoryRef}) - Severity: ${c.severity}`).join('\n')}
 =====================================================`;
 
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -229,6 +230,7 @@ ${API_CONTROLS.map(c => `[${controlStatus[c.id].toUpperCase()}] ${c.title} (${c.
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="selected RBI IT governance, cyber security and payment security directions. Document references are indicative" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-emerald-500/5 dark:bg-emerald-500/10 border-emerald-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">

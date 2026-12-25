@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { isSafeUrl, isSafeUrlAsync, normalizeUrl, getIsTestEnv } from './url';
+import { isSafeUrl, isSafeUrlAsync, normalizeUrl } from './url';
 import { CrawlQueue } from './queue';
 import { parseRobotsTxt, isAllowedByRobots } from './robots';
 
@@ -54,138 +54,42 @@ export class CrawlEngine {
       this.worker.terminate();
     }
 
+    // The worker only performs single-hop fetches with redirect: 'manual'.
+    // Every redirect hop is re-validated on the main thread (isSafeUrlAsync:
+    // scheme/port/credentials, private/loopback/IPv6-mapped literals and a
+    // DNS-over-HTTPS lookup of the hostname) before the next request is sent.
     const workerCode = `
-      const bypassCheck = ${getIsTestEnv() ? 'true' : 'false'};
-      const SSRF_BLOCKED_HOSTS = ['localhost', '0.0.0.0', '127.0.0.1', '169.254.169.254', '::1', '[::1]'];
-      const SSRF_BLOCKED_PREFIXES = ['127.', '10.', '192.168.', '172.16.', '172.17.', '172.18.', '172.19.', '172.20.', '172.21.', '172.22.', '172.23.', '172.24.', '172.25.', '172.26.', '172.27.', '172.28.', '172.29.', '172.30.', '172.31.', '169.254.'];
-
-      function isIpPrivate(ip) {
-        const ipv4Match = ip.trim().match(/^(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})$/);
-        if (ipv4Match) {
-          const octets = ipv4Match.slice(1, 5).map(Number);
-          if (octets.some(o => o < 0 || o > 255)) return true;
-          const [o1, o2, o3, o4] = octets;
-          if (o1 === 127 || o1 === 10 || (o1 === 172 && o2 >= 16 && o2 <= 31) || (o1 === 192 && o2 === 168) || (o1 === 169 && o2 === 254) || o1 === 0 || (o1 >= 224 && o1 <= 239) || o1 >= 240 || (o1 === 100 && o2 >= 64 && o2 <= 127) || (o1 === 198 && o2 >= 18 && o2 <= 19)) return true;
-          return false;
-        }
-        let ipv6 = ip.trim().toLowerCase();
-        if (ipv6.startsWith('[') && ipv6.endsWith(']')) ipv6 = ipv6.slice(1, -1);
-        if (ipv6 === '::1' || ipv6 === '0:0:0:0:0:0:0:1' || ipv6 === '::' || ipv6 === '0:0:0:0:0:0:0:0' || ipv6 === '') return true;
-        if (ipv6.startsWith('fe8') || ipv6.startsWith('fe9') || ipv6.startsWith('fea') || ipv6.startsWith('feb') || ipv6.startsWith('fc') || ipv6.startsWith('fd') || ipv6.startsWith('ff')) return true;
-        return false;
-      }
-
-      async function resolveDns(hostname) {
-        const ips = [];
-        const cleanHost = hostname.replace(/[\\\\\\[\\]]/g, '');
-        try {
-          const url = "https://cloudflare-dns.com/dns-query?name=" + encodeURIComponent(cleanHost) + "&type=A";
-          const res = await fetch(url, { headers: { 'accept': 'application/dns-json' }, mode: 'cors' });
-          if (res.ok) {
-            const data = await res.json();
-            if (data.Answer) data.Answer.forEach(ans => { if (ans.type === 1) ips.push(ans.data); });
-          }
-        } catch (e) {}
-        if (ips.length === 0) {
-          try {
-            const url = "https://dns.google/resolve?name=" + encodeURIComponent(cleanHost) + "&type=A";
-            const res = await fetch(url, { mode: 'cors' });
-            if (res.ok) {
-              const data = await res.json();
-              if (data.Answer) data.Answer.forEach(ans => { if (ans.type === 1) ips.push(ans.data); });
-            }
-          } catch (e) {}
-        }
-        try {
-          const url = "https://cloudflare-dns.com/dns-query?name=" + encodeURIComponent(cleanHost) + "&type=AAAA";
-          const res = await fetch(url, { headers: { 'accept': 'application/dns-json' }, mode: 'cors' });
-          if (res.ok) {
-            const data = await res.json();
-            if (data.Answer) data.Answer.forEach(ans => { if (ans.type === 28) ips.push(ans.data); });
-          }
-        } catch (e) {}
-        return ips;
-      }
-
-      async function isSafeUrlAsync(urlString) {
-        try {
-          const url = new URL(urlString);
-          if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
-          if (bypassCheck) return true;
-          if (url.username || url.password) return false;
-          if (urlString.includes('@')) {
-            const authority = urlString.slice(urlString.indexOf('://') + 3, urlString.indexOf(url.hostname) + url.hostname.length);
-            if (authority.includes('@')) return false;
-          }
-          if (url.port !== '' && url.port !== '80' && url.port !== '443') return false;
-
-          const hostname = url.hostname.toLowerCase();
-          if (SSRF_BLOCKED_HOSTS.includes(hostname)) return false;
-          if (SSRF_BLOCKED_PREFIXES.some(prefix => hostname.startsWith(prefix))) return false;
-          if (isIpPrivate(hostname)) return false;
-
-          const isIpv4 = /^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$/.test(hostname);
-          const isIpv6 = hostname.includes(':');
-          if (isIpv4 || isIpv6) return true;
-
-          const resolvedIps = await resolveDns(hostname);
-          if (resolvedIps.length === 0) return false;
-          if (resolvedIps.some(ip => isIpPrivate(ip))) return false;
-
-          return true;
-        } catch (e) {
-          return false;
-        }
-      }
-
       self.onmessage = async function(e) {
         const { action, payload } = e.data;
         if (action === 'fetch_url') {
           try {
             const resStart = performance.now();
-            let currentUrl = payload.url;
-            let redirectCount = 0;
-            const maxRedirects = 10;
-            let res = null;
-
-            // Follow redirects manually with full SSRF and bounds audits at each hop
-            while (redirectCount < maxRedirects) {
-              const isSafe = await isSafeUrlAsync(currentUrl);
-              if (!isSafe) {
-                throw new Error("Blocked URL: SSRF or security restriction triggered.");
-              }
-
-              const controller = new AbortController();
-              const timeoutId = setTimeout(() => controller.abort(), 10000);
-
+            const currentUrl = payload.url;
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
+            let res;
+            try {
               res = await fetch(currentUrl, {
                 mode: 'cors',
                 redirect: 'manual',
+                credentials: 'omit',
                 signal: controller.signal
               });
+            } finally {
               clearTimeout(timeoutId);
+            }
 
-              // Check if redirect response (301, 302, 307, 308)
-              if (res.status >= 300 && res.status < 400) {
-                redirectCount++;
-                const location = res.headers.get('Location');
-                if (!location) {
-                  throw new Error("Redirect blocked: Location header missing or inaccessible due to CORS.");
-                }
-                const nextUrl = new URL(location, currentUrl).toString();
-                currentUrl = nextUrl;
-                continue;
+            if (res.type === 'opaqueredirect') {
+              throw new Error("Redirect not followed: browsers hide the destination of redirects from scripts, so the next hop cannot be safety-checked. Start the crawl from the final (redirected) URL instead.");
+            }
+
+            if (res.status >= 300 && res.status < 400) {
+              const location = res.headers.get('Location');
+              if (!location) {
+                throw new Error("Redirect (HTTP " + res.status + ") without a readable Location header.");
               }
-
-              break;
-            }
-
-            if (redirectCount >= maxRedirects) {
-              throw new Error("Redirect limit exceeded.");
-            }
-
-            if (!res) {
-              throw new Error("Failed to receive a valid response.");
+              self.postMessage({ status: 'redirect', url: currentUrl, statusCode: res.status, location: location });
+              return;
             }
 
             const resEnd = performance.now();
@@ -238,10 +142,13 @@ export class CrawlEngine {
               headers: headers
             });
           } catch(err) {
+            let message = err && err.message ? err.message : String(err);
+            if (err && err.name === 'AbortError') message = 'Request timed out after 10 seconds.';
+            else if (err && err.name === 'TypeError') message = 'Network/CORS error: the site did not allow this browser-based request (no CORS headers), or it is unreachable.';
             self.postMessage({
               status: 'error',
               url: payload.url,
-              error: err.message
+              error: message
             });
           }
         }
@@ -259,7 +166,7 @@ export class CrawlEngine {
           const origin = new URL(this.config.startingUrl).origin;
           const robotsUrl = `${origin}/robots.txt`;
           if (await isSafeUrlAsync(robotsUrl)) {
-            const res = await fetch(robotsUrl, { mode: 'cors' });
+            const res = await fetch(robotsUrl, { mode: 'cors', redirect: 'manual', credentials: 'omit' });
             if (res.ok) {
               const txt = await res.text();
               this.robotsDisallows = parseRobotsTxt(txt);
@@ -315,13 +222,9 @@ export class CrawlEngine {
 
     if (this.worker) {
       console.log(`[CRAWL INSTRUMENTATION] START URL: ${item.url}`);
-      this.worker.postMessage({
-        action: 'fetch_url',
-        payload: { url: item.url }
-      });
-
-      this.worker.onmessage = (e) => {
-        const data = e.data;
+      const data = await this.fetchWithValidatedRedirects(item.url);
+      if (!this.worker) return; // crawl terminated while waiting
+      {
         if (data.status === 'success') {
           this.crawledCount++;
           
@@ -478,8 +381,50 @@ export class CrawlEngine {
         
         // Politeness concurrency delay throttle
         setTimeout(() => this.runNext(), 500);
-      };
+      }
     }
+  }
+
+  /** Send one single-hop fetch to the worker and wait for its reply. */
+  private requestWorker(url: string): Promise<any> {
+    return new Promise((resolve) => {
+      const worker = this.worker;
+      if (!worker) {
+        resolve({ status: 'error', url, error: 'Crawler stopped.' });
+        return;
+      }
+      worker.onmessage = (e) => resolve(e.data);
+      worker.postMessage({ action: 'fetch_url', payload: { url } });
+    });
+  }
+
+  /**
+   * Fetch a URL, following redirects manually. Each hop's destination is
+   * re-validated with the full SSRF check (including DNS resolution) before
+   * it is requested.
+   */
+  private async fetchWithValidatedRedirects(url: string): Promise<any> {
+    const maxRedirects = 10;
+    let current = url;
+    for (let hop = 0; hop <= maxRedirects; hop++) {
+      const data = await this.requestWorker(current);
+      if (data.status !== 'redirect') return data;
+      let next: string;
+      try {
+        next = new URL(data.location, current).toString();
+      } catch {
+        return { status: 'error', url, error: `Redirect with invalid Location header: ${String(data.location).slice(0, 200)}` };
+      }
+      if (!(await isSafeUrlAsync(next))) {
+        return {
+          status: 'error',
+          url,
+          error: `Redirect to ${next} blocked: the destination is a private/loopback/reserved address, uses a non-standard port or scheme, or its hostname could not be resolved.`
+        };
+      }
+      current = next;
+    }
+    return { status: 'error', url, error: `Redirect limit (${maxRedirects}) exceeded.` };
   }
 
   private emitProgress(url: string) {

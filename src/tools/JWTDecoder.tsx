@@ -4,6 +4,7 @@ import {
 import { CopyButton } from '../components/common/CopyButton';
 import { ShareWhatsApp } from '../components/common/ShareWhatsApp';
 import { downloadPdfReport } from '../utils/pdf/reportGenerator';
+import { escapeHtml } from '../utils/escapeHtml';
 
 import { useState, useEffect, useMemo } from 'react';
 
@@ -427,20 +428,21 @@ Issues Detected : ${securityAnalysis?.issues.length || 0}`;
           <style>
             body { font-family: monospace; padding: 40px; color: #333; }
             h2 { border-bottom: 2px solid #555; padding-bottom: 10px; }
-            pre { bg: #f5f5f5; padding: 10px; border-radius: 6px; }
+            pre { background: #f5f5f5; white-space: pre-wrap; word-break: break-all; padding: 10px; border-radius: 6px; }
           </style>
         </head>
         <body>
           <h2>JWT Token Debug Sheet</h2>
           <h3>Header:</h3>
-          <pre>${JSON.stringify(tokenStructure?.header, null, 2)}</pre>
+          <pre>${escapeHtml(JSON.stringify(tokenStructure?.header, null, 2))}</pre>
           <h3>Payload:</h3>
-          <pre>${JSON.stringify(tokenStructure?.payload, null, 2)}</pre>
-          <script>window.print(); window.close();</script>
+          <pre>${escapeHtml(JSON.stringify(tokenStructure?.payload, null, 2))}</pre>
         </body>
       </html>
     `);
     printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
   };
 
   const handleDownloadPDF = () => {

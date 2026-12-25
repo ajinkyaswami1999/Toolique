@@ -29,6 +29,7 @@ import {
   Zap,
   Printer
 } from 'lucide-react';
+import { escapeHtml } from '../utils/escapeHtml';
 import { pdfjs } from '../utils/pdfWorker';
 import JSZip from 'jszip';
 
@@ -550,7 +551,7 @@ export default function ExtractTextPDF() {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>${file?.name || 'Extracted Text'} - Toolique</title>
+          <title>${escapeHtml(file?.name || 'Extracted Text')} - Toolique</title>
           <style>
             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 40px; color: #111; line-height: 1.6; }
             h1 { font-size: 18pt; margin-bottom: 4pt; border-bottom: 2px solid #333; padding-bottom: 8pt; }
@@ -560,9 +561,9 @@ export default function ExtractTextPDF() {
           </style>
         </head>
         <body>
-          <h1>${file?.name || 'Extracted PDF Text'}</h1>
+          <h1>${escapeHtml(file?.name || 'Extracted PDF Text')}</h1>
           <div class="meta">Extracted securely in browser via Toolique. Total Pages: ${extractedPages.length} | Words: ${documentStats.totalWords}</div>
-          <pre>${combinedText}</pre>
+          <pre>${escapeHtml(combinedText)}</pre>
           <script>window.print();</script>
         </body>
       </html>

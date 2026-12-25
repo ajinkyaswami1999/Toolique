@@ -117,7 +117,8 @@ export default function FARFSICalculator() {
         const reg = z['residential'];
         if (reg) {
           setPermissibleFsi(reg.fsi);
-          setBaseFsi(Number((reg.fsi * 0.6).toFixed(2)));
+          // Dataset value is used as the base FSI; premium / TDR are user-entered assumptions
+          setBaseFsi(reg.fsi);
           appliedFsiText = ` • Auto-applied FSI: ${reg.fsi}`;
         }
       }
@@ -199,9 +200,11 @@ export default function FARFSICalculator() {
   const applyPreset = () => {
     if (activePreset) {
       setPermissibleFsi(activePreset.fsi);
-      setBaseFsi(Number((activePreset.fsi * 0.6).toFixed(2)));
-      setPremiumFsiValue(Number((activePreset.fsi * 0.2).toFixed(2)));
-      setTdrFsiValue(Number((activePreset.fsi * 0.2).toFixed(2)));
+      // No invented base/premium/TDR split: the compiled FSI is applied as the base FSI and
+      // premium / TDR stay as user-entered assumptions (reset to 0 for the user to fill in).
+      setBaseFsi(activePreset.fsi);
+      setPremiumFsiValue(0);
+      setTdrFsiValue(0);
     }
   };
 
@@ -209,9 +212,9 @@ export default function FARFSICalculator() {
     setStatePreset(city.stateId);
     setCityPreset(city.cityId);
     setPermissibleFsi(city.fsi);
-    setBaseFsi(Number((city.fsi * 0.6).toFixed(2)));
-    setPremiumFsiValue(Number((city.fsi * 0.2).toFixed(2)));
-    setTdrFsiValue(Number((city.fsi * 0.2).toFixed(2)));
+    setBaseFsi(city.fsi);
+    setPremiumFsiValue(0);
+    setTdrFsiValue(0);
   };
 
   // --- Dynamic Core Calculations ---
@@ -321,10 +324,10 @@ export default function FARFSICalculator() {
     const isHeightCompliant = totalProposedHeightMeters <= maxPermissibleHeightMeters;
 
     // Status indicators
-    let statusLabel = 'Compliant (Safe)';
-    let statusColor = 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20';
+    let statusLabel: string;
+    let statusColor: string;
     if (fsiUtilizationPercentage > 100) {
-      statusLabel = 'Exceeds Statutory Ceiling';
+      statusLabel = 'Exceeds entered FSI ceiling';
       statusColor = 'text-rose-500 bg-rose-500/10 border-rose-500/20';
     } else if (fsiUtilizationPercentage >= 90) {
       statusLabel = 'Near Threshold (Optimal)';
@@ -504,7 +507,7 @@ Status Compliance    : ${calculations.statusLabel}`;
       title: 'FAR / FSI Statutory Clearance & Development Audit',
       subtitle: `Plot: ${plotArea} ${unit} | Permissible FSI: ${calculations.effectivePermissibleFsi} | Location: ${selectedCity.name}, ${selectedState.name}`,
       category: 'civil',
-      complianceBadge: 'NBC 2016 & State UDCPR / DCPR',
+      complianceBadge: 'INDICATIVE — VERIFY WITH AUTHORITY',
       referenceId: `FSI-${Date.now().toString().slice(-6)}`,
       theme: 'brand',
       project: {
@@ -589,7 +592,7 @@ Status Compliance    : ${calculations.statusLabel}`;
                 </span>
               </div>
               <p className="text-[11px] text-zinc-400 font-medium mt-0.5">
-                Authority: {activePreset?.authority || 'Town Planning Department'} • Verified: {activePreset?.verified || '2026'}
+                Authority: {activePreset?.authority || 'Town Planning Department'} • Compiled from {activePreset?.doc || 'public bye-laws'} • Last reviewed: {activePreset?.lastReviewed || '—'} • Indicative — verify with the local development authority
               </p>
             </div>
           </div>
@@ -901,7 +904,7 @@ Status Compliance    : ${calculations.statusLabel}`;
                     <option value="hectare">Hectares</option>
                     <option value="cent">Cents (South India)</option>
                     <option value="guntha">Gunthas (MH/KA)</option>
-                    <option value="bigha">Bigha</option>
+                    <option value="bigha">Bigha ({selectedState.name}: {selectedState.bighaFactor.toLocaleString()} sq ft — varies locally)</option>
                   </select>
                 </div>
                 <input
@@ -1063,7 +1066,7 @@ Status Compliance    : ${calculations.statusLabel}`;
               <div className="p-3.5 rounded-2xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-800/40 space-y-2">
                 <div className="flex justify-between items-center text-xs">
                   <span className="font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1">
-                    <Shield className="w-3.5 h-3.5 text-blue-500" /> 1. Statutory Base FSI (Free)
+                    <Shield className="w-3.5 h-3.5 text-blue-500" /> 1. Base FSI (compiled value — editable)
                   </span>
                   <span className="font-mono font-black text-blue-700 dark:text-blue-300">{baseFsi}</span>
                 </div>
@@ -1088,7 +1091,7 @@ Status Compliance    : ${calculations.statusLabel}`;
                       onChange={(e) => setEnablePremiumFsi(e.target.checked)}
                       className="rounded text-purple-600"
                     />
-                    <span>2. Paid Premium FSI</span>
+                    <span>2. Paid Premium FSI (your assumption)</span>
                   </label>
                   {enablePremiumFsi && (
                     <span className="font-mono font-black text-purple-700 dark:text-purple-300">+{premiumFsiValue}</span>
@@ -1129,7 +1132,7 @@ Status Compliance    : ${calculations.statusLabel}`;
                       onChange={(e) => setEnableTdr(e.target.checked)}
                       className="rounded text-amber-600"
                     />
-                    <span>3. TDR Loading Potential</span>
+                    <span>3. TDR Loading (your assumption)</span>
                   </label>
                   {enableTdr && (
                     <span className="font-mono font-black text-amber-700 dark:text-amber-300">+{tdrFsiValue}</span>
@@ -1707,9 +1710,9 @@ Status Compliance    : ${calculations.statusLabel}`;
         <div className="flex justify-between items-center border-b border-zinc-150 dark:border-zinc-800 pb-2">
           <h3 className="text-xs font-black text-zinc-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
             <FileCheck className="w-4 h-4 text-indigo-500" />
-            <span>Generate Certified Clearance Deliverables</span>
+            <span>Generate Indicative Feasibility Deliverables</span>
           </h3>
-          <span className="text-[10px] font-bold text-zinc-400">NBC 2016 Compliant</span>
+          <span className="text-[10px] font-bold text-zinc-400">Indicative — not an approval</span>
         </div>
         
         <div className="flex flex-wrap items-center gap-3">
@@ -1734,7 +1737,7 @@ Status Compliance    : ${calculations.statusLabel}`;
             className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-md shadow-indigo-600/20 cursor-pointer transition"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Download Certified PDF Report</span>
+            <span>Download PDF Report (Indicative)</span>
           </button>
         </div>
       </div>

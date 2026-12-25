@@ -157,7 +157,7 @@ export default function BreakEvenCalculator() {
                   <span className="block text-[9px] text-zinc-450 dark:text-zinc-500 font-bold uppercase">Contribution Margin</span>
                   <span className="text-sm font-black text-zinc-800 dark:text-zinc-200 flex items-center mt-1">
                     <IndianRupee className="w-3.5 h-3.5" />
-                    <span>{contributionMargin}</span>
+                    <span>{contributionMargin.toLocaleString('en-IN')}</span>
                   </span>
                 </div>
                 <div className="p-3 bg-zinc-50 dark:bg-zinc-950 rounded-xl border border-zinc-200/50 dark:border-zinc-850">
@@ -171,7 +171,9 @@ export default function BreakEvenCalculator() {
             </div>
           ) : (
             <div className="p-4 text-center rounded-xl bg-zinc-50 dark:bg-zinc-950 border text-xs text-zinc-400 border-zinc-100 dark:border-zinc-850">
-              Awaiting valid cost definitions to compute parameters.
+              <strong className="block text-rose-500 text-sm mb-1">No break-even point</strong>
+              The selling price (₹{sellingPrice.toLocaleString('en-IN')}) does not exceed the variable cost per unit
+              (₹{variableCost.toLocaleString('en-IN')}), so every unit sold adds to the loss. Raise the price or cut the variable cost.
             </div>
           )}
         </div>

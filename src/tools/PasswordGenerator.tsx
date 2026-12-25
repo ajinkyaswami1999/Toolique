@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
+import { secureRandomInt, generatedPasswordBits, passphraseBits, pinBits, estimateTypedPasswordBits, rateBits } from '../utils/password/strength';
 import {
   Lock,
   Key,
@@ -23,27 +24,11 @@ import {
   Cpu
 } from 'lucide-react';
 
-// Cryptographically Secure Random Integer Generator using Web Cryptography API
-function getRandomInt(min: number, max: number): number {
-  const range = max - min;
-  if (range <= 0) return min;
-
-  if (typeof window !== 'undefined' && window.crypto && window.crypto.getRandomValues) {
-    const maxUint = 0xffffffff;
-    const limit = maxUint - (maxUint % range);
-    const buffer = new Uint32Array(1);
-    let num = 0;
-    do {
-      window.crypto.getRandomValues(buffer);
-      num = buffer[0];
-    } while (num >= limit);
-    return min + (num % range);
-  }
-  return min + Math.floor(Math.random() * range);
-}
+// Cryptographically secure, unbiased random integer in [min, max) (rejection sampling; no Math.random fallback)
+const getRandomInt = secureRandomInt;
 
 // Curated 350+ clean, distinct, memorable English words for Diceware Passphrases
-const WORDLIST: string[] = [
+const WORDLIST_RAW: string[] = [
   'ability', 'anchor', 'apex', 'apple', 'arrow', 'artist', 'atom', 'aurora', 'avatar', 'badge',
   'bamboo', 'banner', 'beacon', 'breeze', 'bridge', 'bronze', 'bullet', 'cactus', 'canyon', 'castle',
   'cedar', 'champion', 'cipher', 'clarity', 'clover', 'cobalt', 'comet', 'compass', 'copper', 'coral',
@@ -75,6 +60,8 @@ const WORDLIST: string[] = [
   'spectrum', 'stride', 'summit', 'surge', 'swift', 'tempo', 'torch', 'trail', 'unity', 'valor',
   'vessel', 'vista', 'vivid', 'wander', 'warp', 'zenith'
 ];
+// De-duplicated so every word is equally likely and entropy math is exact.
+const WORDLIST: string[] = Array.from(new Set(WORDLIST_RAW.map((w) => w.toLowerCase())));
 
 type GeneratorTab = 'custom' | 'passphrase' | 'pin' | 'batch' | 'audit';
 
@@ -83,6 +70,58 @@ interface HistoryItem {
   type: string;
   timestamp: string;
   entropy: number;
+}
+
+function formatCrackDuration(seconds: number): string {
+  if (!isFinite(seconds) || seconds > 3.15e16) return 'Longer than the age of the universe';
+  if (seconds < 1) return 'Instantly (< 1 sec)';
+  if (seconds < 60) return `${Math.max(1, Math.round(seconds))} seconds`;
+  if (seconds < 3600) return `${Math.round(seconds / 60)} minutes`;
+  if (seconds < 86400) return `${Math.round(seconds / 3600)} hours`;
+  if (seconds < 86400 * 30) return `${Math.round(seconds / 86400)} days`;
+  if (seconds < 86400 * 365.25) return `${Math.round(seconds / (86400 * 30))} months`;
+  const years = seconds / (86400 * 365.25);
+  if (years < 1000) return `${Math.round(years)} years`;
+  if (years < 1e6) return `${(years / 1000).toFixed(1)}k years`;
+  if (years < 1e9) return `${(years / 1e6).toFixed(1)}M years`;
+  return `${(years / 1e9).toFixed(1)}B years`;
+}
+
+function evaluateEntropyMetrics(bits: number, len: number) {
+  const combinations = Math.pow(2, bits);
+  const avgGuesses = combinations / 2;
+
+  // Speeds:
+  // Online Web (100 attempts / min = 1.67 guesses/sec)
+  const crackOnline = formatCrackDuration(avgGuesses / 1.67);
+  // Offline Fast GPU (RTX 4090 cracking NTLM/MD5 ~ 10 Billion guesses/sec)
+  const crackDesktopGPU = formatCrackDuration(avgGuesses / 1e10);
+  // Supercomputer / ASIC Cluster ~ 1 Trillion guesses/sec
+  const crackCluster = formatCrackDuration(avgGuesses / 1e12);
+
+  const rating = rateBits(bits);
+  const score = rating.score;
+  const label = rating.label;
+  const style: Record<number, { colorClass: string; barPercent: number }> = {
+    1: { colorClass: 'bg-rose-500 text-rose-700 dark:text-rose-400', barPercent: 20 },
+    2: { colorClass: 'bg-orange-500 text-orange-700 dark:text-orange-400', barPercent: 40 },
+    3: { colorClass: 'bg-amber-500 text-amber-700 dark:text-amber-400', barPercent: 60 },
+    4: { colorClass: 'bg-teal-500 text-teal-700 dark:text-teal-400', barPercent: 80 },
+    5: { colorClass: 'bg-emerald-500 text-emerald-700 dark:text-emerald-400', barPercent: 100 }
+  };
+  const { colorClass, barPercent } = style[score];
+
+  return {
+    bits: Math.round(bits * 10) / 10,
+    poolSize: Math.round(Math.pow(2, bits / Math.max(1, len))),
+    score,
+    label,
+    colorClass,
+    barPercent,
+    crackOnline,
+    crackDesktopGPU,
+    crackCluster
+  };
 }
 
 export default function PasswordGenerator() {
@@ -167,6 +206,8 @@ export default function PasswordGenerator() {
     if (customIncludeChars) {
       combined += customIncludeChars;
     }
+    // De-duplicate so no character is more likely than another (and entropy = log2(unique chars)).
+    combined = Array.from(new Set(Array.from(combined))).join('');
 
     return { sets, combined, upper, lower, nums, syms, extSyms };
   }, [
@@ -239,7 +280,7 @@ export default function PasswordGenerator() {
     let joined = selectedWords.join(separator);
 
     if (appendNumber) {
-      const num = getRandomInt(10, 99);
+      const num = getRandomInt(10, 100);
       joined += `${separator}${num}`;
     }
 
@@ -320,111 +361,33 @@ export default function PasswordGenerator() {
       };
     }
 
-    let pool = 0;
+    // Generated secrets: exact entropy from the generator settings, log2(charset^length).
+    // Typed passwords (audit tab): conservative pattern-aware estimate.
     if (mode === 'passphrase') {
-      pool = WORDLIST.length;
-      const count = pwd.split(/[-_. /]/).length;
-      let bits = count * Math.log2(pool);
-      if (/[0-9]/.test(pwd)) bits += Math.log2(100);
-      if (/[^A-Za-z0-9]/.test(pwd)) bits += Math.log2(16);
+      const bits = passphraseBits({
+        wordCount,
+        wordlistSize: WORDLIST.length,
+        randomCase: passphraseCase === 'random',
+        appendedNumberChoices: appendNumber ? 90 : 0,
+        appendedSymbolChoices: includePassphraseSymbol ? 9 : 0
+      });
       return evaluateEntropyMetrics(bits, pwd.length);
     } else if (mode === 'pin') {
-      pool = 10;
-      const bits = pwd.length * Math.log2(pool);
-      return evaluateEntropyMetrics(bits, pwd.length);
+      const excluded = (pinNoRepeat ? 1 : 0) + (pinNoSequential ? 2 : 0);
+      return evaluateEntropyMetrics(pinBits(pwd.length, excluded), pwd.length);
+    } else if (mode === 'audit') {
+      return evaluateEntropyMetrics(estimateTypedPasswordBits(pwd), pwd.length);
     } else {
-      let hasLower = false;
-      let hasUpper = false;
-      let hasDigits = false;
-      let hasSymbols = false;
-      let hasOther = false;
-
-      for (const char of pwd) {
-        if (/[a-z]/.test(char)) hasLower = true;
-        else if (/[A-Z]/.test(char)) hasUpper = true;
-        else if (/[0-9]/.test(char)) hasDigits = true;
-        else if (/[!@#$%^&*()_+\-=[\]{}|;:,.<>?/~`]/.test(char)) hasSymbols = true;
-        else hasOther = true;
-      }
-
-      if (hasLower) pool += 26;
-      if (hasUpper) pool += 26;
-      if (hasDigits) pool += 10;
-      if (hasSymbols) pool += 33;
-      if (hasOther) pool += 20;
-
-      if (pool === 0) pool = 10;
-      const bits = pwd.length * Math.log2(pool);
+      const { combined, upper, lower } = buildCharSet();
+      const bits = generatedPasswordBits({
+        length: pwd.length,
+        charsetSize: combined.length,
+        noConsecutiveDuplicates,
+        firstCharPoolSize: beginWithLetter ? (upper + lower).length : undefined
+      });
       return evaluateEntropyMetrics(bits, pwd.length);
     }
-  }, []);
-
-  function formatCrackDuration(seconds: number): string {
-    if (!isFinite(seconds) || seconds > 3.15e16) return 'Trillions of years (Uncrackable)';
-    if (seconds < 1) return 'Instantly (< 1 sec)';
-    if (seconds < 60) return `${Math.max(1, Math.round(seconds))} seconds`;
-    if (seconds < 3600) return `${Math.round(seconds / 60)} minutes`;
-    if (seconds < 86400) return `${Math.round(seconds / 3600)} hours`;
-    if (seconds < 86400 * 30) return `${Math.round(seconds / 86400)} days`;
-    if (seconds < 86400 * 365.25) return `${Math.round(seconds / (86400 * 30))} months`;
-    const years = seconds / (86400 * 365.25);
-    if (years < 1000) return `${Math.round(years)} years`;
-    if (years < 1e6) return `${(years / 1000).toFixed(1)}k years`;
-    if (years < 1e9) return `${(years / 1e6).toFixed(1)}M years`;
-    return `${(years / 1e9).toFixed(1)}B years`;
-  }
-
-  function evaluateEntropyMetrics(bits: number, len: number) {
-    const combinations = Math.pow(2, bits);
-    const avgGuesses = combinations / 2;
-
-    // Speeds:
-    // Online Web (100 attempts / min = 1.67 guesses/sec)
-    const crackOnline = formatCrackDuration(avgGuesses / 1.67);
-    // Offline Fast GPU (RTX 4090 cracking NTLM/MD5 ~ 10 Billion guesses/sec)
-    const crackDesktopGPU = formatCrackDuration(avgGuesses / 1e10);
-    // Supercomputer / ASIC Cluster ~ 1 Trillion guesses/sec
-    const crackCluster = formatCrackDuration(avgGuesses / 1e12);
-
-    let score = 1;
-    let label = 'Very Weak';
-    let colorClass = 'bg-rose-500 text-rose-700 dark:text-rose-400';
-    let barPercent = 20;
-
-    if (bits >= 90 || (bits >= 75 && len >= 16)) {
-      score = 5;
-      label = 'Military Grade (Uncrackable)';
-      colorClass = 'bg-emerald-500 text-emerald-700 dark:text-emerald-400';
-      barPercent = 100;
-    } else if (bits >= 65 || (bits >= 55 && len >= 14)) {
-      score = 4;
-      label = 'Very Strong';
-      colorClass = 'bg-teal-500 text-teal-700 dark:text-teal-400';
-      barPercent = 80;
-    } else if (bits >= 45 || len >= 10) {
-      score = 3;
-      label = 'Moderate';
-      colorClass = 'bg-amber-500 text-amber-700 dark:text-amber-400';
-      barPercent = 60;
-    } else if (bits >= 30) {
-      score = 2;
-      label = 'Weak';
-      colorClass = 'bg-orange-500 text-orange-700 dark:text-orange-400';
-      barPercent = 40;
-    }
-
-    return {
-      bits: Math.round(bits * 10) / 10,
-      poolSize: Math.round(Math.pow(2, bits / Math.max(1, len))),
-      score,
-      label,
-      colorClass,
-      barPercent,
-      crackOnline,
-      crackDesktopGPU,
-      crackCluster
-    };
-  }
+  }, [wordCount, passphraseCase, appendNumber, includePassphraseSymbol, pinNoRepeat, pinNoSequential, buildCharSet, noConsecutiveDuplicates, beginWithLetter]);
 
   const activeTargetPassword = activeTab === 'audit' ? auditPassword : currentPassword;
   const entropyMetrics = useMemo(() => {
@@ -541,14 +504,16 @@ export default function PasswordGenerator() {
   // Export batch
   const handleDownloadBatch = (format: 'txt' | 'csv') => {
     if (batchResults.length === 0) return;
-    let content = '';
+    let content: string;
     let mimeType = 'text/plain';
-    let filename = `passwords-${Date.now()}.${format}`;
+    const filename = `passwords-${Date.now()}.${format}`;
+    // CSV-safe cell: double embedded quotes and neutralise spreadsheet formula prefixes.
+    const csvCell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
 
     if (format === 'csv') {
       content = 'Index,Password,Length,EstimatedEntropyBits\n' +
         batchResults
-          .map((pwd, idx) => `${idx + 1},"${pwd}",${pwd.length},${calculateEntropy(pwd, batchMode).bits}`)
+          .map((pwd, idx) => `${idx + 1},${csvCell(pwd)},${pwd.length},${calculateEntropy(pwd, batchMode).bits}`)
           .join('\n');
       mimeType = 'text/csv';
     } else {
@@ -580,7 +545,7 @@ export default function PasswordGenerator() {
     return (
       <span className="font-mono break-all select-all leading-relaxed">
         {pwd.split('').map((char, index) => {
-          let color = 'text-zinc-700 dark:text-zinc-200';
+          let color: string;
           if (/[A-Z]/.test(char)) color = 'text-indigo-600 dark:text-indigo-400 font-bold';
           else if (/[a-z]/.test(char)) color = 'text-sky-600 dark:text-sky-300';
           else if (/[0-9]/.test(char)) color = 'text-amber-600 dark:text-amber-400 font-bold';
@@ -727,7 +692,7 @@ export default function PasswordGenerator() {
                   Generated Password
                 </h2>
                 <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-semibold">
-                  {currentPassword.length} characters &bull; {entropyMetrics.bits} bits of Shannon entropy
+                  {currentPassword.length} characters &bull; {entropyMetrics.bits} bits of entropy
                 </span>
               </div>
             </div>
@@ -1132,7 +1097,7 @@ export default function PasswordGenerator() {
                   </label>
                   <select
                     value={passphraseCase}
-                    onChange={(e) => setPassphraseCase(e.target.value as any)}
+                    onChange={(e) => setPassphraseCase(e.target.value as typeof passphraseCase)}
                     className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs text-zinc-800 dark:text-zinc-200 font-bold focus:border-indigo-500 focus:outline-none"
                   >
                     <option value="title">Title Case (Word-Word)</option>
@@ -1326,7 +1291,7 @@ export default function PasswordGenerator() {
                   </label>
                   <select
                     value={batchMode}
-                    onChange={(e) => setBatchMode(e.target.value as any)}
+                    onChange={(e) => setBatchMode(e.target.value as typeof batchMode)}
                     className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-bold focus:border-indigo-500 focus:outline-none"
                   >
                     <option value="custom">Random Characters ({length} chars)</option>

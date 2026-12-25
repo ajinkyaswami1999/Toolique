@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import { Copy, Hash, RefreshCw, Layers } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Copy, Hash, RefreshCw, Layers, AlertTriangle } from 'lucide-react';
+import { validateGstInvoiceNumber, GST_INVOICE_NO_MAX } from '../utils/tax/amountInWords';
 
 export default function InvoiceNumberGenerator() {
   const [prefix, setPrefix] = useState<string>('INV');
@@ -8,34 +9,38 @@ export default function InvoiceNumberGenerator() {
   const [startNumber, setStartNumber] = useState<number>(1);
   const [padding, setPadding] = useState<number>(4);
   const [batchSize, setBatchSize] = useState<number>(10);
-  const [generatedNumbers, setGeneratedNumbers] = useState<string[]>([]);
+  const [now, setNow] = useState<Date>(() => new Date());
   const [copied, setCopied] = useState<boolean>(false);
 
-  const generateSequence = () => {
+  const generatedNumbers = useMemo(() => {
     const list: string[] = [];
-    const date = new Date();
+    const date = now;
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
+    // Indian financial year (Apr–Mar), e.g. "2627" for FY 2026-27
+    const fyStart = date.getMonth() >= 3 ? year : year - 1;
+    const fy = `${String(fyStart).slice(-2)}${String(fyStart + 1).slice(-2)}`;
 
     let dateSegment = '';
     if (dateFormat === 'YYYY') dateSegment = String(year);
     else if (dateFormat === 'YYYYMM') dateSegment = `${year}${month}`;
     else if (dateFormat === 'YYYYMMDD') dateSegment = `${year}${month}${day}`;
+    else if (dateFormat === 'FY') dateSegment = fy;
 
     for (let i = 0; i < batchSize; i++) {
       const currentNum = startNumber + i;
       const paddedNum = String(currentNum).padStart(padding, '0');
-
       const parts = [prefix, dateSegment, paddedNum].filter(Boolean);
       list.push(parts.join(separator));
     }
-    setGeneratedNumbers(list);
-  };
+    return list;
+  }, [prefix, separator, dateFormat, startNumber, padding, batchSize, now]);
 
-  useEffect(() => {
-    generateSequence();
-  }, [prefix, separator, dateFormat, startNumber, padding, batchSize]);
+  // GST (CGST Rule 46): max 16 characters; only letters, digits, "-" and "/".
+  const gstIssue = generatedNumbers
+    .map((n) => ({ sample: n, err: validateGstInvoiceNumber(n) }))
+    .find((x) => x.err !== null) ?? null;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(generatedNumbers.join('\n'));
@@ -56,7 +61,8 @@ export default function InvoiceNumberGenerator() {
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Customize serial formats for business transactions.</p>
           </div>
           <button
-            onClick={generateSequence}
+            onClick={() => setNow(new Date())}
+            title="Refresh date stamp"
             className="p-1.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-lg text-xs font-bold transition"
           >
             <RefreshCw className="w-4 h-4 text-indigo-500" />
@@ -84,7 +90,7 @@ export default function InvoiceNumberGenerator() {
             >
               <option value="-">Dash (-)</option>
               <option value="/">Slash (/)</option>
-              <option value="_">Underscore (_)</option>
+              <option value="_">Underscore (_) — not allowed in GST invoices</option>
               <option value="">None (Empty)</option>
             </select>
           </div>
@@ -99,6 +105,7 @@ export default function InvoiceNumberGenerator() {
               <option value="YYYYMM">YearMonth (YYYYMM)</option>
               <option value="YYYYMMDD">YearMonthDay (YYYYMMDD)</option>
               <option value="YYYY">Year Only (YYYY)</option>
+              <option value="FY">Financial Year (e.g. 2627)</option>
               <option value="none">No Date Stamp</option>
             </select>
           </div>
@@ -158,6 +165,20 @@ export default function InvoiceNumberGenerator() {
             <span>{copied ? 'Copied!' : 'Copy List'}</span>
           </button>
         </div>
+
+        {gstIssue ? (
+          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-700 dark:text-amber-300 flex gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>
+              Not valid as a GST invoice number: {gstIssue.err} (e.g. &quot;{gstIssue.sample}&quot;). GST invoices need a
+              unique serial of at most {GST_INVOICE_NO_MAX} characters per financial year.
+            </span>
+          </div>
+        ) : (
+          <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+            Meets the GST invoice number format (≤ {GST_INVOICE_NO_MAX} characters, letters/digits/-/ only).
+          </p>
+        )}
 
         <div className="flex-1 mt-4">
           <textarea

@@ -1,4 +1,8 @@
 import { useState, useMemo } from 'react';
+import ComplianceDisclaimer from '../../components/compliance/ComplianceDisclaimer';
+import { computeApr } from './rbi/aprIrr';
+
+const DLD_2025 = 'RBI (Digital Lending) Directions, 2025';
 import {
   Landmark,
   ShieldCheck,
@@ -21,43 +25,43 @@ const RBI_DLG_CHECKS: AuditCheck[] = [
     id: 'fund_flow',
     category: 'Fund Flow Architecture',
     title: 'Direct Account-to-Account Disbursal & Repayment',
-    norm: 'All loan disbursals and repayments MUST execute directly between the bank account of the Regulated Entity (RE) and the borrower, without any pass-through or pool account of the Lending Service Provider (LSP).',
-    circularRef: 'RBI/2022-23/111 Para 3'
+    norm: 'Loan disbursals and repayments are made directly between the bank account of the Regulated Entity (RE) and the borrower, without any pass-through or pool account of the Lending Service Provider (LSP) or a third party (limited exceptions apply, e.g. statutory or regulatory mandates and co-lending).',
+    circularRef: DLD_2025
   },
   {
     id: 'fee_ban',
     category: 'Fee Transparency',
     title: 'Zero Direct Borrower Fees by LSP',
-    norm: 'No fees or charges can be directly levied by the Lending Service Provider (Fintech) on the borrower. Any fee payable to the LSP must be paid directly by the Regulated Entity.',
-    circularRef: 'RBI/2022-23/111 Para 4'
+    norm: 'The LSP does not charge the borrower any fees or charges; fees payable to the LSP are paid by the RE.',
+    circularRef: DLD_2025
   },
   {
     id: 'kfs',
     category: 'Key Fact Statement',
     title: 'Standardized KFS with APR Disclosure',
-    norm: 'A standardized Key Fact Statement (KFS) containing the true Annual Percentage Rate (APR), recovery agent details, and cooling-off period must be provided to borrower prior to loan execution.',
-    circularRef: 'RBI/2023-24/112 KFS Norms'
+    norm: 'A Key Facts Statement (KFS) in the standard format, including the Annual Percentage Rate (APR) computed on all-inclusive cost, recovery agent details and the cooling-off period, is given to the borrower before the loan contract is executed.',
+    circularRef: 'KFS circular DOR.STR.REC.13/13.03.00/2024-25 (15 Apr 2024)'
   },
   {
     id: 'cooling_off',
     category: 'Consumer Protection',
     title: 'Look-up / Cooling-off Period',
-    norm: 'A mandatory cooling-off period (minimum 3 days for loans ≥ 7 days tenor, 1 day for < 7 days) allowing borrower to exit the digital loan without prepayment penalty upon returning principal and proportionate APR.',
-    circularRef: 'RBI/2022-23/111 Para 6'
+    norm: 'A board-approved cooling-off (look-up) period of not less than one day, during which the borrower can exit the loan without penalty by repaying the principal and the proportionate APR (a reasonable one-time processing fee may be retained if disclosed in the KFS).',
+    circularRef: DLD_2025
   },
   {
     id: 'privacy',
     category: 'Data & Privacy',
     title: 'Prohibition on Accessing Mobile Contacts / Media',
-    norm: 'Digital lending apps cannot access mobile phone resources such as contact lists, call logs, photos, media files, or biometric data. One-time access to camera/microphone is permitted solely for onboarding KYC (V-CIP).',
-    circularRef: 'RBI/2022-23/111 Para 11'
+    norm: 'Digital lending apps do not access mobile phone resources such as files and media, contact lists, call logs or telephony functions. One-time access to camera, microphone, location or similar facilities may be taken only for on-boarding / KYC, with the borrower\'s explicit consent.',
+    circularRef: DLD_2025
   },
   {
     id: 'fldg_cap',
     category: 'Credit Risk Sharing',
-    title: 'FLDG Capped at 5% of Loan Portfolio',
-    norm: 'Default Loss Guarantee (FLDG) arrangements between RE and LSP cannot exceed 5% of the total underlying loan portfolio under the structured guarantee framework.',
-    circularRef: 'DOR.CRE.REC.47/21.04.048/2023-24'
+    title: 'DLG Capped at 5% of Loan Portfolio',
+    norm: 'Default Loss Guarantee (DLG) cover in a digital lending arrangement does not exceed 5% of the amount of the loan portfolio, specified upfront (DLG framework first issued 8 Jun 2023, now in the 2025 Directions).',
+    circularRef: DLD_2025
   }
 ];
 
@@ -99,35 +103,24 @@ export default function RBIDigitalLendingChecker() {
     };
   }, [totalPortfolioLakhs, agreedFldgLakhs]);
 
-  // APR Calculations (RBI Method)
+  // APR via IRR of actual cash flows (KFS method): net amount disbursed at t0,
+  // EMIs thereafter. All upfront charges (incl. third-party charges and GST) count.
   const aprMetrics = useMemo(() => {
-    const P = loanPrincipal;
-    const r = nominalAnnualRate / 12 / 100;
-    const n = tenorMonths;
-
-    // Monthly EMI formula
-    let emi = 0;
-    if (r > 0) {
-      emi = (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
-    } else {
-      emi = P / n;
-    }
-
-    const totalInterest = emi * n - P;
-    const gstOnFees = (processingFee + insuranceFee) * 0.18; // 18% GST
+    const gstOnFees = processingFee * 0.18; // GST on processing fee; enter third-party charges inclusive of tax
     const totalUpfrontDeductions = processingFee + insuranceFee + gstOnFees;
-    const netDisbursed = P - totalUpfrontDeductions;
-    const totalCostOfBorrowing = totalInterest + totalUpfrontDeductions;
-
-    // Approximate APR (All inclusive annualized percentage rate)
-    const annualFinanceCost = (totalCostOfBorrowing / (netDisbursed || 1)) * (12 / (n || 1)) * 100;
-
+    const r = computeApr({
+      principal: loanPrincipal,
+      tenorMonths,
+      nominalAnnualRatePct: nominalAnnualRate,
+      upfrontCharges: totalUpfrontDeductions
+    });
     return {
-      monthlyEmi: Math.round(emi),
-      netDisbursed: Math.round(netDisbursed),
+      monthlyEmi: Math.round(r.monthlyEmi),
+      netDisbursed: Math.round(r.netDisbursed),
       totalUpfrontDeductions: Math.round(totalUpfrontDeductions),
-      totalInterest: Math.round(totalInterest),
-      trueApr: annualFinanceCost.toFixed(2)
+      totalInterest: Math.round(r.totalInterest),
+      trueApr: r.aprPct === null ? 'N/A' : r.aprPct.toFixed(2),
+      effectiveAnnual: r.effectiveAnnualPct === null ? 'N/A' : r.effectiveAnnualPct.toFixed(2)
     };
   }, [loanPrincipal, tenorMonths, nominalAnnualRate, processingFee, insuranceFee]);
 
@@ -144,12 +137,13 @@ export default function RBIDigitalLendingChecker() {
 
   return (
     <div className="space-y-8 text-left">
+      <ComplianceDisclaimer sources="the RBI (Digital Lending) Directions, 2025 (8 May 2025, repealing the 2022 digital lending and 2023 DLG guidelines) and the RBI KFS circular of 15 Apr 2024. Check rbi.org.in for later amendments or consolidation" />
       {/* Metric Highlights */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="saas-card p-6 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black uppercase tracking-wider text-zinc-400">
-              RBI DLG Compliance Score
+              Self-Assessment Score
             </span>
             <Landmark className="w-4 h-4 text-emerald-500" />
           </div>
@@ -158,7 +152,7 @@ export default function RBIDigitalLendingChecker() {
               {complianceScore}%
             </span>
             <span className="text-xs text-zinc-500 font-bold">
-              ({Object.values(checklist).filter(Boolean).length} / {RBI_DLG_CHECKS.length} Norms Met)
+              ({Object.values(checklist).filter(Boolean).length} / {RBI_DLG_CHECKS.length} self-reported)
             </span>
           </div>
           <div className="w-full bg-zinc-100 dark:bg-zinc-800 h-2.5 rounded-full overflow-hidden">
@@ -174,7 +168,7 @@ export default function RBIDigitalLendingChecker() {
         <div className="saas-card p-6 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black uppercase tracking-wider text-zinc-400">
-              FLDG Portfolio Cap Status
+              DLG Portfolio Cap Status
             </span>
             <Coins className="w-4 h-4 text-indigo-500" />
           </div>
@@ -184,8 +178,8 @@ export default function RBIDigitalLendingChecker() {
           </div>
           <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
             {fldgMetrics.isCompliant
-              ? `Compliant with RBI Circular DOR.CRE.REC.47. Permitted up to ₹${fldgMetrics.maxPermissibleLakhs} Lakhs.`
-              : `BREACH: Guaranteed amount exceeds 5% statutory ceiling by ₹${fldgMetrics.excessLakhs.toFixed(2)} Lakhs.`}
+              ? `Within the 5% DLG cap. Permitted up to ₹${fldgMetrics.maxPermissibleLakhs} Lakhs.`
+              : `Exceeds the 5% DLG cap by ₹${fldgMetrics.excessLakhs.toFixed(2)} Lakhs.`}
           </p>
         </div>
 
@@ -274,7 +268,7 @@ export default function RBIDigitalLendingChecker() {
           <div className="saas-card p-6 space-y-5">
             <h2 className="text-sm font-black uppercase tracking-wider text-zinc-900 dark:text-white flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800">
               <Coins className="w-4 h-4 text-indigo-500" />
-              <span>FLDG 5% Portfolio Guarantee Calculator</span>
+              <span>DLG 5% Portfolio Cap Calculator</span>
             </h2>
 
             <div className="space-y-4">
@@ -292,7 +286,7 @@ export default function RBIDigitalLendingChecker() {
 
               <div className="space-y-1">
                 <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
-                  Agreed FLDG Default Guarantee by LSP (₹ Lakhs)
+                  Agreed DLG Cover by DLG Provider (₹ Lakhs)
                 </label>
                 <input
                   type="number"
@@ -304,11 +298,11 @@ export default function RBIDigitalLendingChecker() {
 
               <div className="space-y-1">
                 <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
-                  Form of FLDG Security Deposit
+                  Form of DLG Cover
                 </label>
                 <select
                   value={fldgCollateralType}
-                  onChange={(e) => setFldgCollateralType(e.target.value as any)}
+                  onChange={(e) => setFldgCollateralType(e.target.value as typeof fldgCollateralType)}
                   className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-medium text-zinc-900 dark:text-white focus:outline-none focus:border-indigo-500"
                 >
                   <option value="fd">Fixed Deposit with Lien marked to RE (Permitted)</option>
@@ -332,7 +326,7 @@ export default function RBIDigitalLendingChecker() {
                 </div>
                 {!fldgMetrics.isCompliant && (
                   <p className="text-[11px] pt-1 border-t border-rose-200 dark:border-rose-900/60 leading-relaxed font-bold">
-                    Violation of Section 5(a) of RBI FLDG Directions: Contracts promising &gt; 5% guarantee are nullified and invite regulatory action on the RE.
+                    DLG cover above 5% of the loan portfolio is not permitted under the Digital Lending Directions, 2025.
                   </p>
                 )}
               </div>
@@ -408,9 +402,16 @@ export default function RBIDigitalLendingChecker() {
                 <span className="font-bold text-zinc-900 dark:text-white">₹{aprMetrics.netDisbursed.toLocaleString('en-IN')}</span>
               </div>
               <div className="flex justify-between pt-1 border-t border-zinc-200 dark:border-zinc-800 text-emerald-600 dark:text-emerald-400 font-bold">
-                <span className="font-sans">Mandatory KFS APR:</span>
+                <span className="font-sans">APR (IRR method):</span>
                 <span className="text-sm">{aprMetrics.trueApr}% p.a.</span>
               </div>
+              <div className="flex justify-between text-zinc-500">
+                <span className="font-sans">Effective annual rate (compounded):</span>
+                <span>{aprMetrics.effectiveAnnual}%</span>
+              </div>
+              <p className="font-sans text-[10px] text-zinc-500 pt-1">
+                APR = monthly IRR of net disbursal vs EMIs x 12. Assumes equal monthly EMIs and all charges collected at disbursal; verify against the KFS circular's illustration.
+              </p>
             </div>
           </div>
         </div>

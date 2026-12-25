@@ -585,7 +585,7 @@ Parking: ${report.developmentControls.parking.requiredEcs} ECS
       case 'compliant':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 dark:bg-emerald-500/20 dark:text-emerald-400">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Compliant
+            <CheckCircle2 className="w-3.5 h-3.5" /> Within indicative limit
           </span>
         );
       case 'conditional':
@@ -1767,11 +1767,11 @@ Parking: ${report.developmentControls.parking.requiredEcs} ECS
                     Authoritative Bye-Laws & Regulations Knowledge Base
                   </h3>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                    Official Sources Verified
+                    Compiled from public sources · Indicative
                   </span>
                 </div>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  India-wide repository of official statutory building codes, unified DCRs, city master plans, and development authority regulations.
+                  Rules compiled from published building codes, unified DCRs, city master plans and development authority regulations (source and last-reviewed date shown per rule). Indicative only — verify with the local development authority before design or purchase.
                 </p>
               </div>
 
@@ -2075,7 +2075,7 @@ Parking: ${report.developmentControls.parking.requiredEcs} ECS
 
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-400 border-t sm:border-t-0 sm:border-l border-indigo-200 dark:border-indigo-800/80 pt-2 sm:pt-0 sm:pl-3">
                   <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
-                  <span>{jurisdictionCoverage.totalVerified} Rules Verified</span>
+                  <span>{jurisdictionCoverage.totalVerified} Rules source-checked (indicative)</span>
                 </div>
               </div>
 
@@ -2244,14 +2244,14 @@ Parking: ${report.developmentControls.parking.requiredEcs} ECS
                         <div className="flex items-center gap-1.5">
                           {rule.status === 'verified' ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
-                              <CheckCircle className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> Source Verified
+                              <CheckCircle className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> Source cited
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
                               <AlertTriangle className="w-3 h-3 text-amber-500" /> Needs Review
                             </span>
                           )}
-                          <span className="text-[10px] text-slate-400">Verified: {rule.lastVerified || 'Jan 2026'}</span>
+                          <span className="text-[10px] text-slate-400">Last reviewed: {rule.lastVerified || '—'} · verify with the local authority</span>
                         </div>
 
                         {rule.sourceUrl && (

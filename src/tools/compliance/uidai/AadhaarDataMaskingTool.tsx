@@ -12,47 +12,14 @@ import {
   FileText
 } from 'lucide-react';
 
-// Official UIDAI Verhoeff Dihedral D5 tables
-const VERHOEFF_D = [
-  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-  [1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
-  [2, 3, 4, 0, 1, 7, 8, 9, 5, 6],
-  [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
-  [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
-  [5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
-  [6, 5, 9, 8, 7, 1, 0, 4, 3, 2],
-  [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
-  [8, 7, 6, 5, 9, 3, 2, 1, 0, 4],
-  [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]
-];
-
-const VERHOEFF_P = [
-  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-  [1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
-  [5, 8, 0, 3, 7, 9, 6, 1, 4, 2],
-  [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
-  [9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
-  [4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
-  [2, 7, 9, 3, 8, 0, 6, 4, 1, 5],
-  [7, 0, 4, 6, 9, 1, 3, 2, 5, 8]
-];
-
-function validateVerhoeff(str: string): boolean {
-  let c = 0;
-  const digits = str.split('').map(Number);
-  const len = digits.length;
-  for (let i = 0; i < len; i++) {
-    const digit = digits[len - 1 - i];
-    c = VERHOEFF_D[c][VERHOEFF_P[i % 8][digit]];
-  }
-  return c === 0;
-}
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
+import { applyMasks, findIndianPII, verhoeffValid as validateVerhoeff } from '../piiPatterns';
 
 export default function AadhaarDataMaskingTool() {
   const [activeTab, setActiveTab] = useState<'single' | 'batch'>('single');
-  const [singleAadhaar, setSingleAadhaar] = useState('234567890128');
+  const [singleAadhaar, setSingleAadhaar] = useState('234567890124');
   const [maskChar, setMaskChar] = useState<'X' | '*'>('X');
-  const [delimiter, setDelimiter] = useState<'-' | ' ' | ''>('-');
+  const [delimiter, setDelimiter] = useState<'-' | ' ' | ''>(' ');
   const [showRaw, setShowRaw] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -60,9 +27,10 @@ export default function AadhaarDataMaskingTool() {
   const [batchInput, setBatchInput] = useState<string>(
     `-- Customer KYC Database Dump (Sample)
 INSERT INTO kyc_verifications (user_id, full_name, aadhaar_no, status) VALUES
-(101, 'Rahul Sharma', '2345 6789 0128', 'VERIFIED'),
-(102, 'Priya Patel', '3456-7890-1237', 'VERIFIED'),
-(103, 'Amit Verma', '999999999999', 'INVALID_CHECKSUM');`
+(101, 'Rahul Sharma', '2345 6789 0124', 'VERIFIED'),
+(102, 'Priya Patel', '3456-7890-1238', 'VERIFIED'),
+(103, 'Amit Verma', '999999999990', 'INVALID_CHECKSUM'),
+(104, 'Card on file', '4111 1111 1111 1111', 'NOT_AADHAAR');`
   );
 
   // Single Masking Calculation
@@ -71,7 +39,7 @@ INSERT INTO kyc_verifications (user_id, full_name, aadhaar_no, status) VALUES
     const isTwelveDigits = /^\d{12}$/.test(clean);
     const startsValid = /^[2-9]/.test(clean);
     const verhoeffValid = isTwelveDigits && validateVerhoeff(clean);
-    const last4 = isTwelveDigits ? clean.slice(8) : '0000';
+    const last4 = isTwelveDigits ? clean.slice(8) : '----';
 
     let maskedOutput = '';
     if (isTwelveDigits) {
@@ -92,40 +60,29 @@ INSERT INTO kyc_verifications (user_id, full_name, aadhaar_no, status) VALUES
     };
   }, [singleAadhaar, maskChar, delimiter]);
 
-  // Batch Masking Execution
+  // Batch Masking Execution. 16-digit numbers are detected first (as card or
+  // VID) so they are never half-masked as Aadhaar. Every 12-digit Aadhaar-like
+  // number is masked, even with an invalid checksum (it may be a typo of a real one).
   const batchResult = useMemo(() => {
-    // Regex matches 12-digit numbers with optional spaces or dashes
-    const regex = /\b([2-9]\d{3})[\s-]?(\d{4})[\s-]?(\d{4})\b/g;
-    let matchCount = 0;
-    let verhoeffPassedCount = 0;
-
-    const redactedText = batchInput.replace(regex, (match, p1, p2, p3) => {
-      matchCount++;
-      const fullDigits = `${p1}${p2}${p3}`;
-      const isValid = validateVerhoeff(fullDigits);
-      if (isValid) {
-        verhoeffPassedCount++;
-        const last4 = p3;
-        const part1 = maskChar.repeat(4);
-        const part2 = maskChar.repeat(4);
-        if (delimiter === '-') return `${part1}-${part2}-${last4}`;
-        if (delimiter === ' ') return `${part1} ${part2} ${last4}`;
-        return `${part1}${part2}${last4}`;
-      }
-      return match; // Keep invalid untouched or indicate
-    });
-
+    const matches = findIndianPII(batchInput).filter((m) => m.type === 'aadhaar' || m.type === 'vid');
+    const matchCount = matches.length;
+    const verhoeffPassedCount = matches.filter((m) => m.checksumValid).length;
+    const groups = (digits: string) => {
+      const parts = [...Array.from({ length: (digits.length - 4) / 4 }, () => maskChar.repeat(4)), digits.slice(-4)];
+      return parts.join(delimiter);
+    };
+    const redactedText = applyMasks(batchInput, matches, (m) => groups(m.digits));
     return { redactedText, matchCount, verhoeffPassedCount };
   }, [batchInput, maskChar, delimiter]);
 
   const handleCopySingle = () => {
-    navigator.clipboard.writeText(singleResult.maskedOutput);
+    void navigator.clipboard.writeText(singleResult.maskedOutput);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleCopyBatch = () => {
-    navigator.clipboard.writeText(batchResult.redactedText);
+    void navigator.clipboard.writeText(batchResult.redactedText);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -142,12 +99,13 @@ INSERT INTO kyc_verifications (user_id, full_name, aadhaar_no, status) VALUES
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="the Aadhaar Act 2016 s.29(4) and UIDAI guidance on masked Aadhaar (only the last 4 digits visible)" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-amber-500/5 dark:bg-amber-500/10 border-amber-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
           <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-500/20 flex items-center gap-1.5">
             <Fingerprint className="w-3.5 h-3.5" />
-            <span>UIDAI Statutory Masking &bull; Verhoeff D5 Checksum Verification</span>
+            <span>Aadhaar / VID Masking &bull; Verhoeff Checksum Check</span>
           </span>
         </div>
         <div className="flex items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-300 bg-amber-500/10 px-3 py-1.5 rounded-full border border-amber-500/20">
@@ -303,16 +261,16 @@ INSERT INTO kyc_verifications (user_id, full_name, aadhaar_no, status) VALUES
           <div className="saas-card p-6 rounded-xl border border-amber-500/20 bg-amber-500/5 space-y-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                Statutory Masked Result
+                Masked Result
               </span>
               <span className="text-xs bg-amber-500/20 text-amber-800 dark:text-amber-300 px-2 py-0.5 rounded font-semibold">
-                UIDAI Compliant
+                Last 4 digits only
               </span>
             </div>
 
             <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-center">
               <div className="text-2xl font-mono font-extrabold text-slate-900 dark:text-white tracking-widest">
-                {singleResult.maskedOutput || 'XXXX-XXXX-XXXX'}
+                {singleResult.maskedOutput || 'XXXX XXXX XXXX'}
               </div>
               <span className="text-[11px] text-slate-400 mt-1 block">
                 Last 4 Digits Exposed: {singleResult.last4}
@@ -329,7 +287,7 @@ INSERT INTO kyc_verifications (user_id, full_name, aadhaar_no, status) VALUES
             </button>
 
             <p className="text-[11px] text-slate-500 leading-relaxed">
-              Under Section 42 of the Aadhaar Act and RBI/SEBI KYC mandates, non-vault entities must permanently mask the first 8 digits before archiving or displaying identity documents.
+              Section 29(4) of the Aadhaar Act, 2016 bars publishing, displaying or posting Aadhaar numbers publicly except as specified by regulations, and UIDAI's masked-Aadhaar format hides the first 8 digits. Entities that must store full numbers should use an Aadhaar Data Vault. Verify with the current text.
             </p>
           </div>
         </div>
@@ -345,11 +303,11 @@ INSERT INTO kyc_verifications (user_id, full_name, aadhaar_no, status) VALUES
                   Batch Text, CSV & SQL Dump Redaction
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Paste raw database exports, server logs, or JSON payloads to replace all genuine 12-digit Aadhaar numbers with masked representations.
+                  Paste database exports, logs or JSON to mask every 12-digit Aadhaar-like number and 16-digit VID (only the last 4 digits kept). Luhn-valid card numbers are left for a card-masking tool.
                 </p>
               </div>
               <div className="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-3 py-1.5 rounded-lg border border-amber-500/20">
-                {batchResult.verhoeffPassedCount} Aadhaar Numbers Redacted
+                {batchResult.matchCount} masked ({batchResult.verhoeffPassedCount} checksum-valid)
               </div>
             </div>
 
@@ -368,7 +326,7 @@ INSERT INTO kyc_verifications (user_id, full_name, aadhaar_no, status) VALUES
 
               <div>
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Masked Output (Zero Raw PII)
+                  Masked Output (review before sharing)
                 </label>
                 <textarea
                   readOnly

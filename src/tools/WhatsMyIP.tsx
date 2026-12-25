@@ -67,6 +67,19 @@ export interface DNSRecordItem {
   data: string;
 }
 
+export interface ProviderAttempt {
+  name: string;
+  ok: boolean;
+  detail: string;
+}
+
+const describeFetchError = (e: unknown): string => {
+  if (e instanceof DOMException && e.name === 'AbortError') return 'Timed out';
+  if (e instanceof TypeError) return 'Blocked or unreachable (network, CORS or ad-blocker)';
+  if (e instanceof Error) return e.message;
+  return 'Request failed';
+};
+
 export type ToolTab = 'overview' | 'fingerprint' | 'subnet' | 'ping' | 'dns' | 'cli';
 
 export default function WhatsMyIP() {
@@ -76,6 +89,7 @@ export default function WhatsMyIP() {
   const [error, setError] = useState<string | null>(null);
   const [lastChecked, setLastChecked] = useState<Date | null>(null);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
+  const [providerAttempts, setProviderAttempts] = useState<ProviderAttempt[]>([]);
 
   // Dual-Stack Status
   const [dualStack, setDualStack] = useState<DualStackStatus>({
@@ -103,7 +117,7 @@ export default function WhatsMyIP() {
     { name: 'Cloudflare DNS', provider: 'Anycast Edge', url: 'https://1.1.1.1/cdn-cgi/trace', latencyMs: null, status: 'pending' },
     { name: 'Google Public DNS', provider: 'Global Edge', url: 'https://dns.google/resolve?name=example.com', latencyMs: null, status: 'pending' },
     { name: 'Quad9 DNS', provider: 'Secure Anycast', url: 'https://dns.quad9.net:5053/dns-query?name=example.com', latencyMs: null, status: 'pending' },
-    { name: 'Toolique Origin CDN', provider: 'Edge Relay', url: 'https://ipwho.is/', latencyMs: null, status: 'pending' }
+    { name: 'ipwho.is API', provider: 'IP Lookup Service', url: 'https://ipwho.is/', latencyMs: null, status: 'pending' }
   ]);
   const [isBenchmarking, setIsBenchmarking] = useState<boolean>(false);
 
@@ -136,9 +150,14 @@ export default function WhatsMyIP() {
   const fetchMyIP = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setProviderAttempts([]);
     const startTime = performance.now();
 
     let fetchedData: IPData | null = null;
+    const attempts: ProviderAttempt[] = [];
+    const record = (name: string, ok: boolean, detail: string) => {
+      attempts.push({ name, ok, detail });
+    };
 
     // --- Provider 1: ipwho.is (CORS enabled, rich ASN, ISP, Geolocation, SSL, Free) ---
     try {
@@ -172,10 +191,15 @@ export default function WhatsMyIP() {
             localTime: json.timezone?.current_time,
             raw: json
           };
+          record('ipwho.is', true, 'IP + geolocation');
+        } else {
+          record('ipwho.is', false, json?.message ? String(json.message) : 'No IP in response');
         }
+      } else {
+        record('ipwho.is', false, `HTTP ${res.status}`);
       }
     } catch (e) {
-      console.warn('Provider 1 (ipwho.is) failed or blocked, attempting Provider 2 (freeipapi)...', e);
+      record('ipwho.is', false, describeFetchError(e));
     }
 
     // --- Provider 2: freeipapi.com (Modern, SSL, High Rate Limit, CORS enabled) ---
@@ -210,10 +234,15 @@ export default function WhatsMyIP() {
               timezone: Array.isArray(json.timeZones) && json.timeZones.length > 0 ? json.timeZones[0] : undefined,
               raw: json
             };
+            record('freeipapi.com', true, 'IP + geolocation');
+          } else {
+            record('freeipapi.com', false, 'No IP in response');
           }
+        } else {
+          record('freeipapi.com', false, `HTTP ${res.status}`);
         }
       } catch (e) {
-        console.warn('Provider 2 (freeipapi.com) failed, attempting Provider 3 (Cloudflare trace)...', e);
+        record('freeipapi.com', false, describeFetchError(e));
       }
     }
 
@@ -241,10 +270,15 @@ export default function WhatsMyIP() {
               countryFlag: '🌐',
               isp: trace.colo ? `Cloudflare Edge (${trace.colo})` : 'Cloudflare Anycast Network'
             };
+            record('Cloudflare trace (1.1.1.1)', true, 'IP only (no geolocation)');
+          } else {
+            record('Cloudflare trace (1.1.1.1)', false, 'No IP in response');
           }
+        } else {
+          record('Cloudflare trace (1.1.1.1)', false, `HTTP ${res.status}`);
         }
       } catch (e) {
-        console.warn('Provider 3 (1.1.1.1 trace) failed, trying cloudflare.com/cdn-cgi/trace...', e);
+        record('Cloudflare trace (1.1.1.1)', false, describeFetchError(e));
         try {
           const controller2 = new AbortController();
           const timeoutId2 = setTimeout(() => controller2.abort(), 4000);
@@ -265,10 +299,15 @@ export default function WhatsMyIP() {
                 countryFlag: '🌐',
                 isp: trace2.colo ? `Cloudflare Edge (${trace2.colo})` : 'Cloudflare Anycast Network'
               };
+              record('Cloudflare trace (cloudflare.com)', true, 'IP only (no geolocation)');
+            } else {
+              record('Cloudflare trace (cloudflare.com)', false, 'No IP in response');
             }
+          } else {
+            record('Cloudflare trace (cloudflare.com)', false, `HTTP ${res2.status}`);
           }
         } catch (e2) {
-          console.warn('Cloudflare trace fallback failed...', e2);
+          record('Cloudflare trace (cloudflare.com)', false, describeFetchError(e2));
         }
       }
     }
@@ -291,10 +330,15 @@ export default function WhatsMyIP() {
               type: isV6 ? 'IPv6' : 'IPv4',
               countryFlag: '🌐'
             };
+            record('api64.ipify.org', true, 'IP only (no geolocation)');
+          } else {
+            record('api64.ipify.org', false, 'No IP in response');
           }
+        } else {
+          record('api64.ipify.org', false, `HTTP ${resIpify.status}`);
         }
       } catch (e) {
-        console.warn('Provider 4 (api64.ipify.org) failed...', e);
+        record('api64.ipify.org', false, describeFetchError(e));
       }
     }
 
@@ -315,10 +359,15 @@ export default function WhatsMyIP() {
               type: 'IPv4',
               countryFlag: '🌐'
             };
+            record('api.ipify.org', true, 'IP only (no geolocation)');
+          } else {
+            record('api.ipify.org', false, 'No IP in response');
           }
+        } else {
+          record('api.ipify.org', false, `HTTP ${resIpify.status}`);
         }
       } catch (e) {
-        console.warn('Provider 5 (api.ipify.org) failed...', e);
+        record('api.ipify.org', false, describeFetchError(e));
       }
     }
 
@@ -334,7 +383,7 @@ export default function WhatsMyIP() {
           pc.createOffer().then((offer: any) => pc.setLocalDescription(offer)).catch(() => resolve(null));
 
           const timeout = setTimeout(() => {
-            try { pc.close(); } catch {}
+            try { pc.close(); } catch { /* already closed */ }
             resolve(null);
           }, 3000);
 
@@ -345,9 +394,9 @@ export default function WhatsMyIP() {
               const matches = candidate.match(ipRegex);
               if (matches && matches.length > 0) {
                 for (const ip of matches) {
-                  if (!ip.endsWith('.local') && !ip.startsWith('10.') && !ip.startsWith('192.168.') && !ip.startsWith('172.16.')) {
+                  if (!ip.endsWith('.local') && !ip.startsWith('10.') && !ip.startsWith('192.168.') && !/^172\.(1[6-9]|2\d|3[01])\./.test(ip) && !ip.startsWith('127.') && !ip.startsWith('169.254.') && !/^f[cde]/i.test(ip)) {
                     clearTimeout(timeout);
-                    try { pc.close(); } catch {}
+                    try { pc.close(); } catch { /* already closed */ }
                     return resolve(ip);
                   }
                 }
@@ -363,11 +412,16 @@ export default function WhatsMyIP() {
             countryFlag: '🌐',
             isp: 'Detected via STUN Protocol'
           };
+          record('Google STUN (WebRTC)', true, 'IP only (no geolocation)');
+        } else {
+          record('Google STUN (WebRTC)', false, 'No public candidate (WebRTC disabled or blocked)');
         }
       } catch (e) {
-        console.warn('STUN fallback failed...', e);
+        record('Google STUN (WebRTC)', false, describeFetchError(e));
       }
     }
+
+    setProviderAttempts(attempts);
 
     const elapsed = Math.round(performance.now() - startTime);
     setLatencyMs(elapsed);
@@ -383,7 +437,8 @@ export default function WhatsMyIP() {
         setDualStack(prev => ({ ...prev, ipv6: fetchedData.ip }));
       }
     } else {
-      setError('Unable to retrieve IP address. Please check your network connection or ad-blocker.');
+      setData(null);
+      setError('Unable to retrieve your IP address: every lookup service failed (see details below). Check your network connection, VPN or ad-blocker.');
     }
 
     setLoading(false);
@@ -417,7 +472,7 @@ export default function WhatsMyIP() {
             return;
           }
         }
-      } catch {}
+      } catch { /* IPv6 probe is best-effort */ }
     }
     setDualStack(prev => ({ ...prev, checkingIpv6: false }));
   }, []);
@@ -485,6 +540,7 @@ export default function WhatsMyIP() {
     setCustomResult(null);
 
     let foundData: IPData | null = null;
+    const failures: string[] = [];
 
     // Try ipwho.is
     try {
@@ -510,10 +566,14 @@ export default function WhatsMyIP() {
             localTime: json.timezone?.current_time,
             raw: json
           };
+        } else {
+          failures.push(`ipwho.is: ${json?.message ? String(json.message) : 'no result'}`);
         }
+      } else {
+        failures.push(`ipwho.is: HTTP ${res.status}`);
       }
     } catch (e) {
-      console.warn('Custom query Provider 1 failed, trying Provider 2...', e);
+      failures.push(`ipwho.is: ${describeFetchError(e)}`);
     }
 
     // Try freeipapi.com
@@ -540,17 +600,21 @@ export default function WhatsMyIP() {
               timezone: Array.isArray(json.timeZones) && json.timeZones.length > 0 ? json.timeZones[0] : undefined,
               raw: json
             };
+          } else {
+            failures.push('freeipapi.com: no result');
           }
+        } else {
+          failures.push(`freeipapi.com: HTTP ${res.status}`);
         }
       } catch (e) {
-        console.warn('Custom query Provider 2 failed...', e);
+        failures.push(`freeipapi.com: ${describeFetchError(e)}`);
       }
     }
 
     if (foundData) {
       setCustomResult(foundData);
     } else {
-      setQueryError(`Unable to locate IP/domain details for "${target}". Verify format or check connection.`);
+      setQueryError(`Unable to locate IP/domain details for "${target}". ${failures.join('; ')}.`);
     }
 
     setQueryLoading(false);
@@ -559,31 +623,26 @@ export default function WhatsMyIP() {
   // Run Global Ping Benchmark
   const runPingBenchmark = async () => {
     setIsBenchmarking(true);
-    const updated = [...benchmarks];
+    const updated: PingBenchmarkResult[] = benchmarks.map(b => ({ ...b, status: 'pending', latencyMs: null }));
 
     for (let i = 0; i < updated.length; i++) {
-      updated[i].status = 'testing';
+      updated[i] = { ...updated[i], status: 'testing' };
       setBenchmarks([...updated]);
 
       const start = performance.now();
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 4000);
       try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 4000);
+        // no-cors: the response is opaque, but the promise only resolves if the
+        // request actually completed, so the elapsed time is a real round trip.
         await fetch(updated[i].url, { mode: 'no-cors', signal: controller.signal, cache: 'no-store' });
-        clearTimeout(timeout);
         const duration = Math.round(performance.now() - start);
-        updated[i].latencyMs = duration;
-        updated[i].status = 'success';
+        updated[i] = { ...updated[i], latencyMs: duration, status: 'success' };
       } catch {
-        // Fallback calculation for no-cors
-        const duration = Math.round(performance.now() - start);
-        if (duration < 3900) {
-          updated[i].latencyMs = duration;
-          updated[i].status = 'success';
-        } else {
-          updated[i].status = 'failed';
-          updated[i].latencyMs = null;
-        }
+        // Network error, block or timeout: never report a latency for a failed request.
+        updated[i] = { ...updated[i], latencyMs: null, status: 'failed' };
+      } finally {
+        clearTimeout(timeout);
       }
       setBenchmarks([...updated]);
     }
@@ -953,6 +1012,8 @@ export default function WhatsMyIP() {
                 <AlertCircle className="w-5 h-5 shrink-0" />
                 <span>{error}</span>
               </div>
+            ) : !data?.ip ? (
+              <div className="text-sm text-zinc-500 py-1">No IP detected yet.</div>
             ) : (
               <div className="space-y-1">
                 <h2 className="text-3xl sm:text-4xl md:text-5xl font-black font-mono tracking-tight text-zinc-900 dark:text-white break-all select-all">
@@ -1024,10 +1085,34 @@ export default function WhatsMyIP() {
             </span>
             <span className="flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-              100% In-Browser Direct Lookup &bull; Zero Server Logging
+              Lookup runs from your browser &bull; no Toolique server involved
             </span>
           </div>
         )}
+
+        {/* Per-provider results */}
+        {!loading && providerAttempts.length > 0 && (error || providerAttempts.some(a => !a.ok)) && (
+          <div className="mt-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50 p-3">
+            <p className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300 mb-1.5">Lookup services tried</p>
+            <ul className="space-y-1">
+              {providerAttempts.map(a => (
+                <li key={a.name} className="flex items-center justify-between gap-3 text-[11px]">
+                  <span className="font-mono text-zinc-600 dark:text-zinc-400">{a.name}</span>
+                  <span className={a.ok ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-red-600 dark:text-red-400 font-semibold'}>
+                    {a.ok ? `OK: ${a.detail}` : `Failed: ${a.detail}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <p className="mt-3 text-[11px] text-zinc-500 leading-relaxed">
+          Privacy note: to detect your IP, your browser contacts third-party services (ipwho.is, freeipapi.com,
+          Cloudflare, ipify and Google STUN, tried in that order until one answers). Those services see your IP address
+          and browser request as with any website visit. Custom lookups and DNS queries are sent to ipwho.is /
+          freeipapi.com and Cloudflare DNS respectively.
+        </p>
       </div>
 
       {/* Navigation Tabs Bar */}
@@ -1661,7 +1746,7 @@ export default function WhatsMyIP() {
                       </span>
                     </div>
                   ) : b.status === 'failed' ? (
-                    <span className="text-xs text-red-500 font-semibold">Timeout / Blocked</span>
+                    <span className="text-xs text-red-500 font-semibold">Failed (timeout / blocked)</span>
                   ) : (
                     <span className="text-xs text-zinc-400">Ready</span>
                   )}

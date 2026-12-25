@@ -3,6 +3,16 @@ import { Percent, FileText, Download, Printer, History, Trash2, Sparkles, Chevro
 import { downloadPdfReport } from '../utils/pdf';
 import CopyButton from '../components/common/CopyButton';
 import ShareWhatsApp from '../components/common/ShareWhatsApp';
+import { escapeHtml } from '../utils/escapeHtml';
+import {
+  GST_MAIN_SLABS,
+  GST_SPECIAL_SLABS,
+  GST_LEGACY_SLABS,
+  GST_ALL_RATES,
+  GST_RATES_EFFECTIVE,
+  isLegacyGstRate,
+  halfRateLabel,
+} from '../utils/tax/gst';
 
 // --- Interfaces ---
 type TransactionType = 'intra' | 'inter';
@@ -36,9 +46,7 @@ export default function GSTCalculator() {
 
   // Utility states
   const [history, setHistory] = useState<HistoryItem[]>([]);
-  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const slabs = [0, 5, 12, 18, 28];
 
   // Load URL query parameters & history on mount
   useEffect(() => {
@@ -52,7 +60,7 @@ export default function GSTCalculator() {
       if (amt) setAmountInput(amt);
       if (rate) {
         const parsedRate = parseFloat(rate);
-        if (slabs.includes(parsedRate)) {
+        if (GST_ALL_RATES.includes(parsedRate)) {
           setGstRate(parsedRate);
           setIsCustomRate(false);
         } else {
@@ -63,14 +71,16 @@ export default function GSTCalculator() {
       }
       if (mode) setCalcMode(mode as CalculationMode);
       if (type) setTransactionType(type as TransactionType);
-    } catch (e) {}
+    } catch {
+      // ignore malformed URL parameters
+    }
 
     const cachedHist = localStorage.getItem('toolique_gst_hist');
     if (cachedHist) setHistory(JSON.parse(cachedHist));
   }, []);
 
-  // Validation hook
-  const validateInputs = () => {
+  // Validation (derived from inputs — no state needed)
+  const errors = useMemo(() => {
     const errs: Record<string, string> = {};
     if (enableAdvanced) {
       const uPrice = parseFloat(unitPrice);
@@ -97,21 +107,18 @@ export default function GSTCalculator() {
       if (isNaN(cRate) || cRate < 0 || cRate > 100) errs.rate = 'Rate must be between 0% and 100%.';
     }
 
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
-  };
+    return errs;
+  }, [enableAdvanced, unitPrice, quantity, discountValue, discountType, amountInput, isCustomRate, customRateText]);
 
   // Live Calculations Engine
   const calculations = useMemo(() => {
-    validateInputs();
-    
     // 1. Resolve active rate
     const activeRate = isCustomRate ? (parseFloat(customRateText) || 0) : gstRate;
 
     // 2. Resolve taxable value / subtotal
     let subtotal = 0;
     let discountAmount = 0;
-    let taxableValue = 0;
+    let taxableValue: number;
 
     if (enableAdvanced) {
       const uPrice = parseFloat(unitPrice) || 0;
@@ -130,9 +137,9 @@ export default function GSTCalculator() {
     }
 
     // 3. Apply Add vs Reverse GST math
-    let baseAmount = 0;
-    let totalGst = 0;
-    let grandTotal = 0;
+    let baseAmount: number;
+    let totalGst: number;
+    let grandTotal: number;
 
     if (calcMode === 'add') {
       baseAmount = taxableValue;
@@ -217,7 +224,7 @@ Transaction Type: ${transactionType === 'intra' ? 'Intra-State (CGST + SGST)' : 
 ---------------------------------------
 ${enableAdvanced ? `Subtotal: ${formatINR(calculations.subtotal)}\nDiscount: ${formatINR(calculations.discountAmount)}\n` : ''}Taxable Amount: ${formatINR(calculations.taxableValue)}
 Total GST: ${formatINR(calculations.totalGst)}
-${transactionType === 'intra' ? `CGST @ ${(calculations.gstRate / 2)}%: ${formatINR(calculations.cgst)}\nSGST @ ${(calculations.gstRate / 2)}%: ${formatINR(calculations.sgst)}` : `IGST @ ${calculations.gstRate}%: ${formatINR(calculations.igst)}`}
+${transactionType === 'intra' ? `CGST @ ${halfRateLabel(calculations.gstRate)}%: ${formatINR(calculations.cgst)}\nSGST @ ${halfRateLabel(calculations.gstRate)}%: ${formatINR(calculations.sgst)}` : `IGST @ ${calculations.gstRate}%: ${formatINR(calculations.igst)}`}
 ---------------------------------------
 Grand Total: ${formatINR(calculations.grandTotal)}`;
   };
@@ -226,7 +233,7 @@ Grand Total: ${formatINR(calculations.grandTotal)}`;
   const getInvoiceText = () => {
     return `GST CALCULATION
 Taxable Amount     : ${formatINR(calculations.taxableValue)}
-${transactionType === 'intra' ? `CGST @ ${(calculations.gstRate / 2)}%        : ${formatINR(calculations.cgst)}\nSGST @ ${(calculations.gstRate / 2)}%        : ${formatINR(calculations.sgst)}` : `IGST @ ${calculations.gstRate}%        : ${formatINR(calculations.igst)}`}
+${transactionType === 'intra' ? `CGST @ ${halfRateLabel(calculations.gstRate)}%        : ${formatINR(calculations.cgst)}\nSGST @ ${halfRateLabel(calculations.gstRate)}%        : ${formatINR(calculations.sgst)}` : `IGST @ ${calculations.gstRate}%        : ${formatINR(calculations.igst)}`}
 ---------------------------
 Total GST          : ${formatINR(calculations.totalGst)}
 Grand Total        : ${formatINR(calculations.grandTotal)}
@@ -256,18 +263,18 @@ Grand Total        : ${formatINR(calculations.grandTotal)}
           <div class="row"><span>Transaction Type</span><span>${transactionType === 'intra' ? 'Intra-State (CGST + SGST)' : 'Inter-State (IGST)'}</span></div>
           <div class="divider"></div>
           ${enableAdvanced ? `
-            <div class="row"><span>Subtotal (Qty x Price)</span><span>${formatINR(calculations.subtotal)}</span></div>
-            <div class="row"><span>Discount Deducted</span><span>-${formatINR(calculations.discountAmount)}</span></div>
+            <div class="row"><span>Subtotal (Qty x Price)</span><span>${escapeHtml(formatINR(calculations.subtotal))}</span></div>
+            <div class="row"><span>Discount Deducted</span><span>-${escapeHtml(formatINR(calculations.discountAmount))}</span></div>
           ` : ''}
-          <div class="row"><span>Taxable Base Value</span><span>${formatINR(calculations.taxableValue)}</span></div>
+          <div class="row"><span>Taxable Base Value</span><span>${escapeHtml(formatINR(calculations.taxableValue))}</span></div>
           ${transactionType === 'intra' ? `
-            <div class="row"><span>CGST @ ${(calculations.gstRate / 2)}%</span><span>${formatINR(calculations.cgst)}</span></div>
-            <div class="row"><span>SGST @ ${(calculations.gstRate / 2)}%</span><span>${formatINR(calculations.sgst)}</span></div>
+            <div class="row"><span>CGST @ ${escapeHtml(halfRateLabel(calculations.gstRate))}%</span><span>${escapeHtml(formatINR(calculations.cgst))}</span></div>
+            <div class="row"><span>SGST @ ${escapeHtml(halfRateLabel(calculations.gstRate))}%</span><span>${escapeHtml(formatINR(calculations.sgst))}</span></div>
           ` : `
-            <div class="row"><span>IGST @ ${calculations.gstRate}%</span><span>${formatINR(calculations.igst)}</span></div>
+            <div class="row"><span>IGST @ ${escapeHtml(calculations.gstRate)}%${isLegacyGstRate(calculations.gstRate) ? ' (legacy rate, before 22 Sep 2025)' : ''}</span><span>${escapeHtml(formatINR(calculations.igst))}</span></div>
           `}
           <div class="divider"></div>
-          <div class="row total"><span>Grand Total</span><span>${formatINR(calculations.grandTotal)}</span></div>
+          <div class="row total"><span>Grand Total</span><span>${escapeHtml(formatINR(calculations.grandTotal))}</span></div>
           <div class="footer">Calculated on Toolique.in. Rates and taxes for informational purposes only.</div>
           <script>window.print(); window.close();</script>
         </body>
@@ -520,8 +527,8 @@ Grand Total        : ${formatINR(calculations.grandTotal)}
             {/* GST SLABS RATES SELECTOR */}
             <div className="space-y-2">
               <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">GST Slab Rate (%)</label>
-              <div className="grid grid-cols-5 gap-2">
-                {slabs.map((slab) => (
+              <div className="grid grid-cols-4 gap-2">
+                {GST_MAIN_SLABS.map((slab) => (
                   <button
                     key={slab}
                     onClick={() => {
@@ -538,6 +545,34 @@ Grand Total        : ${formatINR(calculations.grandTotal)}
                   </button>
                 ))}
               </div>
+              <div className="flex flex-wrap gap-1.5 text-[10px]">
+                {[...GST_SPECIAL_SLABS, ...GST_LEGACY_SLABS].map((s) => (
+                  <button
+                    key={s.rate}
+                    title={s.label}
+                    onClick={() => {
+                      setGstRate(s.rate);
+                      setIsCustomRate(false);
+                    }}
+                    className={`px-2 py-1 rounded-lg border font-bold transition ${
+                      gstRate === s.rate && !isCustomRate
+                        ? 'border-indigo-650 bg-indigo-500/10 text-indigo-700 dark:text-indigo-400'
+                        : 'border-zinc-200 dark:border-zinc-800/60 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-50'
+                    }`}
+                  >
+                    {s.rate}% · {s.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[10px] text-zinc-400 leading-snug">
+                Current GST slabs (from {GST_RATES_EFFECTIVE}): 0%, 5%, 18% and 40%, plus 3% on gold/jewellery and 0.25% on
+                precious stones. 12% and 28% apply only to supplies before {GST_RATES_EFFECTIVE}.
+              </p>
+              {isLegacyGstRate(gstRate) && !isCustomRate && (
+                <p className="text-[10px] text-amber-600 font-semibold">
+                  {gstRate}% is a legacy rate — use it only for invoices dated before {GST_RATES_EFFECTIVE}.
+                </p>
+              )}
 
               {/* Custom rate toggle */}
               <button
@@ -746,11 +781,11 @@ Grand Total        : ${formatINR(calculations.grandTotal)}
               
               {transactionType === 'intra' ? (
                 <>
-                  <div className="flex justify-between"><span>CGST @ ${(calculations.gstRate / 2)}%</span><span>{formatINR(calculations.cgst)}</span></div>
-                  <div className="flex justify-between"><span>SGST @ ${(calculations.gstRate / 2)}%</span><span>{formatINR(calculations.sgst)}</span></div>
+                  <div className="flex justify-between"><span>CGST @ {halfRateLabel(calculations.gstRate)}%</span><span>{formatINR(calculations.cgst)}</span></div>
+                  <div className="flex justify-between"><span>SGST @ {halfRateLabel(calculations.gstRate)}%</span><span>{formatINR(calculations.sgst)}</span></div>
                 </>
               ) : (
-                <div className="flex justify-between"><span>IGST @ ${calculations.gstRate}%</span><span>{formatINR(calculations.igst)}</span></div>
+                <div className="flex justify-between"><span>IGST @ {calculations.gstRate}%</span><span>{formatINR(calculations.igst)}</span></div>
               )}
               <div className="border-t border-dashed border-zinc-200 dark:border-zinc-800 pt-2 flex justify-between font-black text-sm text-zinc-900 dark:text-white">
                 <span>Grand Total</span>

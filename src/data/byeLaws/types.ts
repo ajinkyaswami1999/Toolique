@@ -46,6 +46,11 @@ export type RuleCategory =
   | 'approval'
   | 'environment';
 
+/**
+ * Editorial data-quality status of a compiled rule/document. 'verified' means only that the
+ * cited source document was located and cross-checked by the site editors — it is NOT an official
+ * verification or certification. UI must present it as "source cited / compiled, indicative".
+ */
 export type RuleStatus = 'draft' | 'review' | 'verified' | 'partially_verified' | 'needs_review' | 'outdated' | 'archived' | 'coming_soon' | 'superseded';
 
 export type RegulationStatus = 'verified' | 'partially_verified' | 'needs_review' | 'outdated' | 'archived' | 'coming_soon';

@@ -1,3 +1,4 @@
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import { useState, useMemo } from 'react';
 import {
   Clock,
@@ -131,7 +132,7 @@ ${items.map(i => `[${i.status.toUpperCase()}] ${i.findingTitle}
 - Assignee: ${i.assignee} | SLA Target Date: ${i.targetDate}`).join('\n\n')}
 =====================================================`;
 
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -163,6 +164,7 @@ ${items.map(i => `[${i.status.toUpperCase()}] ${i.findingTitle}
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="your own remediation inputs. Due dates shown are your targets, not regulatory deadlines unless stated" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-purple-500/5 dark:bg-purple-500/10 border-purple-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
@@ -247,7 +249,7 @@ ${items.map(i => `[${i.status.toUpperCase()}] ${i.findingTitle}
             </label>
             <select
               value={newSource}
-              onChange={e => setNewSource(e.target.value as any)}
+              onChange={e => setNewSource(e.target.value as typeof newSource)}
               className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-hidden"
             >
               <option value="External VAPT">External VAPT (CERT-In)</option>
@@ -266,7 +268,7 @@ ${items.map(i => `[${i.status.toUpperCase()}] ${i.findingTitle}
             </label>
             <select
               value={newPriority}
-              onChange={e => setNewPriority(e.target.value as any)}
+              onChange={e => setNewPriority(e.target.value as typeof newPriority)}
               className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-hidden"
             >
               <option value="P0 - Blocker (7d)">P0 - Blocker (7 Days SLA)</option>
@@ -390,7 +392,7 @@ ${items.map(i => `[${i.status.toUpperCase()}] ${i.findingTitle}
                 <div className="flex items-center gap-2 self-end sm:self-center">
                   <select
                     value={item.status}
-                    onChange={e => handleUpdateStatus(item.id, e.target.value as any)}
+                    onChange={e => handleUpdateStatus(item.id, e.target.value as typeof item.status)}
                     className="px-2.5 py-1 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold outline-hidden"
                   >
                     <option value="Open">Open</option>

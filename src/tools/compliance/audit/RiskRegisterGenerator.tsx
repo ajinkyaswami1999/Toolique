@@ -1,3 +1,4 @@
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import { useState, useMemo } from 'react';
 import {
   ShieldAlert,
@@ -25,7 +26,7 @@ interface RiskEntry {
 const INITIAL_RISKS: RiskEntry[] = [
   {
     id: 'r_1',
-    threat: 'Unencrypted PII leak in public S3 bucket leading to DPDP Section 33 fine',
+    threat: 'Unencrypted PII leak in public S3 bucket leading to a DPDP Act penalty (Schedule item 1: up to ₹250 crore)',
     category: 'Data Privacy',
     likelihood: 4,
     impact: 5,
@@ -132,7 +133,7 @@ ${risks.map((r, idx) => `[Risk #${idx + 1}]
 - Residual Risk Score: ${r.residualScore} / 25`).join('\n\n')}
 =====================================================`;
 
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -154,6 +155,7 @@ ${risks.map((r, idx) => `[Risk #${idx + 1}]
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="your own risk inputs. Likelihood and impact scores are illustrative" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-purple-500/5 dark:bg-purple-500/10 border-purple-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
@@ -164,7 +166,7 @@ ${risks.map((r, idx) => `[Risk #${idx + 1}]
         </div>
         <div className="flex items-center gap-2 text-xs font-medium text-purple-700 dark:text-purple-300 bg-purple-500/10 px-3 py-1.5 rounded-full border border-purple-500/20">
           <ShieldCheck className="w-4 h-4" />
-          <span>ISO 31000 Compliant</span>
+          <span>ISO 31000-style risk register</span>
         </div>
       </div>
 
@@ -247,7 +249,7 @@ ${risks.map((r, idx) => `[Risk #${idx + 1}]
             </label>
             <select
               value={categoryInput}
-              onChange={e => setCategoryInput(e.target.value as any)}
+              onChange={e => setCategoryInput(e.target.value as typeof categoryInput)}
               className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-hidden"
             >
               <option value="Cybersecurity">Cybersecurity</option>
@@ -294,7 +296,7 @@ ${risks.map((r, idx) => `[Risk #${idx + 1}]
             </label>
             <select
               value={treatmentInput}
-              onChange={e => setTreatmentInput(e.target.value as any)}
+              onChange={e => setTreatmentInput(e.target.value as typeof treatmentInput)}
               className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-hidden"
             >
               <option value="Mitigate">Mitigate (Controls)</option>

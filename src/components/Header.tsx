@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { TOOL_COUNT_LABEL } from '../data/siteStats';
 import { 
   Sun, 
   Moon, 
@@ -210,11 +211,11 @@ export default function Header() {
       bgDark: 'dark:bg-cyan-950/40 dark:hover:bg-cyan-900/40'
     },
     { 
-      name: 'AI Studio', 
+      name: 'Template Studio', 
       path: '/ai', 
       icon: Sparkles, 
-      desc: 'Client-Sandboxed AI Assistants for SQL & Coding', 
-      badge: 'Browser AI',
+      desc: 'Offline SQL, test-case & regex templates', 
+      badge: 'Offline Templates',
       badgeColor: 'text-purple-700 dark:text-purple-300 bg-purple-100/80 dark:bg-purple-950/60 border-purple-300/60',
       color: 'text-purple-600 dark:text-purple-400',
       bgLight: 'bg-purple-50 hover:bg-purple-100/70',
@@ -294,10 +295,12 @@ export default function Header() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Close mobile menu on location change
-  useEffect(() => {
+  // Close mobile menu on location change (adjust state during render)
+  const [menuPathname, setMenuPathname] = useState(location.pathname);
+  if (menuPathname !== location.pathname) {
+    setMenuPathname(location.pathname);
     setIsMobileMenuOpen(false);
-  }, [location.pathname]);
+  }
 
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/';
@@ -355,7 +358,7 @@ export default function Header() {
                 <LayoutGrid className="w-3.5 h-3.5" />
                 <span>All Tools</span>
                 <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
-                  250+
+                  {TOOL_COUNT_LABEL}
                 </span>
               </Link>
 
@@ -579,12 +582,12 @@ export default function Header() {
             <button
               onClick={() => setIsSearchOpen(true)}
               className="flex items-center gap-2 px-2.5 sm:px-3.5 py-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-900/60 text-xs text-zinc-500 dark:text-zinc-400 hover:border-indigo-400/60 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-white dark:hover:bg-zinc-850 transition-all duration-150 cursor-pointer shadow-2xs group"
-              title="Search all 250+ tools (Ctrl+K or ⌘K)"
+              title={`Search all ${TOOL_COUNT_LABEL} tools (Ctrl+K or ⌘K)`}
               aria-label="Search tools"
             >
               <Search className="w-4 h-4 text-zinc-400 group-hover:text-indigo-500 transition-colors shrink-0" />
               <span className="hidden md:inline text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 truncate max-w-[120px] xl:max-w-[150px]">
-                Search 250+ tools...
+                Search {TOOL_COUNT_LABEL} tools...
               </span>
               <kbd className="hidden sm:inline-flex items-center h-4.5 select-none px-1.5 font-mono text-[9px] font-bold bg-white dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 rounded-md shadow-2xs">
                 ⌘K
@@ -725,7 +728,7 @@ export default function Header() {
                   className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-xs text-zinc-500 dark:text-zinc-400 font-semibold cursor-pointer shadow-2xs hover:border-indigo-400 transition text-left"
                 >
                   <Search className="w-4 h-4 text-indigo-500 shrink-0" />
-                  <span className="flex-1 truncate">Search all 250+ tools...</span>
+                  <span className="flex-1 truncate">Search all {TOOL_COUNT_LABEL} tools...</span>
                   <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">
                     ⌘K
                   </span>
@@ -906,9 +909,9 @@ export default function Header() {
                       <LayoutGrid className="w-4.5 h-4.5 text-indigo-500" />
                       <div className="flex-1">
                         <div className="text-xs font-bold flex items-center gap-1.5">
-                          <span>All 250+ Tools Directory</span>
+                          <span>All {TOOL_COUNT_LABEL} Tools Directory</span>
                           <span className="text-[9px] font-black px-1.5 py-0.2 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300">
-                            250+
+                            {TOOL_COUNT_LABEL}
                           </span>
                         </div>
                         <div className="text-[10px] text-zinc-400 font-medium">Browse complete catalog with instant search</div>

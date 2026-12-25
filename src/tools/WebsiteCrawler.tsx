@@ -2752,6 +2752,13 @@ export default function WebsiteCrawler() {
           <div className="md:col-span-4 p-5 rounded-3xl bg-zinc-50 border space-y-3 text-xs leading-relaxed font-semibold">
             <span className="text-[10px] font-black uppercase text-teal-600 block tracking-widest">Pro Crawling sandbox</span>
             <p>Runs sequentially inside a Web Worker. If requests fail due to cross-origin blocks (CORS), they will be categorized under the Skipped/Failed states logs.</p>
+            <p className="font-normal text-zinc-600">
+              <strong>Privacy:</strong> every page request is sent directly from your browser, so the crawled site sees your IP
+              address (or your VPN/proxy&apos;s). To block crawling of private or local network addresses, each hostname, including
+              every redirect hop, is looked up via DNS-over-HTTPS at Cloudflare (cloudflare-dns.com) and Google (dns.google),
+              which see the hostnames being checked. Redirects whose destination the browser hides are reported, not followed.
+              Crawl results stay in this browser.
+            </p>
           </div>
         </div>
       )}

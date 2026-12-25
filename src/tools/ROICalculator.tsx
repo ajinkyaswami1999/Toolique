@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import { Percent, TrendingUp, IndianRupee, Clock } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { calculateRoi } from '../utils/financeCalc';
+import { TrendingUp, IndianRupee, Clock } from 'lucide-react';
 
 export default function ROICalculator() {
   const [initialInvestment, setInitialInvestment] = useState<number>(10000);
@@ -7,33 +8,10 @@ export default function ROICalculator() {
   const [periodValue, setPeriodValue] = useState<number>(2);
   const [periodUnit, setPeriodUnit] = useState<'years' | 'months'>('years');
 
-  const [roi, setRoi] = useState<number>(50);
-  const [annualizedRoi, setAnnualizedRoi] = useState<number>(22.47);
-  const [gain, setGain] = useState<number>(5000);
-
-  useEffect(() => {
-    if (initialInvestment <= 0) {
-      setRoi(0);
-      setAnnualizedRoi(0);
-      setGain(0);
-      return;
-    }
-
-    const netGain = finalValue - initialInvestment;
-    const computedRoi = (netGain / initialInvestment) * 100;
-
-    // Convert period to fractional years
-    const years = periodUnit === 'years' ? periodValue : periodValue / 12;
-
-    let computedAnnualizedRoi = 0;
-    if (years > 0 && finalValue > 0) {
-      computedAnnualizedRoi = (Math.pow(finalValue / initialInvestment, 1 / years) - 1) * 100;
-    }
-
-    setGain(Math.round(netGain * 100) / 100);
-    setRoi(Math.round(computedRoi * 100) / 100);
-    setAnnualizedRoi(Math.round(computedAnnualizedRoi * 100) / 100);
-  }, [initialInvestment, finalValue, periodValue, periodUnit]);
+  const years = periodUnit === 'years' ? periodValue : periodValue / 12;
+  const result = useMemo(() => calculateRoi(initialInvestment, finalValue, years), [initialInvestment, finalValue, years]);
+  const gain = result.gain;
+  const roi = result.roiPercent ?? 0;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
@@ -138,14 +116,12 @@ export default function ROICalculator() {
                 <span className="block text-[9px] text-zinc-450 dark:text-zinc-500 font-bold uppercase">Absolute ROI</span>
                 <span className="text-lg font-black text-zinc-800 dark:text-zinc-100 flex items-center gap-0.5 mt-1">
                   <span>{roi}%</span>
-                  <Percent className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                 </span>
               </div>
               <div className="p-3.5 bg-zinc-50 dark:bg-zinc-950 rounded-xl border border-zinc-200/50 dark:border-zinc-850">
                 <span className="block text-[9px] text-zinc-450 dark:text-zinc-500 font-bold uppercase">Annualized ROI</span>
                 <span className="text-lg font-black text-zinc-800 dark:text-zinc-100 flex items-center gap-0.5 mt-1">
-                  <span>{annualizedRoi}%</span>
-                  <Percent className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                  <span>{result.annualisedPercent === null ? 'N/A' : `${result.annualisedPercent}%`}</span>
                 </span>
               </div>
             </div>
@@ -156,7 +132,8 @@ export default function ROICalculator() {
         <div className="pt-4 border-t border-zinc-150 dark:border-zinc-850 flex gap-2">
           <Clock className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
           <p className="text-[10px] text-zinc-450 dark:text-zinc-500 leading-normal">
-            Annualized ROI represents the geometric average rate of return that would be compounded annually over the holding period if final returns match input.
+            Annualized ROI = (final ÷ initial)^(1 ÷ years) − 1, the compound yearly rate over the holding period. It needs a holding period above zero.
+            {result.shortPeriod && ' For periods under a year, annualising magnifies short-term gains or losses — treat it with caution.'}
           </p>
         </div>
       </div>

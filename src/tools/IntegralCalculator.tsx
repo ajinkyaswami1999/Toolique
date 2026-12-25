@@ -4,7 +4,7 @@ import * as math from 'mathjs';
 import nerdamer from 'nerdamer';
 import 'nerdamer/Algebra';
 import 'nerdamer/Calculus';
-import { integrateSimpson13 } from '../utils/mathAdvanced';
+import { integrateDefinite, type DefiniteIntegralStatus } from '../utils/mathAdvanced';
 import SEO from '../components/SEO';
 
 export default function IntegralCalculator() {
@@ -14,7 +14,6 @@ export default function IntegralCalculator() {
   const [lowerLimit, setLowerLimit] = useState<string>('0');
   const [upperLimit, setUpperLimit] = useState<string>('3');
   const [copied, setCopied] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
 
   // Example inputs
   const loadExample = (expr: string, type: 'indefinite' | 'definite', lower: string = '0', upper: string = '3') => {
@@ -22,70 +21,116 @@ export default function IntegralCalculator() {
     setMode(type);
     setLowerLimit(lower);
     setUpperLimit(upper);
-    setError(null);
+  };
+
+  const parseBound = (raw: string): number => {
+    const t = raw.trim().toLowerCase();
+    if (t === 'inf' || t === '+inf' || t === 'infinity' || t === '+infinity') return Infinity;
+    if (t === '-inf' || t === '-infinity') return -Infinity;
+    if (t === '') return NaN;
+    return Number(t);
   };
 
   // Perform Integration
-  const calculation = useMemo(() => {
-    setError(null);
-    if (!expression.trim()) return null;
+  const integration = useMemo((): { error: string | null; result: null | {
+    antiderivative: string;
+    definiteValue: number | null;
+    status: DefiniteIntegralStatus | null;
+    statusMessage: string;
+    method: 'symbolic' | 'numerical';
+    improper: boolean;
+  } } => {
+    if (!expression.trim()) return { error: null, result: null };
 
     let antiderivative: string | null = null;
-    let definiteValue: number | null = null;
-    let isNumericalFallback = false;
 
     // Try Symbolic integration first
     try {
       const parsedAntideriv = nerdamer.integrate(expression, variable).toString();
-      antiderivative = nerdamer(parsedAntideriv).simplify().toString();
+      // nerdamer returns the unevaluated integrate(...) call when it fails
+      if (!/integrate\(/.test(parsedAntideriv)) {
+        antiderivative = nerdamer(parsedAntideriv).simplify().toString();
+      }
     } catch {
       // Symbolic fails
     }
 
-    if (mode === 'definite') {
-      const a = parseFloat(lowerLimit);
-      const b = parseFloat(upperLimit);
-
-      if (isNaN(a) || isNaN(b)) {
-        setError('Please enter valid numeric lower and upper limits.');
-        return null;
-      }
-
-      // If we have antiderivative, calculate definite value using F(b) - F(a)
-      if (antiderivative) {
-        try {
-          const valB = math.evaluate(antiderivative, { [variable]: b });
-          const valA = math.evaluate(antiderivative, { [variable]: a });
-          definiteValue = valB - valA;
-        } catch {
-          // Fallback to numerical
+    if (mode === 'indefinite') {
+      return {
+        error: null,
+        result: {
+          antiderivative: antiderivative || 'No exact symbolic antiderivative found.',
+          definiteValue: null,
+          status: null,
+          statusMessage: '',
+          method: 'symbolic',
+          improper: false
         }
-      }
+      };
+    }
 
-      // Fallback to Simpson's rule if exact value is null
-      if (definiteValue === null || isNaN(definiteValue)) {
-        try {
-          isNumericalFallback = true;
-          // Parse expression into JS function
-          const f = (xVal: number) => {
-            return math.evaluate(expression, { [variable]: xVal });
-          };
-          // Compute using Simpson's rule with 100 intervals
-          const numRes = integrateSimpson13(f, a, b, 100);
-          definiteValue = numRes.value;
-        } catch (e: any) {
-          setError('Definite integration failed. Check expression for asymptotes or division by zero.');
-          return null;
+    const a = parseBound(lowerLimit);
+    const b = parseBound(upperLimit);
+    if (isNaN(a) || isNaN(b)) {
+      return { error: 'Please enter valid numeric lower and upper limits (or "inf" / "-inf").', result: null };
+    }
+
+    let compiled: math.EvalFunction;
+    try {
+      compiled = math.compile(expression);
+    } catch {
+      return { error: 'Could not parse the expression.', result: null };
+    }
+    const f = (xVal: number) => {
+      try {
+        const v = compiled.evaluate({ [variable]: xVal });
+        return typeof v === 'number' ? v : NaN;
+      } catch {
+        return NaN;
+      }
+    };
+
+    // The numerical analysis decides convergence: F(b) − F(a) is only valid when
+    // the integrand is finite on the whole closed interval (no poles inside).
+    const num = integrateDefinite(f, a, b);
+    let definiteValue = num.value;
+    let method: 'symbolic' | 'numerical' = 'numerical';
+    let statusMessage = num.message;
+
+    if (num.status === 'converged' && !num.improper && antiderivative) {
+      try {
+        const Fexpr = math.compile(antiderivative);
+        const valB = Fexpr.evaluate({ [variable]: b });
+        const valA = Fexpr.evaluate({ [variable]: a });
+        const sym = typeof valB === 'number' && typeof valA === 'number' ? valB - valA : NaN;
+        if (Number.isFinite(sym) && num.value !== null) {
+          if (Math.abs(sym - num.value) <= 1e-6 * Math.max(1, Math.abs(num.value))) {
+            definiteValue = sym;
+            method = 'symbolic';
+          } else {
+            statusMessage += ' The symbolic antiderivative disagreed with the numerical check (possible branch/discontinuity issue), so the numerical value is shown.';
+          }
         }
+      } catch {
+        // keep numerical value
       }
     }
 
     return {
-      antiderivative: antiderivative || 'No exact symbolic antiderivative found.',
-      definiteValue,
-      isNumericalFallback
+      error: null,
+      result: {
+        antiderivative: antiderivative || 'No exact symbolic antiderivative found.',
+        definiteValue,
+        status: num.status,
+        statusMessage,
+        method,
+        improper: num.improper
+      }
     };
   }, [expression, mode, variable, lowerLimit, upperLimit]);
+
+  const error = integration.error;
+  const calculation = integration.result;
 
   // Graph details
   const svgWidth = 400;
@@ -127,7 +172,7 @@ export default function IntegralCalculator() {
             }
           }
         }
-      } catch {}
+      } catch { /* skip points where f is undefined */ }
     }
 
     // Add boundaries for shading Z-axis regions
@@ -149,7 +194,7 @@ export default function IntegralCalculator() {
     if (calculation) {
       const textToCopy = mode === 'indefinite' 
         ? `${calculation.antiderivative} + C` 
-        : `${calculation.definiteValue}`;
+        : calculation.definiteValue !== null ? `${calculation.definiteValue}` : calculation.statusMessage;
       navigator.clipboard.writeText(textToCopy);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -162,7 +207,6 @@ export default function IntegralCalculator() {
     setVariable('x');
     setLowerLimit('0');
     setUpperLimit('3');
-    setError(null);
   };
 
   return (
@@ -322,18 +366,25 @@ export default function IntegralCalculator() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="font-mono text-2xl font-black text-emerald-400">
-                      {calculation.definiteValue !== null ? calculation.definiteValue.toFixed(6) : 'N/A'}
+                    <div className={`font-mono text-2xl font-black ${calculation.definiteValue !== null ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      {calculation.definiteValue !== null
+                        ? calculation.definiteValue.toFixed(6)
+                        : calculation.status === 'divergent'
+                          ? 'Diverges'
+                          : calculation.status === 'undefined'
+                            ? 'Undefined'
+                            : 'Could not determine'}
                     </div>
-                    {calculation.isNumericalFallback ? (
+                    <p className="text-[11px] text-zinc-300">{calculation.statusMessage}</p>
+                    {calculation.definiteValue !== null && (calculation.method === 'numerical' ? (
                       <span className="text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded px-2 py-0.5 font-semibold">
-                        ⚠️ Numerical Fallback (Simpson's 1/3 Rule active)
+                        Numerical result (adaptive Simpson{calculation.improper ? ' with improper-integral limit analysis' : ''})
                       </span>
                     ) : (
                       <div className="text-[10px] text-zinc-400">
-                        Exact antiderivative used: <span className="font-mono text-zinc-300">{calculation.antiderivative}</span>
+                        Exact antiderivative used (verified numerically): <span className="font-mono text-zinc-300">{calculation.antiderivative}</span>
                       </div>
-                    )}
+                    ))}
                   </div>
                 )}
               </div>

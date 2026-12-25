@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
+import { TOOL_COUNT_LABEL } from '../data/siteStats';
 
 interface TermSection {
   id: string;
@@ -33,7 +34,7 @@ const TERMS_FAQS = [
   },
   {
     q: 'Who owns the data I input and the files I generate on Toolique?',
-    a: 'You retain 100% exclusive ownership of all inputs, scripts, tokens, and files processed on Toolique. Because our platform executes strictly client-side inside your browser RAM, Toolique never stores, claims rights to, or monetizes any user content.'
+    a: 'You retain 100% exclusive ownership of all inputs, scripts, tokens, and files processed on Toolique. Because most tools run inside your browser, your inputs are not uploaded to Toolique, and Toolique never stores, claims rights to, or monetizes any user content.'
   },
   {
     q: 'Are Toolique tools guaranteed to be 100% mathematically accurate for tax filing?',
@@ -41,7 +42,7 @@ const TERMS_FAQS = [
   },
   {
     q: 'Is there any subscription fee, API rate limiting, or hidden usage charge?',
-    a: 'No. Toolique is committed to radical open access. All 250+ calculators and utilities are free to use without mandatory user accounts, subscription tiers, or paywalled export features.'
+    a: `No. Toolique is committed to radical open access. All ${TOOL_COUNT_LABEL} calculators and utilities are free to use without mandatory user accounts, subscription tiers, or paywalled export features.`
   },
   {
     q: 'What law governs the terms of service for Toolique?',
@@ -123,7 +124,7 @@ export default function TermsConditions() {
       content: (
         <div className="space-y-3">
           <p>
-            Toolique provides 250+ browser-based utilities free of charge for both individual and commercial endeavors. You are explicitly authorized to:
+            Toolique provides {TOOL_COUNT_LABEL} browser-based utilities free of charge for both individual and commercial endeavors. You are explicitly authorized to:
           </p>
           <ul className="space-y-2 list-disc pl-5">
             <li>
@@ -346,7 +347,7 @@ export default function TermsConditions() {
           </div>
           <div className="text-sm font-black text-zinc-900 dark:text-white">Zero Paywalls</div>
           <div className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed font-medium">
-            No forced sign-ups, no monthly tiers, and no locked features across 250+ tools.
+            No forced sign-ups, no monthly tiers, and no locked features across {TOOL_COUNT_LABEL} tools.
           </div>
         </div>
 
@@ -451,7 +452,7 @@ export default function TermsConditions() {
             Built for Developers, Engineers & Creators
           </h3>
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-            Unrestricted access to 250+ tools with complete privacy and zero commercial royalties.
+            Unrestricted access to {TOOL_COUNT_LABEL} tools with complete privacy and zero commercial royalties.
           </p>
         </div>
 
@@ -461,7 +462,7 @@ export default function TermsConditions() {
             className="saas-button-primary py-3 px-6 text-xs font-extrabold inline-flex items-center gap-2 shadow-md cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
-            <span>Explore All 250+ Tools</span>
+            <span>Explore All {TOOL_COUNT_LABEL} Tools</span>
           </Link>
 
           <Link

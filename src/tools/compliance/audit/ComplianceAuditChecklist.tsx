@@ -1,3 +1,4 @@
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import { useState, useMemo } from 'react';
 import {
   FileCheck,
@@ -160,7 +161,7 @@ ${AUDIT_CHECKLIST_ITEMS.map(i => `[${controlStatus[i.id].toUpperCase()}] ${i.tit
 - Mandatory Evidence: ${i.evidenceNeeded}`).join('\n\n')}
 =====================================================`;
 
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -193,6 +194,7 @@ ${AUDIT_CHECKLIST_ITEMS.map(i => `[${controlStatus[i.id].toUpperCase()}] ${i.tit
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="self-reported control status against selected obligations. Results are indicative and are not an audit opinion or certification" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-purple-500/5 dark:bg-purple-500/10 border-purple-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">

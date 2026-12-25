@@ -12,8 +12,8 @@ Toolique (https://www.toolique.in) is a free, privacy-focused online suite of in
   - Engineering Standards: IS 456:2000 (1.54 dry concrete factor), IS 1786:2008 (D²/162.28 rebar weight), IS 2212 (1.33 mortar factor), and IS 1200 measurement deductions across 12 supported units (Cum, Sqm, Rmt, Kg, MT, Nos., Set, Litre, Bag, Piece, Cft, Sqft).
   - Exports: 10-worksheet Excel workbook (.xlsx), formatted PDF report, CSV, JSON backup, and WhatsApp summary.
 - Building Feasibility & Bye-Law Checker: https://www.toolique.in/architecture/building-feasibility-checker
-  - Description: Location-aware preliminary architectural feasibility assessment tool evaluating 172+ verified Indian statutory bye-law documents.
-  - Multi-Tier Legal Hierarchy: NBC 2016 (National), 36 States/UTs Unified Building Codes, 50 City Master Plans, and 66 Local Municipal Authorities & Statutory Overlays.
+  - Description: Location-aware preliminary architectural feasibility assessment tool drawing on 172 Indian statutory bye-law reference documents (preliminary estimates; verify with the local authority).
+  - Multi-Tier Legal Hierarchy: 20 national documents incl. NBC 2016, 36 States/UTs Unified Building Codes, 50 City Master Plans, and 66 Local Municipal Authorities & Statutory Overlays.
   - Development Controls: Permissible FAR/FSI, Base vs Purchasable FAR, Ground Coverage (%), Maximum Height (m/ft), Stilt + 4 Floors rules, Mandatory Setbacks (Front, Rear, Left, Right), Parking ECS, and High-Rise Fire NOC clearance threshold.
   - Visual Envelope: 2D plot & buildable footprint SVG diagram with dual-unit dimension conversions (m/ft and sq.m/sq.ft).
 - FAR & FSI Calculator: https://www.toolique.in/architecture/far-fsi-calculator
@@ -27,15 +27,15 @@ Toolique (https://www.toolique.in) is a free, privacy-focused online suite of in
 - Space Planning Calculator: https://www.toolique.in/architecture/space-planning-calculator
 
 ### 3D Printing & Fabrication
-- Filament Cost Calculator: https://www.toolique.in/3d-printing/filament-cost-calculator
-- 3D Printing Cost Calculator: https://www.toolique.in/3d-printing/3d-printing-cost-calculator
-- Print Profit Calculator: https://www.toolique.in/3d-printing/print-profit-calculator
-- Print Farm Revenue Calculator: https://www.toolique.in/3d-printing/print-farm-revenue-calculator
-- Filament Weight Calculator: https://www.toolique.in/3d-printing/filament-weight-calculator
-- STL Volume Calculator: https://www.toolique.in/3d-printing/stl-volume-calculator
-- Resin Cost & Volume Calculator: https://www.toolique.in/3d-printing/resin-cost-calculator
-- AMS Slot Planner: https://www.toolique.in/3d-printing/ams-slot-planner
-- HueForge Layer Calculator: https://www.toolique.in/3d-printing/hueforge-layer-calculator
+- Filament Cost Calculator: https://www.toolique.in/3d-printing-tools/filament-cost-calculator
+- 3D Printing Cost Calculator: https://www.toolique.in/3d-printing-tools/3d-printing-cost-calculator
+- Print Profit Calculator: https://www.toolique.in/3d-printing-tools/print-profit-calculator
+- Print Farm Revenue Calculator: https://www.toolique.in/3d-printing-tools/print-farm-revenue-calculator
+- Filament Weight Calculator: https://www.toolique.in/3d-printing-tools/filament-weight-calculator
+- STL Volume Calculator: https://www.toolique.in/3d-printing-tools/stl-volume-calculator
+- Resin Cost & Volume Calculator: https://www.toolique.in/3d-printing-tools/resin-cost-calculator
+- AMS Slot Planner: https://www.toolique.in/3d-printing-tools/ams-slot-planner
+- HueForge Layer Calculator: https://www.toolique.in/3d-printing-tools/hueforge-layer-calculator
 
 ### Finance & Tax (Optimized for India & Global Standards)
 - Advanced BOQ Calculator India: https://www.toolique.in/civil/advanced-boq-calculator-india
@@ -47,17 +47,17 @@ Toolique (https://www.toolique.in) is a free, privacy-focused online suite of in
 - Inflation & FD Calculator: https://www.toolique.in/calculators/fd-calculator
 
 ### Developer & Technical Utilities
-- JSON Formatter & Validator: https://www.toolique.in/tool/json-formatter
-- Base64 Encoder / Decoder: https://www.toolique.in/tool/base64-encoder-decoder
-- Regex Tester & Visualizer: https://www.toolique.in/tool/regex-tester
-- JWT Debugger: https://www.toolique.in/tool/jwt-decoder
+- JSON Formatter & Validator: https://www.toolique.in/developer/json-formatter
+- Base64 Encoder / Decoder: https://www.toolique.in/developer/base64-encoder-decoder
+- Regex Tester & Visualizer: https://www.toolique.in/developer/regex-tester
+- JWT Debugger: https://www.toolique.in/developer/jwt-decoder
 - Developer Sandbox: https://www.toolique.in/playground
 
 ### Math Studio
-- Matrix Arithmetic Solver: https://www.toolique.in/tool/matrix-calculator
-- Symbolic & Numerical Equation Solver: https://www.toolique.in/tool/equation-solver
-- Derivative & Integral Calculus Calculators: https://www.toolique.in/tool/derivative-calculator
-- Descriptive & Inferential Statistics: https://www.toolique.in/tool/statistics-calculator
+- Matrix Arithmetic Solver: https://www.toolique.in/calculators/matrix-calculator
+- Symbolic & Numerical Equation Solver: https://www.toolique.in/calculators/equation-solver
+- Derivative & Integral Calculus Calculators: https://www.toolique.in/calculators/derivative-calculator
+- Descriptive & Inferential Statistics: https://www.toolique.in/calculators/statistics-calculator
 
 ### Toolique Academy
 - Technical Interview Prep Hub: https://www.toolique.in/academy

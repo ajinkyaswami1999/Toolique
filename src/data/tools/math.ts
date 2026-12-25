@@ -70,8 +70,8 @@ export const mathTools: Tool[] = [
     name: 'Equation Solver',
     category: 'math-studio',
     shortDescription: 'Solve linear, quadratic, and simultaneous equations with step-by-step solutions.',
-    metaTitle: 'Equation Solver Online — Linear, Quadratic, Cubic & Simultaneous Systems',
-    metaDescription: 'Free online equation solver with step-by-step solutions. Solve linear, quadratic (formula, vertex & factoring), cubic (Cardano reduction), 2×2 & 3×3 simultaneous systems, and non-linear roots with exact fractions & interactive Cartesian graphs.',
+    metaTitle: 'Equation Solver Online — Linear, Quadratic, Cubic',
+    metaDescription: 'Free online equation solver with step-by-step solutions. Solve linear, quadratic (formula, vertex & factoring), and cubic equations, plus simultaneous systems.',
     keywords: [
       'equation solver',
       'solve quadratic equation step by step',
@@ -136,8 +136,8 @@ export const mathTools: Tool[] = [
     name: 'Matrix Calculator',
     category: 'math-studio',
     shortDescription: 'Perform matrix arithmetic, find determinants, inverses, rank, and transposes.',
-    metaTitle: 'Matrix Calculator Online — Multi-Dimension Algebra, RREF, Determinants & Eigenvalues',
-    metaDescription: 'Free online matrix calculator for M×N linear algebra. Calculate matrix multiplication, inverses, determinants, rank-nullity, eigenvalues, RREF Gauss-Jordan, and linear systems Ax=b with exact fractions and step-by-step derivations.',
+    metaTitle: 'Matrix Calculator Online — Multi-Dimension Algebra, RREF',
+    metaDescription: 'Free online matrix calculator for M×N linear algebra. Calculate matrix multiplication, inverses, determinants, rank-nullity, eigenvalues, RREF Gauss-Jordan.',
     keywords: [
       'matrix calculator',
       'matrix multiplication online',
@@ -205,8 +205,8 @@ export const mathTools: Tool[] = [
     name: 'Statistics Calculator',
     category: 'math-studio',
     shortDescription: 'Compute mean, median, mode, standard deviation, variance, and plot box/histogram charts.',
-    metaTitle: 'Statistics Calculator | Mean, Median, Mode, Std Dev & Box Plots',
-    metaDescription: 'Free online Statistics Calculator. Compute mean, median, mode, sample/population standard deviation, variance, quartiles, Tukey outliers, and generate interactive SVG histograms and box plots in real time.',
+    metaTitle: 'Statistics Calculator | Mean, Median, Mode & Std Dev',
+    metaDescription: 'Free online Statistics Calculator. Compute mean, median, mode, sample/population standard deviation, variance, quartiles, Tukey outliers.',
     keywords: [
       'statistics calculator',
       'descriptive statistics calculator',
@@ -285,7 +285,7 @@ export const mathTools: Tool[] = [
     name: 'Data Analysis Calculator',
     category: 'math-studio',
     shortDescription: 'Analyze tabular data, detect outliers, perform regressions, and plot scatter charts.',
-    metaDescription: 'Upload CSV or paste tabular datasets to compute bivariate regressions (linear, polynomial, exponential, power, log), Pearson correlation matrices, Tukey IQR & Z-score outlier detection, and 95% confidence bands.',
+    metaDescription: 'Upload CSV or paste tabular datasets to compute bivariate regressions (linear, polynomial, exponential, power, log), Pearson correlation matrices.',
     keywords: [
       'data analysis calculator',
       'linear regression calculator',
@@ -413,8 +413,8 @@ export const mathTools: Tool[] = [
     name: '3D Geometry & Volume Calculator',
     category: 'math-studio',
     shortDescription: 'Calculate volume, surface area, and capacity in litres for cylinders, cones, and spheres.',
-    metaTitle: '3D Geometry & Volume Calculator Online — Cylinders, Cones, Tanks & Prisms',
-    metaDescription: 'Free online 3D geometry and volume calculator. Compute volume, surface area, capacity in litres & gallons, and material weight for 19 shapes including cylinders, cones, spheres, frustums, prisms, and horizontal liquid dipstick tanks.',
+    metaTitle: '3D Geometry & Volume Calculator Online',
+    metaDescription: 'Free online 3D geometry and volume calculator. Compute volume, surface area, capacity in litres & gallons.',
     keywords: [
       'volume calculator',
       'cylinder volume calculator',
@@ -546,7 +546,7 @@ export const mathTools: Tool[] = [
     name: 'Derivative Calculator with Steps',
     category: 'math-studio',
     shortDescription: 'Solve first, second, and higher-order derivatives symbolically with step-by-step differentiation rules, tangent lines, and interactive function graphs.',
-    metaDescription: 'Free online derivative calculator with steps. Solve derivatives symbolically using power, product, quotient, and chain rules. Evaluates slopes, tangent line equations, and higher-order derivatives with graphs.',
+    metaDescription: 'Free online derivative calculator with steps. Solve derivatives symbolically using power, product, quotient, and chain rules.',
     keywords: [
       'derivative calculator',
       'derivative calculator with steps',
@@ -862,8 +862,8 @@ export const mathTools: Tool[] = [
     name: 'Fourier Transform Calculator',
     category: 'math-studio',
     shortDescription: 'Compute Fast Fourier Transforms (FFT) and Inverse FFT (iFFT) of continuous signal formulas, multi-tone synthesizers, or raw time-series arrays.',
-    metaTitle: 'Fourier Transform Calculator – Fast Fourier Transform (FFT) & iFFT Spectral Studio | Toolique',
-    metaDescription: 'Free online Fast Fourier Transform (FFT) & iFFT calculator. Analyze frequency spectra, power spectral density (PSD), phase angles, window functions (Hann, Hamming, Blackman), and listen to synthesized audio.',
+    metaTitle: 'Fourier Transform Calculator',
+    metaDescription: 'Free online Fast Fourier Transform (FFT) & iFFT calculator. Analyze frequency spectra, power spectral density (PSD), phase angles and window functions.',
     keywords: [
       'fourier transform calculator',
       'fft calculator online',
@@ -938,8 +938,8 @@ export const mathTools: Tool[] = [
     name: 'Complex Number Calculator',
     category: 'math-studio',
     shortDescription: 'Perform complex algebra, roots of unity, De Moivre powers, AC impedance, and plot on an interactive Argand diagram.',
-    metaTitle: 'Complex Number Calculator – Arithmetic, Polar Conversion & Argand Diagram | Toolique',
-    metaDescription: 'Free online Complex Number Calculator. Add, multiply, divide, compute powers, find n-th roots of unity, calculate AC RLC impedance, and plot vectors on an interactive Argand plane.',
+    metaTitle: 'Complex Number Calculator',
+    metaDescription: 'Free online Complex Number Calculator. Add, multiply, divide, compute powers, find n-th roots of unity, calculate AC RLC impedance.',
     keywords: [
       'complex number calculator',
       'argand diagram calculator',
@@ -1059,7 +1059,7 @@ export const mathTools: Tool[] = [
     name: 'Probability Distribution Calculator',
     category: 'math-studio',
     shortDescription: 'Analyze Poisson, Exponential, Binomial, and Normal curves with PDF/CDF bounds.',
-    metaDescription: 'Analyze probability distributions online. Calculate PDF/PMF, CDF, means, variances, and range probabilities for Normal, Binomial, Poisson, and Exponential models.',
+    metaDescription: 'Analyze probability distributions online. Calculate PDF/PMF, CDF, means, variances, and range probabilities for Normal, Binomial, Poisson.',
     keywords: ['probability distribution calculator', 'poisson pmf calculator', 'normal cdf solver', 'exponential distribution calculator', 'distribution standard deviation'],
     icon: 'Activity',
     howToUse: [

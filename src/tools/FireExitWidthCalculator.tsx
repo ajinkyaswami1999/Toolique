@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Copy, Check, ShieldAlert, DoorOpen, Flame } from 'lucide-react';
+import { ibcEgressWidths, widthPerExit } from '../utils/egress';
 
 type UnitType = 'in' | 'cm';
 type EgressComponent = 'stairways' | 'level';
@@ -14,34 +15,21 @@ export default function FireExitWidthCalculator() {
   const [copied, setCopied] = useState(false);
 
   const calculate = () => {
-    // Determine the egress width factor (inches per occupant)
-    // IBC Section 1005.3.1 & 1005.3.2
-    let factor = 0.2; // default level components
-    
-    if (componentType === 'stairways') {
-      if (sprinklered && voiceAlarm) {
-        factor = 0.2; // optimized stairs
-      } else {
-        factor = 0.3; // standard stairs
-      }
-    } else {
-      if (sprinklered && voiceAlarm) {
-        factor = 0.15; // optimized doors/corridors
-      } else {
-        factor = 0.2; // standard doors/corridors
-      }
-    }
+    // IBC 2021 §1005.3.1 (stairways 0.3 in/occ) & §1005.3.2 (other components 0.2 in/occ);
+    // reduced to 0.2 / 0.15 only when fully sprinklered AND with emergency voice/alarm
+    // communication (exception; not Group H or I-2). Shared helper: src/utils/egress.ts
+    const load = Number.isFinite(occupants) && occupants > 0 ? occupants : 0;
+    const ibc = ibcEgressWidths(load, sprinklered && voiceAlarm);
+    const factor = componentType === 'stairways' ? ibc.stairFactorIn : ibc.otherFactorIn;
 
-    // Total required width across all exits
-    const totalRequiredInches = occupants * factor;
+    // Total required capacity width across all exits
+    const totalRequiredInches = load * factor;
 
-    // Minimum width per single exit (assuming equal distribution)
-    // IBC requires door openings to provide at least 32 inches of clear width
-    const minClearWidthPerDoor = 32; 
+    // Minimum per exit: doors 32 in clear (IBC §1010.1.1); stairs 44 in, 36 in below 50 occupants (IBC §1011.2)
+    const minClearWidthPerDoor = componentType === 'stairways' ? ibc.minStairIn : ibc.minDoorClearIn;
 
-    // Under emergency design guidelines, if 1 exit is blocked, the remaining exits must handle the load.
-    // Proportional width per exit
-    const widthPerExitInches = Math.max(minClearWidthPerDoor, totalRequiredInches / Math.max(1, numExits - 1));
+    // Each exit carries its share, and per IBC §1005.5 losing any one exit must leave ≥ 50 % of required capacity
+    const widthPerExitInches = widthPerExit(totalRequiredInches, numExits, minClearWidthPerDoor);
 
     // Unit conversion
     const scale = unit === 'cm' ? 2.54 : 1;
@@ -58,7 +46,7 @@ export default function FireExitWidthCalculator() {
       finalTotalWidth: Number(finalTotalWidth.toFixed(1)),
       finalWidthPerExit: Number(finalWidthPerExit.toFixed(1)),
       doorVisualScale,
-      minClearWidthPerDoor: minClearWidthPerDoor * scale
+      minClearWidthPerDoor: Number((minClearWidthPerDoor * scale).toFixed(1))
     };
   };
 
@@ -74,7 +62,10 @@ Available Exit Doors: ${numExits} Exits
 
 Egress Width Factor: ${results.factor}" per person
 Total Required Capacity Width: ${results.finalTotalWidth} ${unit}
-Design Width Per Exit Door: ${results.finalWidthPerExit} ${unit} (Accounting for 1 blocked exit)`;
+Design Width Per Exit: ${results.finalWidthPerExit} ${unit} (equal share; loss of one exit leaves ≥ 50% capacity per IBC 2021 §1005.5)
+Minimum per exit: ${results.minClearWidthPerDoor} ${unit}
+
+Basis: IBC 2021 §1005.3 — indicative; verify with the local fire authority. (India: NBC 2016 Part 4 uses 500 mm unit exit widths instead.)`;
 
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -128,7 +119,7 @@ Design Width Per Exit Door: ${results.finalWidthPerExit} ${unit} (Accounting for
               <input
                 type="number"
                 value={occupants}
-                onChange={(e) => setOccupants(parseInt(e.target.value) || 0)}
+                onChange={(e) => setOccupants(Math.max(0, parseInt(e.target.value) || 0))}
                 className="saas-input"
               />
             </div>
@@ -168,9 +159,9 @@ Design Width Per Exit Door: ${results.finalWidthPerExit} ${unit} (Accounting for
               <input
                 type="number"
                 value={numExits}
-                min={2}
+                min={1}
                 max={6}
-                onChange={(e) => setNumExits(parseInt(e.target.value) || 2)}
+                onChange={(e) => setNumExits(Math.min(6, Math.max(1, parseInt(e.target.value) || 1)))}
                 className="w-16 saas-input py-1 text-center font-bold"
               />
             </div>
@@ -246,7 +237,7 @@ Design Width Per Exit Door: ${results.finalWidthPerExit} ${unit} (Accounting for
                   {results.finalWidthPerExit} {unit}
                 </div>
                 <div className="text-[10px] text-zinc-450 dark:text-zinc-500 mt-1.5">
-                  Accounting for redundancy if one exit door becomes blocked.
+                  Equal share per exit; losing any one exit still leaves ≥ 50% of required capacity (IBC 2021 §1005.5).
                 </div>
               </div>
 
@@ -269,7 +260,7 @@ Design Width Per Exit Door: ${results.finalWidthPerExit} ${unit} (Accounting for
                   <span className="font-bold font-mono">{numExits} Exits</span>
                 </div>
                 <div className="flex justify-between border-t border-zinc-100 dark:border-zinc-800/80 pt-3">
-                  <span className="text-zinc-400 font-semibold">Code Min Door Opening</span>
+                  <span className="text-zinc-400 font-semibold">{componentType === 'stairways' ? 'Code Min Stair Width (IBC §1011.2)' : 'Code Min Door Clear Width (IBC §1010.1.1)'}</span>
                   <span className="font-bold font-mono text-indigo-650 dark:text-indigo-400">
                     {results.minClearWidthPerDoor} {unit}
                   </span>
@@ -279,7 +270,7 @@ Design Width Per Exit Door: ${results.finalWidthPerExit} ${unit} (Accounting for
               <div className="border-t border-zinc-100 dark:border-zinc-800 pt-4 text-[11px] text-zinc-400 leading-relaxed flex gap-2">
                 <ShieldAlert className="w-5 h-5 text-rose-500 shrink-0" />
                 <p>
-                  Egress exit widths are mandated by building safety regulations to ensure continuous, unobstructed paths of travel. IBC requires a minimum 32" clear width per door leaf (nominally 36" wide door panel).
+                  IBC 2021 capacity factors: 0.3 in/occupant for stairways and 0.2 in/occupant for other egress components (0.2 / 0.15 only with sprinklers plus emergency voice/alarm). Doors need at least 32" clear width; stairs 44" (36" below 50 occupants). Indian projects follow NBC 2016 Part 4 (500 mm unit exit width). Indicative only — verify with the local fire authority.
                 </p>
               </div>
             </div>

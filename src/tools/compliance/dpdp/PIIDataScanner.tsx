@@ -12,71 +12,40 @@ import {
   Eye,
   EyeOff
 } from 'lucide-react';
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
+import { applyMasks, defaultMask, findIndianPII, type PIIType } from '../piiPatterns';
 
-/* =========================================================================
-   OFFICIAL VERHOEFF ALGORITHM (DIHEDRAL GROUP D5)
-   ========================================================================= */
-const VERHOEFF_D: number[][] = [
-  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-  [1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
-  [2, 3, 4, 0, 1, 7, 8, 9, 5, 6],
-  [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
-  [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
-  [5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
-  [6, 5, 9, 8, 7, 1, 0, 4, 3, 2],
-  [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
-  [8, 7, 6, 5, 9, 3, 2, 1, 0, 4],
-  [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]
-];
+const TYPE_LABEL: Record<PIIType, PIIDetection['type']> = {
+  aadhaar: 'Aadhaar Number',
+  vid: 'Aadhaar VID',
+  pan: 'PAN Card',
+  passport: 'Indian Passport',
+  voter: 'Voter ID (EPIC)',
+  phone: 'Phone Number',
+  email: 'Email Address',
+  card: 'Payment Card',
+};
 
-const VERHOEFF_P: number[][] = [
-  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-  [1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
-  [5, 8, 0, 3, 7, 9, 6, 1, 4, 2],
-  [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
-  [9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
-  [4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
-  [2, 7, 9, 3, 8, 0, 6, 4, 1, 5],
-  [7, 0, 4, 6, 9, 1, 3, 2, 5, 8]
-];
-
-function validateVerhoeff(numStr: string): boolean {
-  const clean = numStr.replace(/\D/g, '');
-  if (clean.length !== 12) return false;
-  let c = 0;
-  const digits = clean.split('').map(Number).reverse();
-  for (let i = 0; i < digits.length; i++) {
-    c = VERHOEFF_D[c][VERHOEFF_P[i % 8][digits[i]]];
-  }
-  return c === 0;
-}
-
-// Luhn Algorithm for Credit/Debit Cards
-function validateLuhn(numStr: string): boolean {
-  const clean = numStr.replace(/\D/g, '');
-  if (clean.length < 13 || clean.length > 19) return false;
-  let sum = 0;
-  let shouldDouble = false;
-  for (let i = clean.length - 1; i >= 0; i--) {
-    let digit = parseInt(clean.charAt(i), 10);
-    if (shouldDouble) {
-      digit *= 2;
-      if (digit > 9) digit -= 9;
-    }
-    sum += digit;
-    shouldDouble = !shouldDouble;
-  }
-  return sum % 10 === 0;
-}
+const TYPE_SEVERITY: Record<PIIType, PIIDetection['severity']> = {
+  aadhaar: 'Critical',
+  vid: 'Critical',
+  card: 'Critical',
+  pan: 'High',
+  passport: 'High',
+  voter: 'Medium',
+  phone: 'Medium',
+  email: 'Medium',
+};
 
 export interface PIIDetection {
   id: string;
-  type: 'Aadhaar Number' | 'PAN Card' | 'Indian Passport' | 'Voter ID (EPIC)' | 'Driving Licence' | 'Phone Number' | 'Email Address' | 'Payment Card';
+  type: 'Aadhaar Number' | 'Aadhaar VID' | 'PAN Card' | 'Indian Passport' | 'Voter ID (EPIC)' | 'Driving Licence' | 'Phone Number' | 'Email Address' | 'Payment Card';
   raw: string;
   masked: string;
   line: number;
   severity: 'Critical' | 'High' | 'Medium';
   isVerhoeffValid?: boolean;
+  checksumValid?: boolean;
 }
 
 const SAMPLE_PAYLOAD = `[2026-10-14 10:15:32] INFO: Customer onboarding request initiated.
@@ -100,142 +69,36 @@ export default function PIIDataScanner() {
   const [showRawValues, setShowRawValues] = useState<boolean>(false);
   const [copiedSanitized, setCopiedSanitized] = useState<boolean>(false);
 
-  // Scanner Engine
+  // Scanner Engine: shared detector, 16-digit card/VID patterns run before Aadhaar.
+  const matches = useMemo(() => (inputText.trim() ? findIndianPII(inputText) : []), [inputText]);
+
   const findings: PIIDetection[] = useMemo(() => {
-    if (!inputText.trim()) return [];
-    const results: PIIDetection[] = [];
-    const lines = inputText.split('\n');
-
-    lines.forEach((lineText, lineIdx) => {
-      const lineNum = lineIdx + 1;
-
-      // 1. Aadhaar Numbers (12 digits, optional space or dash)
-      const aadhaarMatches = lineText.match(/\b[2-9]{1}[0-9]{3}[-\s]?[0-9]{4}[-\s]?[0-9]{4}\b/g);
-      if (aadhaarMatches) {
-        aadhaarMatches.forEach((match) => {
-          const clean = match.replace(/\D/g, '');
-          const isVerhoeff = validateVerhoeff(clean);
-          results.push({
-            id: `aadhaar-${lineNum}-${clean}`,
-            type: 'Aadhaar Number',
-            raw: match,
-            masked: `XXXX-XXXX-${clean.slice(-4)}`,
-            line: lineNum,
-            severity: 'Critical',
-            isVerhoeffValid: isVerhoeff
-          });
-        });
+    const lineStarts = [0];
+    for (let i = 0; i < inputText.length; i++) if (inputText[i] === '\n') lineStarts.push(i + 1);
+    const lineOf = (pos: number) => {
+      let lo = 0;
+      let hi = lineStarts.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (lineStarts[mid] <= pos) lo = mid;
+        else hi = mid - 1;
       }
+      return lo + 1;
+    };
+    return matches.map((m) => ({
+      id: `${m.type}-${m.start}`,
+      type: TYPE_LABEL[m.type],
+      raw: m.raw,
+      masked: defaultMask(m),
+      line: lineOf(m.start),
+      severity: TYPE_SEVERITY[m.type],
+      isVerhoeffValid: m.type === 'aadhaar' || m.type === 'vid' ? m.checksumValid : undefined,
+      checksumValid: m.checksumValid,
+    }));
+  }, [inputText, matches]);
 
-      // 2. PAN Card ([A-Z]{5}[0-9]{4}[A-Z]{1})
-      const panMatches = lineText.match(/\b[A-Z]{5}[0-9]{4}[A-Z]{1}\b/g);
-      if (panMatches) {
-        panMatches.forEach((match) => {
-          results.push({
-            id: `pan-${lineNum}-${match}`,
-            type: 'PAN Card',
-            raw: match,
-            masked: `${match.slice(0, 2)}***${match.slice(-2)}`,
-            line: lineNum,
-            severity: 'High'
-          });
-        });
-      }
-
-      // 3. Indian Passport (1 letter + 7 digits)
-      const passportMatches = lineText.match(/\b[A-PR-WYa-pr-wy][1-9][0-9]{6}\b/g);
-      if (passportMatches) {
-        passportMatches.forEach((match) => {
-          results.push({
-            id: `pass-${lineNum}-${match}`,
-            type: 'Indian Passport',
-            raw: match,
-            masked: `${match.slice(0, 2)}*****${match.slice(-1)}`,
-            line: lineNum,
-            severity: 'High'
-          });
-        });
-      }
-
-      // 4. Voter ID / EPIC (3 letters + 7 digits)
-      const voterMatches = lineText.match(/\b[A-Z]{3}[0-9]{7}\b/g);
-      if (voterMatches) {
-        voterMatches.forEach((match) => {
-          results.push({
-            id: `voter-${lineNum}-${match}`,
-            type: 'Voter ID (EPIC)',
-            raw: match,
-            masked: `${match.slice(0, 3)}****${match.slice(-2)}`,
-            line: lineNum,
-            severity: 'Medium'
-          });
-        });
-      }
-
-      // 5. Email Addresses
-      const emailMatches = lineText.match(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g);
-      if (emailMatches) {
-        emailMatches.forEach((match) => {
-          const parts = match.split('@');
-          const maskedUser = parts[0].length > 2 ? `${parts[0].slice(0, 1)}***${parts[0].slice(-1)}` : '***';
-          results.push({
-            id: `email-${lineNum}-${match}`,
-            type: 'Email Address',
-            raw: match,
-            masked: `${maskedUser}@${parts[1]}`,
-            line: lineNum,
-            severity: 'Medium'
-          });
-        });
-      }
-
-      // 6. Indian Mobile Numbers (+91 or 10 digits starting with 6-9)
-      const phoneMatches = lineText.match(/(?:\+91[\s-]?)?[6-9]\d{9}\b/g);
-      if (phoneMatches) {
-        phoneMatches.forEach((match) => {
-          const clean = match.replace(/\D/g, '');
-          const national = clean.slice(-10);
-          results.push({
-            id: `phone-${lineNum}-${clean}`,
-            type: 'Phone Number',
-            raw: match,
-            masked: `+91 ${national.slice(0, 2)}*** **${national.slice(-2)}`,
-            line: lineNum,
-            severity: 'Medium'
-          });
-        });
-      }
-
-      // 7. Payment Cards (13-19 digits, Luhn check)
-      const cardMatches = lineText.match(/\b(?:\d{4}[-\s]?){3}\d{4}\b|\b\d{13,19}\b/g);
-      if (cardMatches) {
-        cardMatches.forEach((match) => {
-          const clean = match.replace(/\D/g, '');
-          if (validateLuhn(clean)) {
-            results.push({
-              id: `card-${lineNum}-${clean}`,
-              type: 'Payment Card',
-              raw: match,
-              masked: `****-****-****-${clean.slice(-4)}`,
-              line: lineNum,
-              severity: 'Critical'
-            });
-          }
-        });
-      }
-    });
-
-    return results;
-  }, [inputText]);
-
-  // Redacted Output
-  const sanitizedOutput = useMemo(() => {
-    let output = inputText;
-    findings.forEach((f) => {
-      output = output.split(f.raw).join(f.masked);
-    });
-    return output;
-  }, [inputText, findings]);
+  // Redacted Output (position based, so overlapping strings are never half-masked)
+  const sanitizedOutput = useMemo(() => applyMasks(inputText, matches, defaultMask), [inputText, matches]);
 
   const severityCounts = useMemo(() => {
     return {
@@ -246,13 +109,14 @@ export default function PIIDataScanner() {
   }, [findings]);
 
   const handleCopySanitized = () => {
-    navigator.clipboard.writeText(sanitizedOutput);
+    void navigator.clipboard.writeText(sanitizedOutput);
     setCopiedSanitized(true);
     setTimeout(() => setCopiedSanitized(false), 2000);
   };
 
   return (
     <div className="space-y-6">
+      <ComplianceDisclaimer sources="pattern matching for common Indian identifiers. A scan can miss data in unusual formats and does not establish DPDP compliance" />
       {/* Top Advisory Banner */}
       <div className="bg-gradient-to-r from-blue-500/10 via-purple-500/10 to-indigo-500/10 border border-blue-500/20 dark:border-blue-500/30 rounded-2xl p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -366,7 +230,7 @@ export default function PIIDataScanner() {
           </div>
           <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-800">
             <span>All Aadhaar, PAN, Card, and Phone numbers masked</span>
-            <span className="font-semibold text-blue-600 dark:text-blue-400">DPDP Ready</span>
+            <span className="font-semibold text-blue-600 dark:text-blue-400">Review masked output before use</span>
           </div>
         </div>
       </div>
@@ -436,7 +300,7 @@ export default function PIIDataScanner() {
                       {f.masked}
                     </td>
                     <td className="px-4 py-3 font-sans text-slate-500">
-                      {f.type === 'Aadhaar Number' && (
+                      {(f.type === 'Aadhaar Number' || f.type === 'Aadhaar VID') && (
                         f.isVerhoeffValid ? (
                           <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5" /> Verhoeff D5 Checksum Valid
@@ -447,12 +311,12 @@ export default function PIIDataScanner() {
                           </span>
                         )
                       )}
-                      {f.type === 'Payment Card' && 'Luhn Validated'}
-                      {f.type === 'PAN Card' && 'NSDL Format Compliant'}
-                      {f.type === 'Phone Number' && 'TRAI 10-Digit Mobile'}
-                      {f.type === 'Email Address' && 'RFC 5322 Valid'}
-                      {f.type === 'Indian Passport' && 'Passport Seva Format'}
-                      {f.type === 'Voter ID (EPIC)' && 'ECI EPIC Format'}
+                      {f.type === 'Payment Card' && (f.checksumValid ? 'Luhn checksum valid' : '16-digit number (checksum not valid; masked as precaution)')}
+                      {f.type === 'PAN Card' && 'Matches PAN format'}
+                      {f.type === 'Phone Number' && 'Matches Indian mobile pattern'}
+                      {f.type === 'Email Address' && 'Matches email pattern'}
+                      {f.type === 'Indian Passport' && 'Passport-like pattern (may be a false positive)'}
+                      {f.type === 'Voter ID (EPIC)' && 'EPIC-like pattern (may be a false positive)'}
                     </td>
                   </tr>
                 ))}
@@ -462,14 +326,14 @@ export default function PIIDataScanner() {
         )}
       </div>
 
-      {/* Statutory Guidance */}
+      {/* Guidance */}
       <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 space-y-1">
         <div className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
           <Lock className="w-3.5 h-3.5 text-blue-500" />
-          Statutory Data Protection Mandate:
+          Why this matters:
         </div>
         <p>
-          Under Section 8(5) of the DPDP Act 2023, Data Fiduciaries must implement reasonable security safeguards including data masking and pseudonymization. Storing unmasked 12-digit Aadhaar numbers in production application logs violates UIDAI circular No. 11020/205/2017-UIDAI.
+          Under Section 8(5) of the DPDP Act 2023, Data Fiduciaries must take reasonable security safeguards; Rule 6 of the DPDP Rules 2025 lists measures such as encryption, obfuscation, masking or virtual tokens. For Aadhaar, UIDAI requires requesting entities to store Aadhaar numbers only in an Aadhaar Data Vault (UIDAI circular No. 11020/205/2017-UIDAI); full Aadhaar numbers in application logs are therefore a red flag. Verify with the current text.
         </p>
       </div>
     </div>

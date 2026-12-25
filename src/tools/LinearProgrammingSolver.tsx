@@ -14,7 +14,6 @@ export default function LinearProgrammingSolver() {
     [3, 2]
   ]);
   const [rhs, setRhs] = useState<number[]>([4, 12, 18]);
-  const [error, setError] = useState<string | null>(null);
 
   // Synchronize sizes when numVars changes
   const handleNumVarsChange = (val: number) => {
@@ -87,35 +86,31 @@ export default function LinearProgrammingSolver() {
       [3, 2]
     ]);
     setRhs([4, 12, 18]);
-    setError(null);
   };
 
   const handleReset = () => {
     loadExample();
   };
 
-  // Compute Simplex LP
-  const result = useMemo(() => {
-    setError(null);
-    try {
-      // Validate RHS values are non-negative for standard simplex setup
-      if (rhs.some(val => val < 0)) {
-        throw new Error('Standard simplex solver requires all constraint bounds (RHS) to be non-negative.');
-      }
-      // Run Simplex
-      const lpRes = solveSimplexLP(objective, constraints, rhs, minimize);
-      if (lpRes.status === 'unbounded') {
-        throw new Error('Linear programming model is Unbounded (objective can grow infinitely).');
-      }
-      if (lpRes.status === 'max_iterations_reached') {
-        throw new Error('Solver reached maximum iteration threshold without converging.');
-      }
-      return lpRes;
-    } catch (e: any) {
-      setError(e.message || 'Solver Error.');
-      return null;
+  // Compute Simplex LP (two-phase: negative RHS values act as >= constraints)
+  const lpOutcome = useMemo((): { result: ReturnType<typeof solveSimplexLP> | null; error: string | null } => {
+    if ([...objective, ...rhs, ...constraints.flat()].some(v => !Number.isFinite(v))) {
+      return { result: null, error: 'All coefficients must be valid numbers.' };
     }
+    const lpRes = solveSimplexLP(objective, constraints, rhs, minimize);
+    if (lpRes.status === 'unbounded') {
+      return { result: null, error: `Linear programming model is Unbounded (objective can ${minimize ? 'decrease' : 'grow'} without limit).` };
+    }
+    if (lpRes.status === 'infeasible') {
+      return { result: null, error: 'Linear programming model is Infeasible: no point satisfies all constraints with x ≥ 0.' };
+    }
+    if (lpRes.status === 'max_iterations_reached') {
+      return { result: null, error: 'Solver reached maximum iteration threshold without converging.' };
+    }
+    return { result: lpRes, error: null };
   }, [objective, constraints, rhs, minimize]);
+  const result = lpOutcome.result;
+  const error = lpOutcome.error;
 
   // Visual 2D Graph Overlay (For 2 variables only)
   const graphData = useMemo(() => {
@@ -338,6 +333,9 @@ export default function LinearProgrammingSolver() {
                 <label className="block text-xs font-bold text-zinc-450 uppercase tracking-wider mb-2">
                   Constraints coefficients (A · x ≤ b)
                 </label>
+                <p className="text-[10px] text-zinc-400 mb-2">
+                  For a ≥ constraint, multiply both sides by −1 (negative b is allowed; the two-phase simplex handles it).
+                </p>
                 <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                   {constraints.map((row, rowIdx) => (
                     <div key={`constraint-row-${rowIdx}`} className="p-3 bg-zinc-50/50 dark:bg-zinc-950/30 border border-zinc-200/60 dark:border-zinc-850/60 rounded-xl space-y-2">

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Ruler, Copy, Check, RotateCcw } from 'lucide-react';
+import { CUM_PER_CFT } from '../utils/civilMath';
 
 export default function FoundationCalculator() {
   const [length, setLength] = useState<number>(5); // feet
@@ -17,23 +18,31 @@ export default function FoundationCalculator() {
     rccVolM3: 0,
   });
 
+  const lengthIn = length, widthIn = width, thicknessIn = thickness;
+  const excavationDepthIn = excavationDepth, pccThicknessIn = pccThickness, countIn = count;
+
   useEffect(() => {
+    // Negative / NaN inputs are treated as zero so no negative volumes are produced
+    const pos = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
+    const length = pos(lengthIn), width = pos(widthIn), thickness = pos(thicknessIn);
+    const excavationDepth = pos(excavationDepthIn), pccThickness = pos(pccThicknessIn), count = pos(countIn);
+    const hasFooting = length > 0 && width > 0;
     // 1. Excavation Volume
     // Rule of thumb: add 1 ft (30cm) extra clearance on all 4 sides for working space
-    const excLength = length + 2;
-    const excWidth = width + 2;
+    const excLength = hasFooting ? length + 2 : 0;
+    const excWidth = hasFooting ? width + 2 : 0;
     const excVolFt3 = excLength * excWidth * excavationDepth * count;
-    const excVolM3 = excVolFt3 * 0.0283168;
+    const excVolM3 = excVolFt3 * CUM_PER_CFT;
 
     // 2. PCC (Plain Cement Concrete) Volume
     // Layer of standard 3" or 4" thickness u/s bottom of footing size
     const pccThickFt = pccThickness / 12;
     const pccVolFt3 = length * width * pccThickFt * count;
-    const pccVolM3 = pccVolFt3 * 0.0283168;
+    const pccVolM3 = pccVolFt3 * CUM_PER_CFT;
 
     // 3. RCC Footing Volume
     const rccVolFt3 = length * width * thickness * count;
-    const rccVolM3 = rccVolFt3 * 0.0283168;
+    const rccVolM3 = rccVolFt3 * CUM_PER_CFT;
 
     setResults({
       excavationVolM3: Number(excVolM3.toFixed(2)),
@@ -41,7 +50,7 @@ export default function FoundationCalculator() {
       pccVolM3: Number(pccVolM3.toFixed(2)),
       rccVolM3: Number(rccVolM3.toFixed(2)),
     });
-  }, [length, width, thickness, excavationDepth, pccThickness, count]);
+  }, [lengthIn, widthIn, thicknessIn, excavationDepthIn, pccThicknessIn, countIn]);
 
   const copyReport = () => {
     const text = `Foundation & Footing Estimate (Toolique)

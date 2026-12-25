@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react';
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
+import { DPDP_PENALTY_SCHEDULE } from './breachRules';
 import {
   ShieldCheck,
   AlertTriangle,
@@ -64,9 +66,9 @@ const DPDP_PILLARS: AssessmentQuestion[] = [
   {
     id: 'p3_track',
     pillar: '3. Children & Persons with Disability',
-    title: 'Zero Tracking / Behavioral Monitoring of Minors',
-    requirement: 'Strict prohibition of tracking, behavioral monitoring of children, or targeted advertising directed at children.',
-    statutoryRef: 'Section 9(2)',
+    title: 'No Tracking / Behavioural Monitoring of Children',
+    requirement: 'No tracking or behavioural monitoring of children and no targeted advertising directed at children (subject to exemptions notified under Rule 12 / Fourth Schedule), and no processing likely to cause a detrimental effect on a child\'s well-being (s.9(2)).',
+    statutoryRef: 'Section 9(2)-(3)',
     riskIfMissing: 'Critical'
   },
   {
@@ -89,7 +91,7 @@ const DPDP_PILLARS: AssessmentQuestion[] = [
     id: 'p5_grievance',
     pillar: '5. Grievance Redressal',
     title: 'Redressal Officer & Statutory SLA',
-    requirement: 'A dedicated Grievance Redressal Officer is published on the portal with an SLA-bound escalation path prior to filing complaints with the Data Protection Board.',
+    requirement: 'An effective grievance redressal mechanism is in place and the business contact information of the DPO or a person able to answer queries is published (s.8(9)). Rule 14 requires grievances to be responded to within a period not exceeding 90 days. Data Principals must exhaust this before approaching the Board (s.13(3)).',
     statutoryRef: 'Section 13',
     riskIfMissing: 'Medium'
   },
@@ -105,31 +107,31 @@ const DPDP_PILLARS: AssessmentQuestion[] = [
     id: 'p6_dpia',
     pillar: '6. Significant Data Fiduciary (SDF)',
     title: 'Data Protection Impact Assessment (DPIA) & Audit',
-    requirement: 'Periodic DPIA and independent data audits are conducted to assess systemic risks to privacy and national sovereignty.',
-    statutoryRef: 'Section 10(2)(c)',
+    requirement: 'SDF entities appoint an independent data auditor (s.10(2)(b)) and undertake periodic Data Protection Impact Assessments and periodic audits (s.10(2)(c)); Rule 13 requires these once every twelve months.',
+    statutoryRef: 'Section 10(2)(b)-(c)',
     riskIfMissing: 'High'
   },
   {
     id: 'p7_security',
     pillar: '7. Technical Safeguards & Breaches',
-    title: 'Reasonable Security Safeguards (AES-256 / HSM)',
-    requirement: 'Technical measures including encryption at rest, pseudonymization, and access controls are implemented to prevent personal data breaches.',
+    title: 'Reasonable Security Safeguards',
+    requirement: 'Reasonable security safeguards, including the minimum measures in Rule 6 (encryption / obfuscation / masking or virtual tokens, access control, logs and monitoring, backups, retention of logs for one year), are implemented to prevent personal data breaches.',
     statutoryRef: 'Section 8(5)',
     riskIfMissing: 'Critical'
   },
   {
     id: 'p7_breach',
     pillar: '7. Technical Safeguards & Breaches',
-    title: 'Mandatory DPBI & Principal Breach Notification',
-    requirement: 'In the event of a personal data breach, immediate statutory intimation is given to the Data Protection Board of India and each affected Data Principal.',
+    title: 'Breach Intimation to Board & Data Principals',
+    requirement: 'Every personal data breach is intimated to the Data Protection Board and each affected Data Principal (no severity threshold). Rule 7: without delay, plus a detailed report to the Board within 72 hours of becoming aware.',
     statutoryRef: 'Section 8(6)',
     riskIfMissing: 'Critical'
   },
   {
     id: 'p8_crossborder',
     pillar: '8. Cross-Border Transfers',
-    title: 'Negative List Compliance (Section 16)',
-    requirement: 'Personal data is transferred only to countries not restricted by the Central Government negative list notification.',
+    title: 'Cross-Border Transfer Restrictions (Section 16)',
+    requirement: 'Personal data is not transferred to any country or territory restricted by Central Government notification under s.16(1), and any stricter sectoral localisation law (e.g. RBI payment data storage) is respected (s.16(2)).',
     statutoryRef: 'Section 16',
     riskIfMissing: 'Medium'
   }
@@ -179,12 +181,12 @@ export default function DPDPComplianceChecklist() {
     const completed = Object.values(answers).filter(Boolean).length;
     const percentage = Math.round((completed / total) * 100);
 
-    let status = 'Non-Compliant';
+    let status = 'Significant gaps';
     let statusColor = 'text-red-600 dark:text-red-400';
     let badgeBg = 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 border-red-300 dark:border-red-800';
 
     if (percentage >= 85) {
-      status = 'DPDP Ready';
+      status = 'Strong self-assessed alignment';
       statusColor = 'text-emerald-600 dark:text-emerald-400';
       badgeBg = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800';
     } else if (percentage >= 50) {
@@ -196,69 +198,43 @@ export default function DPDPComplianceChecklist() {
     return { total, completed, percentage, status, statusColor, badgeBg };
   }, [answers]);
 
-  // SDF Evaluation
+  // SDF indicator: only the Central Government can notify an SDF (s.10(1)).
   const sdfEvaluation = useMemo(() => {
-    let score = 0;
-    if (userVolume >= 1000000) score += 35;
-    else if (userVolume >= 200000) score += 20;
+    const factors: string[] = [];
+    if (userVolume >= 1000000) factors.push('Large volume of personal data processed (s.10(1)(a))');
+    if (processesSensitiveData) factors.push('Sensitive personal data processed (s.10(1)(a))');
+    if (processesChildrenData) factors.push("Children's data processed - higher risk to Data Principal rights (s.10(1)(b))");
+    if (publicOrderImpact) factors.push('Potential impact on sovereignty, electoral democracy, security of the State or public order (s.10(1)(c)-(f))');
+    if (crossBorderTransfers) factors.push('Cross-border processing (not itself a s.10(1) factor, but relevant to risk)');
 
-    if (processesSensitiveData) score += 25;
-    if (processesChildrenData) score += 25;
-    if (crossBorderTransfers) score += 10;
-    if (publicOrderImpact) score += 20;
-
-    const isSdfLikely = score >= 50;
+    const statutoryFactorCount = factors.filter((f) => !f.startsWith('Cross-border')).length;
+    const isSdfLikely = statutoryFactorCount >= 2;
 
     return {
-      score,
+      factors,
       isSdfLikely,
-      status: isSdfLikely ? 'Likely Significant Data Fiduciary (SDF)' : 'Standard Data Fiduciary',
-      requirements: isSdfLikely
-        ? [
-            'Mandatory appointment of resident Data Protection Officer (DPO) in India under Section 10(2)(a)',
-            'Independent Data Auditor engagement for periodic audits under Section 10(2)(b)',
-            'Undertake periodic Data Protection Impact Assessments (DPIA) under Section 10(2)(c)',
-            'Maintain strict algorithm audits & algorithmic transparency logs under Section 10(2)(d)'
-          ]
-        : [
-            'General fiduciary transparency under Section 8',
-            'Publish contact details of Grievance Redressal Officer under Section 13',
-            'Enforce data minimization & erasure upon withdrawal under Section 8(7)'
-          ]
+      status: isSdfLikely ? 'Factors suggesting possible SDF notification' : 'Few s.10(1) factors indicated',
+      requirements: [
+        'If notified as an SDF: appoint a Data Protection Officer based in India, responsible to the Board of Directors (s.10(2)(a))',
+        'If notified: appoint an independent data auditor (s.10(2)(b))',
+        'If notified: periodic DPIA and periodic audit (s.10(2)(c)); Rule 13 - once every twelve months, report significant observations to the Board',
+        'If notified: Rule 13 due diligence that algorithmic software is not likely to pose a risk to Data Principal rights; data localisation for personal data specified by the Central Government',
+        'All Data Fiduciaries: general obligations under s.8, notice (s.5), consent (s.6), grievance redressal (s.8(10), s.13)'
+      ]
     };
   }, [userVolume, processesSensitiveData, processesChildrenData, crossBorderTransfers, publicOrderImpact]);
 
-  // Statutory Penalty Simulator
+  // Schedule items engaged (statutory maximums only; the Board fixes any amount under s.33(2))
   const penaltyEstimation = useMemo(() => {
-    let statutoryMax = 250; // ₹250 Crores max under Section 33 Schedule
-    let estimatedExposure = 0;
-
-    if (securitySafeguardsFailed) {
-      // Clause 1: Failure to take reasonable security safeguards (up to 250 Cr)
-      if (breachSeverity === 'catastrophic') estimatedExposure += 150;
-      else if (breachSeverity === 'moderate') estimatedExposure += 50;
-      else estimatedExposure += 10;
-    }
-
-    if (!notifiedPromptly) {
-      // Clause 2: Failure to notify Board and Data Principals (up to 200 Cr)
-      estimatedExposure += breachSeverity === 'catastrophic' ? 100 : 30;
-    }
-
-    if (breachSeverity === 'catastrophic' && affectedCount > 100000) {
-      estimatedExposure = Math.min(statutoryMax, estimatedExposure * 1.5);
-    }
-
-    return {
-      statutoryMax,
-      estimatedExposure: Math.min(statutoryMax, Math.round(estimatedExposure)),
-      currency: '₹ Crores'
-    };
-  }, [breachSeverity, affectedCount, notifiedPromptly, securitySafeguardsFailed]);
+    const engaged = DPDP_PENALTY_SCHEDULE.filter(
+      (item) => (item.item === 1 && securitySafeguardsFailed) || (item.item === 2 && !notifiedPromptly)
+    );
+    return { engaged };
+  }, [notifiedPromptly, securitySafeguardsFailed]);
 
   // Notice Text
   const generatedNoticeText = useMemo(() => {
-    return `STATUTORY NOTICE UNDER SECTION 5 OF THE DIGITAL PERSONAL DATA PROTECTION ACT, 2023
+    return `DRAFT NOTICE UNDER SECTION 5 OF THE DIGITAL PERSONAL DATA PROTECTION ACT, 2023 (read with Rule 3, DPDP Rules, 2025)
 
 1. DATA FIDUCIARY IDENTITY:
 This notice is issued by ${entityName} ("Data Fiduciary").
@@ -276,24 +252,28 @@ Under the provisions of the DPDP Act, 2023, you are entitled to:
 a) Right to access a summary of personal data being processed (Section 11).
 b) Right to correction, completion, and updating of inaccurate data (Section 12).
 c) Right to erasure of personal data once the specified purpose is fulfilled (Section 12).
-d) Right to withdraw consent at any time with equal ease via our online settings portal (Section 6(4)).
+d) Right to withdraw consent at any time, with ease comparable to giving it (Section 6(4)).
+e) Right to grievance redressal (Section 13) and to nominate another individual (Section 14).
 
 5. GRIEVANCE REDRESSAL & DATA PROTECTION OFFICER (DPO):
 If you have any questions, concerns, or grievances regarding the processing of your data, you may contact our designated officer:
 - Email: ${dpoEmail}
 - Online Grievance Portal: ${grievanceUrl}
 
-If your grievance is not resolved satisfactorily, you hold the statutory right to file a complaint with the Data Protection Board of India.`;
+After exhausting our grievance redressal mechanism, you may make a complaint to the Data Protection Board of India (Section 13(3)) in the manner specified by the Board.
+
+This notice is available in English and in the languages specified in the Eighth Schedule to the Constitution (Section 5(3)).`;
   }, [entityName, dataFields, purpose, dpoEmail, grievanceUrl]);
 
   const handleCopyNotice = () => {
-    navigator.clipboard.writeText(generatedNoticeText);
+    void navigator.clipboard.writeText(generatedNoticeText);
     setCopiedNotice(true);
     setTimeout(() => setCopiedNotice(false), 2000);
   };
 
   return (
     <div className="space-y-6">
+      <ComplianceDisclaimer sources="the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025 (notified 13 Nov 2025; most obligations commence 18 months later)" />
       {/* Statutory Banner */}
       <div className="bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-teal-500/10 border border-blue-500/20 dark:border-blue-500/30 rounded-2xl p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -308,7 +288,7 @@ If your grievance is not resolved satisfactorily, you hold the statutory right t
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <span className={`text-xs font-bold px-3 py-1.5 rounded-xl border ${auditScore.badgeBg}`}>
-              {auditScore.percentage}% Complete • {auditScore.status}
+              {auditScore.percentage}% self-assessed • {auditScore.status}
             </span>
           </div>
         </div>
@@ -336,7 +316,7 @@ If your grievance is not resolved satisfactorily, you hold the statutory right t
           }`}
         >
           <Building className="w-4 h-4" />
-          SDF Classifier (Section 10)
+          SDF Factors (Section 10)
         </button>
         <button
           onClick={() => setActiveTab('penalty')}
@@ -347,7 +327,7 @@ If your grievance is not resolved satisfactorily, you hold the statutory right t
           }`}
         >
           <Scale className="w-4 h-4" />
-          Section 33 Penalty Simulator
+          Section 33 Penalty Ceilings
         </button>
         <button
           onClick={() => setActiveTab('notice')}
@@ -372,10 +352,10 @@ If your grievance is not resolved satisfactorily, you hold the statutory right t
                 Statutory Alignment Scorecard
               </span>
               <div className="text-3xl font-black text-slate-900 dark:text-white">
-                {auditScore.completed} of {auditScore.total} Pillars Implemented
+                {auditScore.completed} of {auditScore.total} items self-reported as implemented
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Based on statutory obligations enacted by the Parliament of India under Digital Personal Data Protection Act, 2023.
+                Indicative self-assessment against selected obligations of the DPDP Act, 2023 and DPDP Rules, 2025. Not an audit or certification.
               </p>
             </div>
 
@@ -463,10 +443,10 @@ If your grievance is not resolved satisfactorily, you hold the statutory right t
           <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Building className="w-5 h-5 text-blue-600" />
-              SDF Threshold Evaluation (Section 10)
+              SDF Factor Check (Section 10)
             </h3>
             <p className="text-xs text-slate-500">
-              The Central Government designates Significant Data Fiduciaries based on volume, sensitivity, and systemic impact.
+              Only the Central Government can notify a Data Fiduciary as a Significant Data Fiduciary (s.10(1)), on an assessment of factors such as volume and sensitivity of data, risk to Data Principal rights, and impact on sovereignty, electoral democracy, security of the State and public order. The Act sets no numeric threshold; the volume slider below is an illustrative indicator only.
             </p>
 
             <div className="space-y-4 pt-2">
@@ -552,12 +532,17 @@ If your grievance is not resolved satisfactorily, you hold the statutory right t
                   : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
               }`}>
                 <div className="text-base font-bold">{sdfEvaluation.status}</div>
-                <div className="text-xs mt-1">SDF Risk Index: {sdfEvaluation.score} / 100 points</div>
+                <div className="text-xs mt-1">Not a classification. Only a Central Government notification makes an entity an SDF.</div>
               </div>
+              {sdfEvaluation.factors.length > 0 && (
+                <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-400 list-disc list-inside">
+                  {sdfEvaluation.factors.map((f) => <li key={f}>{f}</li>)}
+                </ul>
+              )}
 
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">
-                  Mandatory Statutory Obligations for Your Class:
+                  Obligations to plan for:
                 </div>
                 <ul className="space-y-2">
                   {sdfEvaluation.requirements.map((req, i) => (
@@ -583,7 +568,7 @@ If your grievance is not resolved satisfactorily, you hold the statutory right t
           <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-red-600" />
-              Section 33 Breach Parameters
+              Facts relevant to Schedule items
             </h3>
 
             <div className="space-y-3">
@@ -595,7 +580,7 @@ If your grievance is not resolved satisfactorily, you hold the statutory right t
                   type="number"
                   min="1"
                   value={affectedCount}
-                  onChange={(e) => setAffectedCount(Number(e.target.value))}
+                  onChange={(e) => setAffectedCount(Math.max(0, Number(e.target.value)))}
                   className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
                 />
               </div>
@@ -606,7 +591,7 @@ If your grievance is not resolved satisfactorily, you hold the statutory right t
                 </label>
                 <select
                   value={breachSeverity}
-                  onChange={(e) => setBreachSeverity(e.target.value as any)}
+                  onChange={(e) => setBreachSeverity(e.target.value as 'minor' | 'moderate' | 'catastrophic')}
                   className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
                 >
                   <option value="minor">Minor (Name, Email, Phone without credentials)</option>
@@ -651,32 +636,39 @@ If your grievance is not resolved satisfactorily, you hold the statutory right t
                 Statutory Financial Liability
               </span>
 
-              <div className="p-5 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-center">
+              <div className="p-5 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 space-y-2">
                 <div className="text-xs font-bold text-red-700 dark:text-red-400 uppercase">
-                  Estimated Section 33 Exposure Ceiling
+                  Schedule items potentially engaged (statutory maximums)
                 </div>
-                <div className="text-4xl font-black text-red-600 dark:text-red-400 mt-2">
-                  ₹{penaltyEstimation.estimatedExposure} Crores
-                </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  Statutory Maximum: Up to ₹{penaltyEstimation.statutoryMax} Crores per incident
+                {penaltyEstimation.engaged.length === 0 ? (
+                  <p className="text-xs text-slate-600 dark:text-slate-400">None flagged from the facts selected.</p>
+                ) : (
+                  <ul className="space-y-1 text-sm text-red-700 dark:text-red-300">
+                    {penaltyEstimation.engaged.map((i) => (
+                      <li key={i.item}>Item {i.item} ({i.provision}): up to <strong>{i.maxLabel}</strong></li>
+                    ))}
+                  </ul>
+                )}
+                <div className="text-xs text-slate-500">
+                  These are maximums per Schedule item, not a prediction. Affected count ({affectedCount.toLocaleString('en-IN')}) and data sensitivity ({breachSeverity}) are among the factors the Board weighs under s.33(2).
                 </div>
               </div>
 
               <div className="text-xs text-slate-600 dark:text-slate-400 space-y-2 leading-relaxed">
                 <p>
-                  <strong>Mitigating Factors considered by DPBI under Section 33:</strong>
+                  <strong>Factors the Board must have regard to under s.33(2) include:</strong>
                 </p>
                 <ul className="list-disc list-inside space-y-1">
-                  <li>Promptness in mitigation and isolation of affected systems.</li>
-                  <li>Timely statutory disclosure to the Data Protection Board and users.</li>
-                  <li>Whether the violation was repetitive or first-time offense.</li>
+                  <li>Nature, gravity and duration of the breach; type and nature of personal data affected.</li>
+                  <li>Repetitive nature; gain or loss realised or avoided.</li>
+                  <li>Action taken to mitigate effects, its timeliness and effectiveness.</li>
+                  <li>Whether the penalty is proportionate and effective, and its likely impact on the person.</li>
                 </ul>
               </div>
             </div>
 
             <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500">
-              Adjudicated by the Data Protection Board of India under Section 33 Schedule.
+              Penalties are imposed by the Data Protection Board after an inquiry (s.28, s.33). Item 7 (residual): up to ₹50 crore.
             </div>
           </div>
         </div>
@@ -759,7 +751,7 @@ If your grievance is not resolved satisfactorily, you hold the statutory right t
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Statutory Draft (English)
+                  Draft (English)
                 </span>
                 <button
                   onClick={handleCopyNotice}
@@ -777,7 +769,7 @@ If your grievance is not resolved satisfactorily, you hold the statutory right t
 
             <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
               <span>Section 5 Notice Format</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">DPDP 2023 Compliant</span>
+              <span className="text-amber-600 dark:text-amber-400 font-semibold">Draft - review against s.5 and Rule 3</span>
             </div>
           </div>
         </div>

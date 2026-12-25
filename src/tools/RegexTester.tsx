@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import type { RegexWorkerRequest, RegexWorkerResponse } from '../workers/regex.worker';
 import {
   Search,
   Copy,
@@ -132,12 +133,15 @@ const REGEX_PRESETS: RegexPreset[] = [
   {
     category: 'Development',
     label: 'HTML Tags & Attributes',
-    pattern: '<([a-z1-6]+)([^<]+)*(?:>(.*)<\\/\\1>|\\s*\\/>)',
+    pattern: '<([a-z1-6]+)([^<>]*)(?:>(.*?)<\\/\\1>|\\s*\\/>)',
     flags: { g: true, i: true, m: false, s: false, u: false },
     sampleText: '<div class="card"><h2 id="title">Toolique</h2><p>India Dev Hub</p></div>',
     description: 'Extracts HTML tags, element names, attributes, and inner contents with capture groups.'
   }
 ];
+
+const REGEX_TIMEOUT_MS = 2000;
+const MAX_MATCHES = 3000;
 
 const CHEAT_SHEET_ITEMS = [
   { token: '\\d', label: 'Digit (0-9)', category: 'Classes' },
@@ -204,103 +208,129 @@ export default function RegexTester() {
     return res;
   }, [flags]);
 
-  // Derived Regex Calculation & Performance Timer
-  const { matches, error, highlightedNodes, executionTimeMs, replacementResult } = useMemo(() => {
-    if (!pattern) {
-      return {
-        matches: [],
-        error: null,
-        highlightedNodes: [testString],
-        executionTimeMs: 0,
-        replacementResult: testString
-      };
-    }
+  // Regex evaluation runs in a Web Worker so a catastrophic-backtracking
+  // pattern cannot freeze the tab; the worker is terminated after a timeout.
+  const workerRef = useRef<Worker | null>(null);
+  const requestIdRef = useRef(0);
+  const [workerResult, setWorkerResult] = useState<{
+    matches: MatchItem[];
+    error: string | null;
+    executionTimeMs: number;
+    replacementResult: string;
+    truncated: boolean;
+    timedOut: boolean;
+    pending: boolean;
+  }>({ matches: [], error: null, executionTimeMs: 0, replacementResult: testString, truncated: false, timedOut: false, pending: true });
 
-    const startTime = performance.now();
+  useEffect(() => {
+    return () => {
+      workerRef.current?.terminate();
+      workerRef.current = null;
+    };
+  }, []);
 
-    try {
-      const regex = new RegExp(pattern, flagsString);
-      const list: MatchItem[] = [];
-      let match: RegExpExecArray | null = null;
+  useEffect(() => {
+    const id = ++requestIdRef.current;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-      if (flags.g) {
-        let safety = 0;
-        while ((match = regex.exec(testString)) !== null && safety < 3000) {
-          safety++;
-          list.push({
-            index: match.index,
-            text: match[0],
-            groups: match.slice(1)
-          });
-          if (match[0].length === 0) {
-            regex.lastIndex++; // Prevent infinite loops for zero-width matches
-          }
-        }
-      } else {
-        match = regex.exec(testString);
-        if (match) {
-          list.push({
-            index: match.index,
-            text: match[0],
-            groups: match.slice(1)
-          });
-        }
+    const debounceId = setTimeout(() => {
+      if (!pattern) {
+        setWorkerResult({ matches: [], error: null, executionTimeMs: 0, replacementResult: testString, truncated: false, timedOut: false, pending: false });
+        return;
       }
-
-      // Construct visual highlights
-      const nodes: React.ReactNode[] = [];
-      let lastIdx = 0;
-
-      list.forEach((m, idx) => {
-        // Text segment preceding the match
-        if (m.index > lastIdx) {
-          nodes.push(testString.substring(lastIdx, m.index));
-        }
-        // Match highlight chip
-        nodes.push(
-          <mark
-            key={`m-${idx}`}
-            className="bg-amber-300/40 dark:bg-amber-500/25 border-b-2 border-amber-500 text-amber-950 dark:text-amber-200 font-mono font-bold px-1 rounded-sm mx-0.5"
-            title={`Match ${idx + 1}: "${m.text}" (Index: ${m.index})`}
-          >
-            {m.text}
-          </mark>
-        );
-        lastIdx = m.index + m.text.length;
-      });
-
-      if (lastIdx < testString.length) {
-        nodes.push(testString.substring(lastIdx));
-      }
-
-      // Compute replacement string
-      let replaced = '';
+      // Validate syntax synchronously (compiling never backtracks) for instant feedback.
       try {
-        replaced = testString.replace(new RegExp(pattern, flagsString), replacePattern);
-      } catch {
-        replaced = 'Error during replacement evaluation.';
+        new RegExp(pattern, flagsString);
+      } catch (err) {
+        setWorkerResult({
+          matches: [],
+          error: err instanceof Error ? err.message : 'Invalid Regular Expression',
+          executionTimeMs: 0,
+          replacementResult: testString,
+          truncated: false,
+          timedOut: false,
+          pending: false
+        });
+        return;
       }
 
-      const endTime = performance.now();
+      if (!workerRef.current) {
+        workerRef.current = new Worker(new URL('../workers/regex.worker.ts', import.meta.url), { type: 'module' });
+      }
+      const worker = workerRef.current;
+      setWorkerResult((prev) => ({ ...prev, pending: true }));
 
-      return {
-        matches: list,
-        error: null,
-        highlightedNodes: nodes.length > 0 ? nodes : [testString],
-        executionTimeMs: Math.max(0.01, endTime - startTime),
-        replacementResult: replaced
+      worker.onmessage = (event: MessageEvent<RegexWorkerResponse>) => {
+        if (event.data.id !== requestIdRef.current) return;
+        clearTimeout(timeoutId);
+        setWorkerResult({
+          matches: event.data.matches.map((m) => ({ index: m.index, text: m.text, groups: m.groups.map((g) => g ?? '') })),
+          error: event.data.error,
+          executionTimeMs: Math.max(0.01, event.data.timeMs),
+          replacementResult: event.data.replaced,
+          truncated: event.data.truncated,
+          timedOut: false,
+          pending: false
+        });
       };
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Invalid Regular Expression';
-      return {
-        matches: [],
-        error: msg,
-        highlightedNodes: [testString],
-        executionTimeMs: 0,
-        replacementResult: testString
+      worker.onerror = () => {
+        clearTimeout(timeoutId);
+        setWorkerResult({ matches: [], error: 'Regex worker failed to run this pattern.', executionTimeMs: 0, replacementResult: testString, truncated: false, timedOut: false, pending: false });
       };
-    }
+
+      const request: RegexWorkerRequest = { id, pattern, flags: flagsString, text: testString, replacement: replacePattern, maxMatches: MAX_MATCHES };
+      worker.postMessage(request);
+
+      timeoutId = setTimeout(() => {
+        if (id !== requestIdRef.current) return;
+        worker.terminate();
+        workerRef.current = null;
+        setWorkerResult({
+          matches: [],
+          error: `Evaluation stopped after ${REGEX_TIMEOUT_MS / 1000}s. This pattern likely causes catastrophic backtracking (e.g. nested quantifiers like (a+)+). Simplify the pattern or make quantifiers more specific.`,
+          executionTimeMs: REGEX_TIMEOUT_MS,
+          replacementResult: testString,
+          truncated: false,
+          timedOut: true,
+          pending: false
+        });
+      }, REGEX_TIMEOUT_MS);
+    }, 150);
+
+    return () => {
+      clearTimeout(debounceId);
+      clearTimeout(timeoutId);
+    };
   }, [pattern, flagsString, testString, replacePattern]);
+
+  const { matches, error, executionTimeMs, replacementResult, truncated } = workerResult;
+
+  // Construct visual highlights from worker matches (cheap, main thread)
+  const highlightedNodes = useMemo(() => {
+    if (matches.length === 0) return [testString] as React.ReactNode[];
+    const nodes: React.ReactNode[] = [];
+    let lastIdx = 0;
+    matches.forEach((m, idx) => {
+      if (m.index < lastIdx || m.index + m.text.length > testString.length) return;
+      if (m.index > lastIdx) {
+        nodes.push(testString.substring(lastIdx, m.index));
+      }
+      nodes.push(
+        <mark
+          key={`m-${idx}`}
+          className="bg-amber-300/40 dark:bg-amber-500/25 border-b-2 border-amber-500 text-amber-950 dark:text-amber-200 font-mono font-bold px-1 rounded-sm mx-0.5"
+          title={`Match ${idx + 1}: "${m.text}" (Index: ${m.index})`}
+        >
+          {m.text}
+        </mark>
+      );
+      lastIdx = m.index + m.text.length;
+    });
+    if (lastIdx < testString.length) {
+      nodes.push(testString.substring(lastIdx));
+    }
+    return nodes.length > 0 ? nodes : [testString];
+  }, [matches, testString]);
 
   // Insert token from Cheat Sheet into input
   const handleInsertToken = (token: string) => {
@@ -327,7 +357,7 @@ export default function RegexTester() {
 
   // Multi-Language Code Snippets
   const codeSnippet = useMemo(() => {
-    const escapedPattern = pattern.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    const escapedText = testString.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\$/g, '\\$');
     switch (selectedLanguage) {
       case 'js':
         return `// JavaScript / TypeScript RegExp
@@ -387,7 +417,7 @@ func main() {
         return `<?php
 // PHP PCRE preg_match_all
 $pattern = '/${pattern}/${flagsString}';
-$text = "${escapedPattern}";
+$text = "${escapedText}";
 
 if (preg_match_all($pattern, $text, $matches, PREG_SET_ORDER)) {
     foreach ($matches as $i => $match) {
@@ -396,7 +426,7 @@ if (preg_match_all($pattern, $text, $matches, PREG_SET_ORDER)) {
 }
 ?>`;
     }
-  }, [selectedLanguage, pattern, flagsString, testString, replacePattern]);
+  }, [selectedLanguage, pattern, flagsString, flags.i, flags.m, flags.s, testString, replacePattern]);
 
   return (
     <div className="space-y-6 text-left">
@@ -438,7 +468,7 @@ if (preg_match_all($pattern, $text, $matches, PREG_SET_ORDER)) {
               {/* Performance Indicator */}
               <div className="flex items-center gap-1 text-[11px] font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md">
                 <Zap className="w-3 h-3" />
-                <span>{executionTimeMs < 1 ? '< 1 ms' : `${executionTimeMs.toFixed(1)} ms`}</span>
+                <span>{workerResult.pending ? 'Running…' : executionTimeMs < 1 ? '< 1 ms' : `${executionTimeMs.toFixed(1)} ms`}</span>
               </div>
             </div>
 
@@ -514,9 +544,14 @@ if (preg_match_all($pattern, $text, $matches, PREG_SET_ORDER)) {
               <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2.5">
                 <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
-                  <span className="font-bold block">Syntax Error in Pattern</span>
+                  <span className="font-bold block">{workerResult.timedOut ? 'Pattern Timed Out' : 'Syntax Error in Pattern'}</span>
                   <span className="font-mono text-[11px]">{error}</span>
                 </div>
+              </div>
+            )}
+            {truncated && !error && (
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-700 dark:text-amber-300">
+                Showing the first {MAX_MATCHES.toLocaleString()} matches only.
               </div>
             )}
 

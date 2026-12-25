@@ -1,39 +1,25 @@
-﻿import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Percent } from 'lucide-react';
+import { percentOf, whatPercentOf, percentChange } from '../utils/mathCalc';
+
+const round4 = (v: number | null) => (v === null ? null : Number(v.toFixed(4)));
 
 export default function PercentageCalculator() {
   // 1. What is X% of Y
   const [x1, setX1] = useState<number>(15);
   const [y1, setY1] = useState<number>(250);
-  const [res1, setRes1] = useState<number>(0);
 
   // 2. X is what % of Y
   const [x2, setX2] = useState<number>(50);
   const [y2, setY2] = useState<number>(200);
-  const [res2, setRes2] = useState<number>(0);
 
   // 3. % increase/decrease from X to Y
   const [x3, setX3] = useState<number>(80);
   const [y3, setY3] = useState<number>(120);
-  const [res3, setRes3] = useState<number>(0);
 
-  useEffect(() => {
-    setRes1(Number(((x1 * y1) / 100).toFixed(4)));
-  }, [x1, y1]);
-
-  useEffect(() => {
-    if (y2 === 0) setRes2(0);
-    else setRes2(Number(((x2 / y2) * 100).toFixed(4)));
-  }, [x2, y2]);
-
-  useEffect(() => {
-    if (x3 === 0) setRes3(0);
-    else {
-      const diff = y3 - x3;
-      const pct = (diff / x3) * 100;
-      setRes3(Number(pct.toFixed(4)));
-    }
-  }, [x3, y3]);
+  const res1 = round4(percentOf(x1, y1));
+  const res2 = round4(whatPercentOf(x2, y2));
+  const res3 = round4(percentChange(x3, y3));
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
@@ -72,7 +58,7 @@ export default function PercentageCalculator() {
         <div className="pt-4 border-t border-slate-100 dark:border-slate-800/60">
           <span className="text-[10px] font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider block">Calculated Result</span>
           <div className="text-xl font-black text-slate-800 dark:text-white mt-1">
-            {res1.toLocaleString()}
+            {res1 === null ? 'Invalid input' : res1.toLocaleString()}
           </div>
         </div>
       </div>
@@ -111,9 +97,13 @@ export default function PercentageCalculator() {
 
         <div className="pt-4 border-t border-slate-100 dark:border-slate-800/60">
           <span className="text-[10px] font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider block">Calculated Result</span>
-          <div className="text-xl font-black text-teal-600 dark:text-teal-400 mt-1">
-            {res2}%
-          </div>
+          {res2 === null ? (
+            <div className="text-sm font-bold text-rose-500 mt-1">Undefined: Y cannot be 0 (division by zero)</div>
+          ) : (
+            <div className="text-xl font-black text-teal-600 dark:text-teal-400 mt-1">
+              {res2}%
+            </div>
+          )}
         </div>
       </div>
 
@@ -151,9 +141,13 @@ export default function PercentageCalculator() {
 
         <div className="pt-4 border-t border-slate-100 dark:border-slate-800/60">
           <span className="text-[10px] font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider block">Calculated Result</span>
-          <div className={`text-xl font-black mt-1 ${res3 >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
-            {res3 >= 0 ? `+${res3}` : res3}% {res3 >= 0 ? 'Increase' : 'Decrease'}
-          </div>
+          {res3 === null ? (
+            <div className="text-sm font-bold text-rose-500 mt-1">Undefined: percentage change from 0 cannot be calculated</div>
+          ) : (
+            <div className={`text-xl font-black mt-1 ${res3 > 0 ? 'text-emerald-500' : res3 < 0 ? 'text-rose-500' : 'text-slate-500'}`}>
+              {res3 > 0 ? `+${res3}% Increase` : res3 < 0 ? `${res3}% Decrease` : '0% (No change)'}
+            </div>
+          )}
         </div>
       </div>
     </div>

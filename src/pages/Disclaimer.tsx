@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
+import { TOOL_COUNT_LABEL } from '../data/siteStats';
 
 interface DisclaimerSection {
   id: string;
@@ -36,7 +37,7 @@ const DISCLAIMER_FAQS = [
   },
   {
     q: 'Are cryptographic hash generators and JWT parsers on Toolique secure for production keys?',
-    a: 'Yes. All cryptographic operations (SHA-256, HMAC, MD5, Base64, and JWT debugging) execute 100% client-side via the browser’s native Web Crypto API and JavaScript runtime. Zero keys or secrets are transmitted over the network. However, for maximum security, we recommend never pasting production private keys or unmasked live API credentials into any browser.'
+    a: 'Yes. All cryptographic operations (SHA-256, HMAC, MD5, Base64, and JWT debugging) run in your browser using the native Web Crypto API and JavaScript; these tools do not send your input over the network. However, for maximum security, we recommend never pasting production private keys or unmasked live API credentials into any browser.'
   },
   {
     q: 'Does Toolique assume legal or financial liability for investment calculation errors?',
@@ -418,7 +419,7 @@ export default function Disclaimer() {
       <div className="saas-card p-8 sm:p-10 rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-500/5 via-indigo-500/5 to-teal-500/5 space-y-6 text-center shadow-md">
         <div className="max-w-2xl mx-auto space-y-2">
           <h3 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-white">
-            Explore 250+ Client-Side Calculators & Tools
+            Explore {TOOL_COUNT_LABEL} Browser-Based Calculators & Tools
           </h3>
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
             High-speed, zero-knowledge browser utilities for engineers, developers, and creators.
@@ -435,7 +436,7 @@ export default function Disclaimer() {
           </Link>
 
           <Link
-            to="/terms"
+            to="/terms-conditions"
             className="saas-button-secondary py-3 px-6 text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer"
           >
             <Scale className="w-4 h-4" />

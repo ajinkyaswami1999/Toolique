@@ -1,31 +1,32 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
+
+// PPF rules: deposit ₹500 – ₹1,50,000 per FY; 15-year lock-in, extendable in blocks of 5 years;
+// interest compounded annually. The rate is set quarterly by the Government — 7.1% is indicative only.
+const PPF_MIN = 500;
+const PPF_MAX = 150000;
+const PPF_INDICATIVE_RATE = 7.1;
+const clampDeposit = (v: number) => Math.max(PPF_MIN, Math.min(PPF_MAX, Number.isFinite(v) ? v : PPF_MIN));
+const clampTenure = (v: number) => (v <= 15 ? 15 : 15 + Math.round((v - 15) / 5) * 5);
 import { Landmark, Copy, Check } from 'lucide-react';
 
 export default function PPFCalculator() {
   const [yearlyInvestment, setYearlyInvestment] = useState<number>(100000);
-  const [rate, setRate] = useState<number>(7.1);
+  const [rate, setRate] = useState<number>(PPF_INDICATIVE_RATE);
   const [tenure, setTenure] = useState<number>(15);
   const [copied, setCopied] = useState<boolean>(false);
 
-  const [summary, setSummary] = useState({
-    invested: 0,
-    interest: 0,
-    maturityValue: 0,
-  });
-
-  const [schedule, setSchedule] = useState<{ year: number; investment: number; interest: number; balance: number }[]>([]);
-
-  useEffect(() => {
-    const P = yearlyInvestment;
+  const { summary, schedule } = useMemo(() => {
+    const P = clampDeposit(yearlyInvestment);
     const r = rate / 100;
-    
+    const years = clampTenure(tenure);
+
     let balance = 0;
     let totalInvested = 0;
-    const yearSchedule = [];
+    const yearSchedule: { year: number; investment: number; interest: number; balance: number }[] = [];
 
-    for (let y = 1; y <= tenure; y++) {
+    for (let y = 1; y <= years; y++) {
       totalInvested += P;
-      // PPF compounding annually
+      // Assumes the deposit is made by 5 April each year, so it earns interest for the full year.
       const openingBalance = balance + P;
       const interestEarned = openingBalance * r;
       balance = openingBalance + interestEarned;
@@ -38,19 +39,21 @@ export default function PPFCalculator() {
       });
     }
 
-    setSummary({
-      invested: Math.round(totalInvested),
-      interest: Math.round(balance - totalInvested),
-      maturityValue: Math.round(balance),
-    });
-    setSchedule(yearSchedule);
+    return {
+      summary: {
+        invested: Math.round(totalInvested),
+        interest: Math.round(balance - totalInvested),
+        maturityValue: Math.round(balance),
+      },
+      schedule: yearSchedule,
+    };
   }, [yearlyInvestment, rate, tenure]);
 
   const copyReport = () => {
     const text = `PPF Calculation Report (Toolique)
 ----------------------------------------
-Yearly Investment: ₹${yearlyInvestment.toLocaleString('en-IN')}
-Interest Rate    : ${rate}% p.a. (Compounded Annually)
+Yearly Investment: ₹${clampDeposit(yearlyInvestment).toLocaleString('en-IN')}
+Interest Rate    : ${rate}% p.a. (compounded annually; indicative — check the current quarter's notified rate)
 Tenure           : ${tenure} Years
 ----------------------------------------
 Total Invested   : ₹${summary.invested.toLocaleString('en-IN')}
@@ -77,7 +80,10 @@ Maturity Value   : ₹${summary.maturityValue.toLocaleString('en-IN')}
             <input
               type="number"
               value={yearlyInvestment}
-              onChange={(e) => setYearlyInvestment(Math.max(500, Math.min(150000, Number(e.target.value))))}
+              onChange={(e) => setYearlyInvestment(Number(e.target.value))}
+              onBlur={() => setYearlyInvestment(clampDeposit(yearlyInvestment))}
+              min={PPF_MIN}
+              max={PPF_MAX}
               className="w-28 px-2 py-1 text-right rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent font-bold text-teal-600 dark:text-teal-400 text-sm focus:outline-none"
             />
           </div>
@@ -120,7 +126,7 @@ Maturity Value   : ₹${summary.maturityValue.toLocaleString('en-IN')}
           />
           <div className="flex justify-between text-[10px] text-slate-400 dark:text-slate-500 mt-1">
             <span>5%</span>
-            <span>12% (Current: 7.1%)</span>
+            <span>12% (Indicative: {PPF_INDICATIVE_RATE}% — rate is revised quarterly)</span>
           </div>
         </div>
 
@@ -131,7 +137,7 @@ Maturity Value   : ₹${summary.maturityValue.toLocaleString('en-IN')}
           </label>
           <select
             value={tenure}
-            onChange={(e) => setTenure(Number(e.target.value))}
+            onChange={(e) => setTenure(clampTenure(Number(e.target.value)))}
             className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-teal-500 bg-transparent text-slate-800 dark:text-white font-medium text-sm"
           >
             <option value="15" className="dark:bg-slate-950">15 Years (Default)</option>

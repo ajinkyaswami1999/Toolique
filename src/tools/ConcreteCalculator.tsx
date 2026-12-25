@@ -18,7 +18,9 @@ import {
   cftToBrass,
   wetToDryVolumeConcrete,
   calculateCementBags,
+  CEMENT_DENSITY_KG_M3,
 } from '../utils/civilMath';
+import { DEFAULT_DESIGN_MIX_BY_GRADE, type ConcreteGradeCode } from '../utils/rcc/concreteCalculator';
 
 // Structural Elements Definition
 export type ElementType = 'slab' | 'footing' | 'column_rect' | 'column_round' | 'beam' | 'wall' | 'stairs' | 'direct';
@@ -32,6 +34,11 @@ interface MixRatio {
   strengthMpa: number;
   waterRatio: number; // liters per bag
   recommendedFor: string;
+  /**
+   * IS 456:2000 cl. 9 / Table 9 permits nominal mixes only up to M20. Grades above that
+   * require a design mix per IS 10262; quantities then use indicative design-mix contents.
+   */
+  requiresDesignMix?: boolean;
 }
 
 const MIX_RATIOS: Record<string, MixRatio> = {
@@ -86,24 +93,26 @@ const MIX_RATIOS: Record<string, MixRatio> = {
     recommendedFor: 'Standard RCC (Roof slabs, beams, columns, staircases)'
   },
   M25: {
-    name: 'M25 (1:1:2)',
+    name: 'M25 (design mix per IS 10262)',
     grade: 'M25',
     cement: 1,
     sand: 1,
     aggregate: 2,
     strengthMpa: 25,
     waterRatio: 22.5,
-    recommendedFor: 'Heavy load columns, raft foundations, water retaining tanks'
+    recommendedFor: 'Heavy load columns, raft foundations, water retaining tanks. Requires a lab mix design (IS 10262) — quantities use an indicative ~365 kg/m³ cement content.',
+    requiresDesignMix: true
   },
   M30: {
-    name: 'M30 (1:0.75:1.5)',
+    name: 'M30 (design mix per IS 10262)',
     grade: 'M30',
     cement: 1,
     sand: 0.75,
     aggregate: 1.5,
     strengthMpa: 30,
     waterRatio: 20,
-    recommendedFor: 'Commercial multi-storey framing, pre-stressed elements'
+    recommendedFor: 'Commercial multi-storey framing. Requires a lab mix design (IS 10262) — quantities use an indicative ~390 kg/m³ cement content.',
+    requiresDesignMix: true
   }
 };
 
@@ -290,9 +299,23 @@ export default function ConcreteCalculator() {
     const ratio = MIX_RATIOS[mix] || MIX_RATIOS.M20;
     const totalParts = ratio.cement + ratio.sand + ratio.aggregate;
 
-    const cementVolM3 = (ratio.cement / totalParts) * dryVolumeM3;
-    const sandVolM3 = (ratio.sand / totalParts) * dryVolumeM3;
-    const aggVolM3 = (ratio.aggregate / totalParts) * dryVolumeM3;
+    // Design-mix grades (M25+): IS 456 does not permit nominal mixes, so use indicative
+    // design-mix contents (kg per m³ of compacted concrete) from the shared RCC engine.
+    // IS 456 Table 5 minimum cement for RCC is 300–360 kg/m³ depending on exposure;
+    // the actual values must come from the IS 10262 mix design.
+    const designMix = ratio.requiresDesignMix
+      ? DEFAULT_DESIGN_MIX_BY_GRADE[ratio.grade as ConcreteGradeCode]
+      : undefined;
+
+    const cementVolM3 = designMix
+      ? (wetVolumeM3 * designMix.cementKgPerM3) / CEMENT_DENSITY_KG_M3
+      : (ratio.cement / totalParts) * dryVolumeM3;
+    const sandVolM3 = designMix
+      ? (wetVolumeM3 * designMix.fineAggregateKgPerM3) / designMix.sandDensityKgM3
+      : (ratio.sand / totalParts) * dryVolumeM3;
+    const aggVolM3 = designMix
+      ? (wetVolumeM3 * designMix.coarseAggregateKgPerM3) / designMix.aggregateDensityKgM3
+      : (ratio.aggregate / totalParts) * dryVolumeM3;
 
     // 5. Quantity Breakdown
     // 1 Bag Cement = 50kg = 0.03472 m3
@@ -315,7 +338,9 @@ export default function ConcreteCalculator() {
     const agg10mmCuFt = Number((aggCuFt * AGGREGATE_10MM_SPLIT).toFixed(2));
 
     // Water Requirement (~24 liters per bag of cement)
-    const waterLiters = Math.round(cementBags * ratio.waterRatio);
+    const waterLiters = designMix
+      ? Math.round(wetVolumeM3 * designMix.cementKgPerM3 * designMix.waterCementRatio)
+      : Math.round(cementBags * ratio.waterRatio);
 
     // Chemical Admixture (~0.20 Liters per 50kg bag)
     const admixtureLiters = includeAdmixture ? Number((cementBags * 0.20).toFixed(1)) : 0;
@@ -526,7 +551,7 @@ Calculated via Toolique Civil Engineering Studio.`;
         title: 'Concrete Material Indent & BOQ Schedule',
         subtitle: 'Civil Engineering Material Quantity Takeoff & Procurement Budget',
         category: 'civil',
-        complianceBadge: 'IS 456 & IS 10262 COMPLIANT',
+        complianceBadge: 'PRELIMINARY ESTIMATE',
         referenceId: `CC-${Date.now().toString().slice(-6)}`,
         theme: 'brand',
         project: {
@@ -568,7 +593,7 @@ Calculated via Toolique Civil Engineering Studio.`;
         tables: [
           {
             title: 'Material Indent & Bill of Quantities',
-            badge: 'IS 10262 MIX',
+            badge: MIX_RATIOS[mix].requiresDesignMix ? 'INDICATIVE DESIGN MIX' : 'NOMINAL MIX',
             columns: [
               { header: 'Material Description', dataKey: 'item', width: 66 },
               { header: 'Quantity / Packaging', dataKey: 'qty', width: 48 },
@@ -583,7 +608,7 @@ Calculated via Toolique Civil Engineering Studio.`;
           },
         ],
         disclaimers: [
-          'Calculated strictly per Indian Standards IS 456 (Code of Practice for Plain and Reinforced Concrete) and IS 10262 (Guidelines for Concrete Mix Design Proportioning).',
+          'Nominal mixes follow IS 456:2000 Table 9 (permitted only up to M20). M25 and above require a mix design per IS 10262; their quantities here use indicative cement contents and must be replaced with the approved lab mix.',
           'Quantities incorporate dry mix expansion factor (1.54) and specified site wastage. Field batching by volume should account for sand bulking when river sand is damp.',
           'Unit prices reflect stored regional benchmarks. Confirm quotes with verified ready-mix or raw material suppliers before dispatch.',
         ],
@@ -607,7 +632,7 @@ Calculated via Toolique Civil Engineering Studio.`;
       <div className="flex flex-wrap justify-between items-center gap-3 pb-4 border-b border-zinc-200 dark:border-zinc-800">
         <div className="flex items-center gap-2">
           <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-            IS 456 Compliant
+            IS 456 basis (nominal mix ≤ M20)
           </span>
         </div>
 
@@ -717,7 +742,7 @@ Calculated via Toolique Civil Engineering Studio.`;
                   <label className="text-[10px] font-bold text-zinc-500 uppercase">Volume Unit</label>
                   <select
                     value={directVolUnit}
-                    onChange={(e) => setDirectVolUnit(e.target.value as any)}
+                    onChange={(e) => setDirectVolUnit(e.target.value as 'm3' | 'cuft' | 'brass')}
                     className="saas-select text-xs"
                   >
                     <option value="cuft">Cubic Feet (cu.ft / cft)</option>
@@ -1039,7 +1064,7 @@ Calculated via Toolique Civil Engineering Studio.`;
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-zinc-500 uppercase">Nominal Mix Grade (IS 456)</label>
+                <label className="text-[10px] font-bold text-zinc-500 uppercase">Concrete Grade (nominal mix ≤ M20, IS 456 Table 9)</label>
                 <select
                   value={mix}
                   onChange={(e) => setMix(e.target.value)}

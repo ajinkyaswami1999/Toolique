@@ -58,7 +58,7 @@ export const blogArticles: BlogArticle[] = [
     },
     tags: ['#NBC2016', '#FAR', '#FSI', '#BuildingFeasibility', '#Setbacks', '#MumbaiDCR', '#PuneUDCPR'],
     featured: true,
-    toolLink: '/civil/building-feasibility-checker',
+    toolLink: '/architecture/building-feasibility-checker',
     toolName: 'Building Feasibility Checker',
     toolCategory: 'civil',
     keyTakeaways: [
@@ -233,7 +233,7 @@ export const blogArticles: BlogArticle[] = [
       <section id="concrete-grades" class="space-y-3">
         <h3 class="text-lg font-black text-slate-900 dark:text-white">1. Concrete Grades & Characteristic Strength (IS 456:2000)</h3>
         <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-          Concrete grade designates the characteristic compressive strength of 150mm cubes tested after 28 days of wet curing in Megapascals ($N/mm^2$).
+          Concrete grade designates the characteristic compressive strength of 150mm cubes tested after 28 days of wet curing in Megapascals (N/mm²).
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 my-3">
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-center">
@@ -264,21 +264,21 @@ export const blogArticles: BlogArticle[] = [
       <section id="mix-calculation-step-by-step" class="space-y-3 mt-6">
         <h3 class="text-lg font-black text-slate-900 dark:text-white">3. Step-by-Step Cement, Sand & Aggregate Math (10 m³ M20 Concrete)</h3>
         <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-          Let us calculate raw materials required for $10	ext{ m}^3$ of M20 grade concrete (Ratio 1 : 1.5 : 3, Total parts = 5.5):
+          Let us calculate raw materials required for 10 m³ of M20 grade concrete (Ratio 1 : 1.5 : 3, Total parts = 5.5):
         </p>
         <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 space-y-2">
-          <p>1. <strong>Dry Volume:</strong> $10 	imes 1.54 = 15.4	ext{ m}^3$</p>
-          <p>2. <strong>Cement Volume:</strong> $(1 / 5.5) 	imes 15.4 = 2.80	ext{ m}^3$</p>
-          <p>3. <strong>Cement Weight & Bags:</strong> $2.80	ext{ m}^3 	imes 1440	ext{ kg/m}^3 = 4,032	ext{ kg} = \mathbf{80.64	ext{ bags}}$ (50 kg each)</p>
-          <p>4. <strong>Sand (Fine Aggregate):</strong> $(1.5 / 5.5) 	imes 15.4 = 4.20	ext{ m}^3 pprox 148.3	ext{ cu.ft (CFT)}$</p>
-          <p>5. <strong>Coarse Aggregate (Grit):</strong> $(3 / 5.5) 	imes 15.4 = 8.40	ext{ m}^3 pprox 296.6	ext{ cu.ft (CFT)}$</p>
+          <p>1. <strong>Dry Volume:</strong> 10 × 1.54 = 15.4 m³</p>
+          <p>2. <strong>Cement Volume:</strong> (1 / 5.5) × 15.4 = 2.80 m³</p>
+          <p>3. <strong>Cement Weight & Bags:</strong> 2.80 m³ × 1440 kg/m³ = 4,032 kg = <strong>80.64 bags</strong> (50 kg each)</p>
+          <p>4. <strong>Sand (Fine Aggregate):</strong> (1.5 / 5.5) × 15.4 = 4.20 m³ ≈ 148.3 cu.ft (CFT)</p>
+          <p>5. <strong>Coarse Aggregate (Grit):</strong> (3 / 5.5) × 15.4 = 8.40 m³ ≈ 296.6 cu.ft (CFT)</p>
         </div>
       </section>
 
       <section id="steel-rebar-formula" class="space-y-3 mt-6">
-        <h3 class="text-lg font-black text-slate-900 dark:text-white">4. Steel Rebar Weight Derivation ($D^2/162$)</h3>
+        <h3 class="text-lg font-black text-slate-900 dark:text-white">4. Steel Rebar Weight Derivation (D²/162)</h3>
         <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-          Standard structural steel has a density of $7850	ext{ kg/m}^3$. For a cylindrical rebar of diameter $D$ (in mm) and length 1 meter:
+          Standard structural steel has a density of 7850 kg/m³. For a cylindrical rebar of diameter D (in mm) and length 1 meter:
         </p>
         <div class="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 font-mono text-xs text-slate-800 dark:text-slate-200">
           Weight per meter = (π x D² / 4000000) x 7850 = D² / 162.28 kg/m
@@ -495,7 +495,7 @@ GST = Gross - Base</pre>
       <section id="relational-algebra" class="space-y-3">
         <h3 class="text-lg font-black text-slate-900 dark:text-white">1. Relational Algebra of SQL JOINs</h3>
         <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-          At the fundamental mathematical level, a relational join is a restricted Cartesian product ($R 	imes S$) followed by a selection operation ($\sigma_{	heta}$) that filters rows satisfying the join condition $	heta$.
+          At the fundamental mathematical level, a relational join is a restricted Cartesian product (R × S) followed by a selection operation (σ<sub>θ</sub>) that filters rows satisfying the join condition θ.
         </p>
       </section>
 
@@ -505,19 +505,19 @@ GST = Gross - Base</pre>
           <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
             <h4 class="text-xs font-bold text-slate-900 dark:text-white mb-1">Nested Loop Join</h4>
             <p class="text-[11px] text-slate-600 dark:text-slate-400">
-              Iterates over outer table row-by-row and seeks into inner table via B-Tree index. Complexity: $O(N \log M)$.
+              Iterates over outer table row-by-row and seeks into inner table via B-Tree index. Complexity: O(N log M).
             </p>
           </div>
           <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
             <h4 class="text-xs font-bold text-slate-900 dark:text-white mb-1">Hash Join</h4>
             <p class="text-[11px] text-slate-600 dark:text-slate-400">
-              Builds in-memory hash table on smaller relation; probes rows from larger relation. Complexity: $O(N + M)$.
+              Builds in-memory hash table on smaller relation; probes rows from larger relation. Complexity: O(N + M).
             </p>
           </div>
           <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
             <h4 class="text-xs font-bold text-slate-900 dark:text-white mb-1">Merge Join</h4>
             <p class="text-[11px] text-slate-600 dark:text-slate-400">
-              Simultaneously iterates two sorted inputs. Ideal for pre-sorted clustered indexes. Complexity: $O(N + M)$.
+              Simultaneously iterates two sorted inputs. Ideal for pre-sorted clustered indexes. Complexity: O(N + M).
             </p>
           </div>
         </div>

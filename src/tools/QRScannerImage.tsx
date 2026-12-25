@@ -18,6 +18,7 @@ interface ParsedPayload {
   type: PayloadType;
   raw: string;
   title: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- heterogeneous per-payload fields rendered in JSX
   details: Record<string, any>;
 }
 
@@ -220,30 +221,29 @@ function parseQrContent(raw: string): ParsedPayload {
     };
   }
 
-  // 8. Standard HTTP/HTTPS Web URL
-  const urlPattern = /^(https?:\/\/)([\da-z.-]+)\.([a-z.]{2,10})([\/\w .-]*)*(\?[^#\s]*)?(#.*)?$/i;
-  if (urlPattern.test(trimmed) || (trimmed.startsWith('http://') || trimmed.startsWith('https://'))) {
+  // 8. Standard HTTP/HTTPS Web URL — parsed with the URL constructor (no
+  // backtracking regex) and restricted to http/https so that javascript:,
+  // data: etc. are never treated as clickable links.
+  if (/^https?:\/\//i.test(trimmed)) {
+    let urlObj: URL | null;
     try {
-      const urlObj = new URL(trimmed);
+      urlObj = new URL(trimmed);
+    } catch {
+      urlObj = null;
+    }
+    if (urlObj && (urlObj.protocol === 'http:' || urlObj.protocol === 'https:') && urlObj.hostname) {
       return {
         type: 'url',
         raw: trimmed,
         title: `Web URL: ${urlObj.hostname}`,
         details: {
-          url: trimmed,
+          url: urlObj.href,
           protocol: urlObj.protocol,
           hostname: urlObj.hostname,
           pathname: urlObj.pathname,
           search: urlObj.search,
           isHttps: urlObj.protocol === 'https:'
         }
-      };
-    } catch {
-      return {
-        type: 'url',
-        raw: trimmed,
-        title: `Web URL`,
-        details: { url: trimmed, isHttps: trimmed.startsWith('https://') }
       };
     }
   }
@@ -255,7 +255,9 @@ function parseQrContent(raw: string): ParsedPayload {
     try {
       formattedJson = JSON.stringify(JSON.parse(trimmed), null, 2);
       isJson = true;
-    } catch {}
+    } catch {
+      // not valid JSON: treat as plain text
+    }
   }
 
   return {
@@ -269,6 +271,51 @@ function parseQrContent(raw: string): ParsedPayload {
       formattedJson
     }
   };
+}
+
+// Draw Bounding Box highlight overlay. `location` is in the coordinate space of
+// the (possibly downscaled) decode canvas, so the overlay uses the same size.
+function drawBoundingBox(
+  vCanvas: HTMLCanvasElement | null,
+  img: HTMLImageElement,
+  location: NonNullable<ReturnType<typeof jsQR>>['location'],
+  width: number,
+  height: number
+) {
+  if (!vCanvas || !location) return;
+  const ctx = vCanvas.getContext('2d');
+  if (!ctx) return;
+
+  vCanvas.width = width;
+  vCanvas.height = height;
+  ctx.drawImage(img, 0, 0, vCanvas.width, vCanvas.height);
+
+  // Draw glowing green highlight polygon
+  ctx.lineWidth = Math.max(4, Math.round(vCanvas.width / 150));
+  ctx.strokeStyle = '#10b981'; // Emerald
+  ctx.fillStyle = 'rgba(16, 185, 129, 0.15)';
+
+  ctx.beginPath();
+  ctx.moveTo(location.topLeftCorner.x, location.topLeftCorner.y);
+  ctx.lineTo(location.topRightCorner.x, location.topRightCorner.y);
+  ctx.lineTo(location.bottomRightCorner.x, location.bottomRightCorner.y);
+  ctx.lineTo(location.bottomLeftCorner.x, location.bottomLeftCorner.y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Corner marks
+  const drawCorner = (pt: { x: number; y: number }) => {
+    ctx.fillStyle = '#6366f1';
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, Math.max(6, Math.round(vCanvas.width / 100)), 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  drawCorner(location.topLeftCorner);
+  drawCorner(location.topRightCorner);
+  drawCorner(location.bottomRightCorner);
+  drawCorner(location.bottomLeftCorner);
 }
 
 export default function QRScannerImage() {
@@ -368,7 +415,7 @@ export default function QRScannerImage() {
     ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
 
     // Multi-pass attempt logic
-    let detectedCode: any = null;
+    let detectedCode: ReturnType<typeof jsQR> = null;
 
     // PASS 1: Native raw pixel buffer with dual inversion attempts
     try {
@@ -376,7 +423,9 @@ export default function QRScannerImage() {
       detectedCode = jsQR(rawImgData.data, rawImgData.width, rawImgData.height, {
         inversionAttempts: 'attemptBoth'
       });
-    } catch {}
+    } catch {
+      // pass failed; try the enhanced passes below
+    }
 
     // PASS 2: If failed, apply high-contrast grayscale enhancement
     if (!detectedCode) {
@@ -394,7 +443,9 @@ export default function QRScannerImage() {
         detectedCode = jsQR(data, imgData.width, imgData.height, {
           inversionAttempts: 'attemptBoth'
         });
-      } catch {}
+      } catch {
+        // pass failed (e.g. tainted canvas); fall through to the next pass
+      }
     }
 
     // PASS 3: If still failed, apply brightness booster
@@ -411,7 +462,9 @@ export default function QRScannerImage() {
         detectedCode = jsQR(data, imgData.width, imgData.height, {
           inversionAttempts: 'attemptBoth'
         });
-      } catch {}
+      } catch {
+        // pass failed (e.g. tainted canvas); fall through to the next pass
+      }
     }
 
     setIsProcessing(false);
@@ -423,51 +476,12 @@ export default function QRScannerImage() {
       setError(null);
 
       // Draw bounding box on visual canvas
-      drawBoundingBox(img, detectedCode.location);
+      drawBoundingBox(visualCanvasRef.current, img, detectedCode.location, targetWidth, targetHeight);
     } else {
       setParsedResult(null);
       setError('No QR code detected in the image. Please verify lighting, focus, or crop tighter around the QR code.');
     }
   }, [recordHistory]);
-
-  // Draw Bounding Box highlight overlay
-  const drawBoundingBox = (img: HTMLImageElement, location: any) => {
-    const vCanvas = visualCanvasRef.current;
-    if (!vCanvas || !location) return;
-    const ctx = vCanvas.getContext('2d');
-    if (!ctx) return;
-
-    vCanvas.width = img.naturalWidth || img.width;
-    vCanvas.height = img.naturalHeight || img.height;
-    ctx.drawImage(img, 0, 0, vCanvas.width, vCanvas.height);
-
-    // Draw glowing green highlight polygon
-    ctx.lineWidth = Math.max(4, Math.round(vCanvas.width / 150));
-    ctx.strokeStyle = '#10b981'; // Emerald
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.15)';
-
-    ctx.beginPath();
-    ctx.moveTo(location.topLeftCorner.x, location.topLeftCorner.y);
-    ctx.lineTo(location.topRightCorner.x, location.topRightCorner.y);
-    ctx.lineTo(location.bottomRightCorner.x, location.bottomRightCorner.y);
-    ctx.lineTo(location.bottomLeftCorner.x, location.bottomLeftCorner.y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Corner marks
-    const drawCorner = (pt: { x: number; y: number }) => {
-      ctx.fillStyle = '#6366f1';
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, Math.max(6, Math.round(vCanvas.width / 100)), 0, Math.PI * 2);
-      ctx.fill();
-    };
-
-    drawCorner(location.topLeftCorner);
-    drawCorner(location.topRightCorner);
-    drawCorner(location.bottomRightCorner);
-    drawCorner(location.bottomLeftCorner);
-  };
 
   // Handle uploaded file
   const processImageFile = (file: File) => {
@@ -537,14 +551,14 @@ export default function QRScannerImage() {
 
         // Check if torch / flashlight is supported
         const track = stream.getVideoTracks()[0];
-        const capabilities: any = track.getCapabilities ? track.getCapabilities() : {};
+        const capabilities: MediaTrackCapabilities & { torch?: boolean } = track.getCapabilities ? track.getCapabilities() : {};
         setHasTorch(Boolean(capabilities.torch));
 
         // Start requestAnimationFrame loop
         requestScanFrame();
       }
-    } catch (err: any) {
-      setCameraError(err?.message || 'Unable to access camera. Please allow camera permissions.');
+    } catch (err: unknown) {
+      setCameraError((err instanceof Error && err.message) || 'Unable to access camera. Please allow camera permissions.');
       setIsCameraActive(false);
     }
   };
@@ -567,11 +581,13 @@ export default function QRScannerImage() {
     const track = cameraStreamRef.current.getVideoTracks()[0];
     if (!track) return;
     try {
-      await (track as any).applyConstraints({
-        advanced: [{ torch: !isTorchOn }]
+      await track.applyConstraints({
+        advanced: [{ torch: !isTorchOn } as MediaTrackConstraintSet]
       });
       setIsTorchOn(!isTorchOn);
-    } catch {}
+    } catch {
+      // torch not supported on this device/browser
+    }
   };
 
   const requestScanFrame = () => {
@@ -649,8 +665,8 @@ export default function QRScannerImage() {
       const img = new Image();
       img.onload = () => decodeImageData(img);
       img.src = dataUrl;
-    } catch (err: any) {
-      setError('Failed to render sample QR: ' + err.message);
+    } catch (err: unknown) {
+      setError('Failed to render sample QR: ' + (err instanceof Error ? err.message : String(err)));
     }
   };
 

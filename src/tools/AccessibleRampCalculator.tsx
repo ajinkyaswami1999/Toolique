@@ -13,6 +13,7 @@ import { downloadPdfReport } from '../utils/pdf';
 import CopyButton from '../components/common/CopyButton';
 import ShareWhatsApp from '../components/common/ShareWhatsApp';
 import UnitSwitcher from '../components/common/UnitSwitcher';
+import { rampFlightLimits } from '../utils/accessibilityCodes';
 
 // -------------------------------------------------------------
 // Engineering Types & Constants (Harmonised 2021 / NBC 2016 / ADA / UK Part M)
@@ -41,7 +42,7 @@ export interface StandardConfig {
   description: string;
 }
 
-export const REGULATORY_STANDARDS: Record<StandardType, StandardConfig> = {
+const REGULATORY_STANDARDS: Record<StandardType, StandardConfig> = {
   harmonised2021: {
     id: 'harmonised2021',
     label: 'Harmonised Guidelines 2021 (India - MoHUA / CPWD)',
@@ -59,7 +60,7 @@ export const REGULATORY_STANDARDS: Record<StandardType, StandardConfig> = {
     kerbMinHeightMm: 75,
     tactileStripDepthMm: 300,
     maxCrossSlopePct: 2.0,
-    description: 'Mandatory standard for barrier-free built environment in India. Max gradient 1:12 (short rise ≤150mm), ideal 1:15 to 1:20. Minimum clear width 1500mm for public access. 1500x1500mm landing every 750mm rise.'
+    description: 'Barrier-free built environment guidance for India. Max gradient 1:12 (short rises), ideal 1:15 to 1:20; the guidelines link permitted gradient to level difference — check the applicable table. Minimum clear width 1500mm for public access. 1500x1500mm landing every 750mm rise / 9 m run.'
   },
   nbc2016: {
     id: 'nbc2016',
@@ -116,7 +117,7 @@ export const REGULATORY_STANDARDS: Record<StandardType, StandardConfig> = {
     kerbMinHeightMm: 100,
     tactileStripDepthMm: 400,
     maxCrossSlopePct: 2.0,
-    description: 'UK Access to and use of buildings. Max single flight rise 500mm. Stepped maximum slopes: 1:12 for rise ≤166mm, 1:15 for rise ≤333mm, 1:20 for rise ≤500mm. Clear width min 1500mm.'
+    description: 'UK Approved Document M Vol 1 Table 1.1: gradient depends on the flight going — 1:20 up to 10 m going (max rise 500 mm), 1:15 up to 5 m (333 mm), 1:12 up to 2 m (166 mm); steeper than 1:12 not permitted. Clear width min 1500mm (1200mm in some cases — check ADM).'
   },
   hospitalStretcher: {
     id: 'hospitalStretcher',
@@ -147,7 +148,7 @@ export interface RegionalRate {
   tactileTilePerPiece: number; // ₹/tile (300x300mm TGSI)
 }
 
-export const REGIONAL_RATES: Record<string, RegionalRate> = {
+const REGIONAL_RATES: Record<string, RegionalRate> = {
   mumbai: {
     city: 'Mumbai MMR',
     rccConcretePerM3: 6800,
@@ -263,10 +264,19 @@ export default function AccessibleRampCalculator() {
   // -------------------------------------------------------------
   const rampCalc = useMemo(() => {
     const std = currentStandardConfig;
-    const maxRisePerFlight = std.maxSingleRiseMm;
+    // Governing per-flight limits. ADA 2010 §405.6 limits rise per run (30 in) only — the
+    // 30 ft run is implied at 1:12 — so no separate going cap is applied for ADA.
+    // UK ADM Table 1.1 ties the permitted going/rise to the gradient.
+    const flightLimits = rampFlightLimits({
+      standard: std.id === 'ukPartM' ? 'ukPartM' : 'generic',
+      slopeRatio: baseSlopeRatio,
+      maxRiseMm: std.maxSingleRiseMm,
+      maxGoingMm: std.id === 'ada2010' ? 0 : std.maxSingleRunLengthMm,
+    });
+    const maxRisePerFlight = flightLimits.slopePermitted ? flightLimits.maxRisePerFlightMm : std.maxSingleRiseMm;
 
     // Flights calculation
-    let calculatedFlights = Math.max(1, Math.ceil(baseRiseMm / maxRisePerFlight));
+    let calculatedFlights = Math.max(1, Math.ceil(baseRiseMm / maxRisePerFlight - 1e-9));
     if (layout === 'l_shape' && calculatedFlights < 2) calculatedFlights = 2;
     if (layout === 'switchback' && calculatedFlights < 2) calculatedFlights = 2;
 
@@ -331,6 +341,7 @@ export default function AccessibleRampCalculator() {
       target: `1:${baseSlopeRatio} (${slopePct.toFixed(2)}%)`,
       limit: `Max 1:${std.maxSlopeRatio} (${((1 / std.maxSlopeRatio) * 100).toFixed(2)}%)`,
       pass: baseSlopeRatio >= std.maxSlopeRatio,
+      informational: false,
       note: baseSlopeRatio >= std.recommendedSlopeRatio
         ? 'Optimal gentle gradient for effortless self-propelling wheelchairs.'
         : baseSlopeRatio >= std.maxSlopeRatio
@@ -339,13 +350,27 @@ export default function AccessibleRampCalculator() {
     };
 
     const riseAudit = {
-      name: 'Single Flight Max Rise',
+      name: 'Rise per Flight (between landings)',
       target: `${risePerFlightMm.toFixed(0)} mm`,
-      limit: `Max ${std.maxSingleRiseMm} mm`,
-      pass: risePerFlightMm <= std.maxSingleRiseMm + 0.1,
-      note: risePerFlightMm <= std.maxSingleRiseMm
-        ? `Within safe limits. Ramp is divided into ${flightsCount} flight(s) with ${intermediateLandingsCount} resting landing(s).`
-        : `Exceeds single rise threshold! Add more intermediate landings.`
+      limit: `Max ${Math.round(maxRisePerFlight)} mm`,
+      pass: flightLimits.slopePermitted && risePerFlightMm <= maxRisePerFlight + 0.5,
+      informational: false,
+      note: !flightLimits.slopePermitted
+        ? flightLimits.basis
+        : `${flightLimits.basis}. Total rise split into ${flightsCount} flight(s) with ${intermediateLandingsCount} intermediate landing(s) to stay within the limit.`
+    };
+
+    const runAudit = {
+      name: 'Horizontal Run per Flight',
+      target: `${(horizontalRunPerFlightMm / 1000).toFixed(2)} m`,
+      limit: std.id === 'ada2010'
+        ? 'Rise-governed (30 in max rise per run, ADA §405.6)'
+        : `Max ${(flightLimits.maxGoingPerFlightMm / 1000).toFixed(2)} m`,
+      pass: flightLimits.slopePermitted && horizontalRunPerFlightMm <= flightLimits.maxGoingPerFlightMm + 0.5,
+      informational: false,
+      note: flightLimits.slopePermitted
+        ? 'Landings are inserted so that no single flight exceeds the maximum going.'
+        : 'Slope not permitted under this standard — reduce the gradient.'
     };
 
     const widthAudit = {
@@ -353,17 +378,21 @@ export default function AccessibleRampCalculator() {
       target: `${baseWidthMm.toFixed(0)} mm`,
       limit: `Min ${std.minWidthMm} mm`,
       pass: baseWidthMm >= std.minWidthMm,
+      informational: false,
       note: baseWidthMm >= std.minWidthMm
         ? 'Passes minimum clear passage width for accessible wheelchairs.'
         : `Deficient width! Requires minimum ${std.minWidthMm} mm clear passage.`
     };
 
+    // Landings, handrails and TGSI are design requirements the calculator sizes
+    // automatically — they are listed as requirements (NOTE), not as passed checks.
     const landingAudit = {
       name: 'Landing Platform Dimensions',
-      target: `${landingLenMm} × ${landingWidthMm} mm`,
+      target: `${landingLenMm} × ${landingWidthMm} mm (sized by calculator)`,
       limit: `Min ${std.landingLengthMm} × ${std.landingWidthMm} mm`,
-      pass: landingLenMm >= std.landingLengthMm && landingWidthMm >= std.landingWidthMm,
-      note: 'Accommodates standard Ø1500mm (60") wheelchair 360° turning circle.'
+      pass: true,
+      informational: true,
+      note: 'Requirement — provide at top, bottom, every direction change and between flights. Verify on drawings.'
     };
 
     const handrailAudit = {
@@ -371,7 +400,10 @@ export default function AccessibleRampCalculator() {
       target: `${std.handrailUpperHeightMm} mm (Upper) & ${std.handrailLowerHeightMm} mm (Lower)`,
       limit: `Dual heights + ${std.handrailExtensionMm} mm horizontal extensions`,
       pass: true,
-      note: 'Continuous on both sides with rounded ends and tactile indicators.'
+      informational: true,
+      note: handrailsRequired
+        ? 'Requirement — handrails needed on both sides for this rise/run. Not verified by the calculator.'
+        : 'Short rise — check whether handrails are required by the selected standard.'
     };
 
     const kerbAudit = {
@@ -379,6 +411,7 @@ export default function AccessibleRampCalculator() {
       target: `${kerbHeightMm} mm height`,
       limit: `Min ${std.kerbMinHeightMm} mm height`,
       pass: kerbHeightMm >= std.kerbMinHeightMm,
+      informational: false,
       note: kerbHeightMm >= std.kerbMinHeightMm
         ? 'Prevents wheelchair castors and walking sticks from slipping off edge.'
         : `Sub-standard kerb! Increase kerb height to at least ${std.kerbMinHeightMm} mm.`
@@ -387,13 +420,15 @@ export default function AccessibleRampCalculator() {
     const tgsiAudit = {
       name: 'TGSI Tactile Hazard Tiles',
       target: `${std.tactileStripDepthMm} mm deep warning strip`,
-      limit: `Mandatory at top & bottom approaches`,
+      limit: `Required at top & bottom approaches`,
       pass: true,
-      note: 'Provides tactile and luminance contrast warning for visually impaired persons.'
+      informational: true,
+      note: 'Requirement — not verified by the calculator. Provide tactile and luminance-contrast warning for visually impaired persons.'
     };
 
-    const allAudits = [slopeAudit, riseAudit, widthAudit, landingAudit, handrailAudit, kerbAudit, tgsiAudit];
-    const isOverallCompliant = allAudits.every(a => a.pass);
+    // Order matters: exports index allAudits[0..3] = slope, rise, width, run.
+    const allAudits = [slopeAudit, riseAudit, widthAudit, runAudit, landingAudit, handrailAudit, kerbAudit, tgsiAudit];
+    const isOverallCompliant = allAudits.every(a => a.informational || a.pass);
 
     // -------------------------------------------------------------
     // Structural Takeoff & Material Estimates
@@ -413,7 +448,9 @@ export default function AccessibleRampCalculator() {
     // Dry Concrete Multiplier = 1.54x (IS 456)
     const dryConcreteM3 = totalWetConcreteM3 * 1.54;
 
-    // Mix Proportions: M20 (1:1.5:3, sum = 5.5) or M25 (1:1:2, sum = 4)
+    // Mix Proportions: M20 (1:1.5:3, sum = 5.5) or M25 (1:1:2, sum = 4).
+    // IS 456 Table 9 allows nominal mix only up to M20; M25 needs a design mix (IS 10262),
+    // so the 1:1:2 split here is an indicative material estimate only.
     const mixSum = concreteGrade === 'M20' ? 5.5 : 4;
     const cementRatio = 1;
     const sandRatio = concreteGrade === 'M20' ? 1.5 : 1;
@@ -450,6 +487,7 @@ export default function AccessibleRampCalculator() {
     const totalEstimatedCost = costConcrete + costHandrails + costFlooring + costTactile;
 
     return {
+      maxRisePerFlightMm: maxRisePerFlight,
       flightsCount,
       intermediateLandingsCount,
       totalLandingsCount,
@@ -520,11 +558,12 @@ Slope Ratio: 1:${baseSlopeRatio} (${rampCalc.slopePct.toFixed(2)}% / ${rampCalc.
 - Intermediate Landings: ${rampCalc.intermediateLandingsCount} resting landing(s) (${fmt(rampCalc.landingLenMm)} × ${fmt(rampCalc.landingWidthMm)} ${unit})
 - Total Footprint: ${fmt(rampCalc.footprintLengthMm, 1)} × ${fmt(rampCalc.footprintWidthMm, 1)} ${unit} (${rampCalc.footprintAreaSqFt.toFixed(1)} sq.ft)
 
-🛡️ COMPLIANCE STATUS: ${rampCalc.isOverallCompliant ? '✅ 100% COMPLIANT' : '⚠️ NON-COMPLIANT'}
+🛡️ CHECK STATUS: ${rampCalc.isOverallCompliant ? '✅ Meets the checked limits (indicative)' : '⚠️ Fails one or more checked limits'}
 - Slope Gradient: ${rampCalc.allAudits[0].pass ? 'PASS' : 'FAIL'}
 - Single Rise Threshold: ${rampCalc.allAudits[1].pass ? 'PASS' : 'FAIL'}
 - Clear Passage Width: ${rampCalc.allAudits[2].pass ? 'PASS' : 'FAIL'}
-- Landing Dimensions: ${rampCalc.allAudits[3].pass ? 'PASS' : 'FAIL'}
+- Run per Flight: ${rampCalc.allAudits[3].pass ? 'PASS' : 'FAIL'}
+- Landing Dimensions: ${fmt(rampCalc.landingLenMm)} × ${fmt(rampCalc.landingWidthMm)} ${unit} (requirement, verify on drawings)
 - Continuous Dual Handrails: 900mm upper / 760mm lower (Total: ${rampCalc.totalHandrailLengthM.toFixed(1)} RMT)
 - Edge Protection Kerb: ${kerbHeightMm} mm height
 
@@ -570,16 +609,16 @@ Generated via ToolStack India Accessible Ramp Engineering Suite.`;
       ['Slope Gradient (%)', `${rampCalc.slopePct.toFixed(2)}%`, '%', `${((1 / REGULATORY_STANDARDS[standard].maxSlopeRatio) * 100).toFixed(2)}% max`, rampCalc.allAudits[0].pass ? 'PASS' : 'FAIL'],
       ['Slope Angle (Degrees)', `${rampCalc.slopeAngleDeg.toFixed(2)}°`, 'Deg', '-', 'INFO'],
       ['Number of Flights', rampCalc.flightsCount, 'flights', '-', 'CALCULATED'],
-      ['Rise per Flight', fmt(rampCalc.risePerFlightMm, 1), unit, `${REGULATORY_STANDARDS[standard].maxSingleRiseMm} mm max`, rampCalc.allAudits[1].pass ? 'PASS' : 'FAIL'],
+      ['Rise per Flight', fmt(rampCalc.risePerFlightMm, 1), unit, `${Math.round(rampCalc.maxRisePerFlightMm)} mm max`, rampCalc.allAudits[1].pass ? 'PASS' : 'FAIL'],
       ['Horizontal Run per Flight', fmt(rampCalc.horizontalRunPerFlightMm, 1), unit, '-', 'CALCULATED'],
       ['Total Ramp Run Length', fmt(rampCalc.totalRampRunLengthMm, 1), unit, '-', 'CALCULATED'],
       ['Total Ramp Slope Length', fmt(rampCalc.totalRampSlopeLengthMm, 1), unit, '-', 'CALCULATED'],
-      ['Intermediate Landings', rampCalc.intermediateLandingsCount, 'landings', 'Required every 750mm rise', 'INFO'],
-      ['Landing Dimensions', `${fmt(rampCalc.landingLenMm)} x ${fmt(rampCalc.landingWidthMm)}`, unit, `Min ${REGULATORY_STANDARDS[standard].landingLengthMm} x ${REGULATORY_STANDARDS[standard].landingWidthMm} mm`, rampCalc.allAudits[3].pass ? 'PASS' : 'FAIL'],
+      ['Intermediate Landings', rampCalc.intermediateLandingsCount, 'landings', `Between flights (max ${Math.round(rampCalc.maxRisePerFlightMm)} mm rise per flight)`, 'INFO'],
+      ['Landing Dimensions', `${fmt(rampCalc.landingLenMm)} x ${fmt(rampCalc.landingWidthMm)}`, unit, `Min ${REGULATORY_STANDARDS[standard].landingLengthMm} x ${REGULATORY_STANDARDS[standard].landingWidthMm} mm`, 'REQUIREMENT'],
       ['Footprint Length', fmt(rampCalc.footprintLengthMm, 1), unit, '-', 'CALCULATED'],
       ['Footprint Width', fmt(rampCalc.footprintWidthMm, 1), unit, '-', 'CALCULATED'],
       ['Footprint Area', `${rampCalc.footprintAreaSqM.toFixed(2)} m² (${rampCalc.footprintAreaSqFt.toFixed(1)} sq.ft)`, '-', '-', 'CALCULATED'],
-      ['Overall Compliance Audit', rampCalc.isOverallCompliant ? '100% COMPLIANT' : 'NON-COMPLIANT', '-', 'All accessibility clauses', rampCalc.isOverallCompliant ? 'PASS' : 'FAIL']
+      ['Overall Compliance Audit', rampCalc.isOverallCompliant ? 'MEETS CHECKED LIMITS (indicative)' : 'FAILS CHECKED LIMITS', '-', 'Checked limits only (slope, rise, run, width, kerb)', rampCalc.isOverallCompliant ? 'PASS' : 'FAIL']
     ];
     const wsGeom = XLSX.utils.aoa_to_sheet(geomData);
     XLSX.utils.book_append_sheet(wb, wsGeom, 'Ramp Geometry');
@@ -622,7 +661,7 @@ Generated via ToolStack India Accessible Ramp Engineering Suite.`;
         { label: 'Total Target Rise', value: `${totalRiseInput} ${unit} (${baseRiseMm.toFixed(0)} mm)` },
         { label: 'Clear Ramp Passage Width', value: `${rampWidthInput} ${unit} (${baseWidthMm.toFixed(0)} mm)` },
         { label: 'Slope Gradient & Ratio', value: `1:${baseSlopeRatio} (${rampCalc.slopePct.toFixed(2)}% / ${rampCalc.slopeAngleDeg.toFixed(1)}°)` },
-        { label: 'Compliance Status', value: rampCalc.isOverallCompliant ? '100% COMPLIANT' : 'NON-COMPLIANT' },
+        { label: 'Compliance Status', value: rampCalc.isOverallCompliant ? 'Meets checked limits (indicative)' : 'Fails checked limits' },
         { label: 'Total Footprint', value: `${fmt(rampCalc.footprintLengthMm, 1)} × ${fmt(rampCalc.footprintWidthMm, 1)} ${unit} (${rampCalc.footprintAreaSqFt.toFixed(1)} sq.ft)` },
         { label: 'Estimated Project Cost', value: `₹${Math.round(rampCalc.totalEstimatedCost).toLocaleString('en-IN')}` },
       ],
@@ -651,7 +690,7 @@ Generated via ToolStack India Accessible Ramp Engineering Suite.`;
             { header: 'Evaluated vs Statutory Requirement', dataKey: 'detail' },
           ],
           rows: rampCalc.allAudits.map((audit) => ({
-            status: audit.pass ? 'PASS' : 'FAIL',
+            status: audit.informational ? 'NOTE' : audit.pass ? 'PASS' : 'FAIL',
             name: audit.name,
             detail: `${audit.target} vs ${audit.limit}`,
           })),
@@ -795,7 +834,7 @@ Generated via ToolStack India Accessible Ramp Engineering Suite.`;
           <div className="bg-white/5 p-3 rounded-xl">
             <span className="text-zinc-400 block text-[11px]">Compliance Audit</span>
             <span className={`font-mono text-base font-bold ${rampCalc.isOverallCompliant ? 'text-emerald-400' : 'text-rose-400'}`}>
-              {rampCalc.isOverallCompliant ? 'COMPLIANT' : 'NON-COMPLIANT'}
+              {rampCalc.isOverallCompliant ? 'MEETS CHECKED LIMITS' : 'FAILS A LIMIT'}
             </span>
           </div>
         </div>
@@ -997,7 +1036,7 @@ Generated via ToolStack India Accessible Ramp Engineering Suite.`;
                     ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
                     : 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
                 }`}>
-                  {rampCalc.isOverallCompliant ? '100% Code Compliant' : 'Requires Adjustment'}
+                  {rampCalc.isOverallCompliant ? 'Meets checked limits' : 'Requires Adjustment'}
                 </span>
               </h3>
 
@@ -1275,7 +1314,7 @@ Generated via ToolStack India Accessible Ramp Engineering Suite.`;
                   : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20'
               }`}>
                 {rampCalc.isOverallCompliant ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
-                <span>Overall Layout Status: {rampCalc.isOverallCompliant ? 'FULLY COMPLIANT' : 'DEFICIENCIES DETECTED'}</span>
+                <span>Overall Layout Status: {rampCalc.isOverallCompliant ? 'MEETS CHECKED LIMITS (indicative)' : 'DEFICIENCIES DETECTED'}</span>
               </div>
             </div>
 
@@ -1295,7 +1334,7 @@ Generated via ToolStack India Accessible Ramp Engineering Suite.`;
                   {rampCalc.allAudits.map((audit, idx) => (
                     <tr key={idx} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30 transition">
                       <td className="py-3 px-3 font-bold text-zinc-800 dark:text-zinc-100 flex items-center gap-2">
-                        {audit.pass ? (
+                        {audit.pass || audit.informational ? (
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                         ) : (
                           <AlertTriangle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
@@ -1310,11 +1349,13 @@ Generated via ToolStack India Accessible Ramp Engineering Suite.`;
                       </td>
                       <td className="py-3 px-3">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          audit.pass
+                          audit.informational
+                            ? 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
+                            : audit.pass
                             ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
                             : 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
                         }`}>
-                          {audit.pass ? 'PASS' : 'FAIL'}
+                          {audit.informational ? 'NOTE' : audit.pass ? 'PASS' : 'FAIL'}
                         </span>
                       </td>
                       <td className="py-3 px-3 text-zinc-500 dark:text-zinc-400">
@@ -1530,7 +1571,7 @@ Generated via ToolStack India Accessible Ramp Engineering Suite.`;
                     className="saas-input text-xs font-bold py-1 px-2.5"
                   >
                     <option value="M20">M20 (1:1.5:3)</option>
-                    <option value="M25">M25 (1:1:2)</option>
+                    <option value="M25">M25 (design mix per IS 10262 — 1:1:2 shown is indicative)</option>
                   </select>
                 </div>
                 <div>

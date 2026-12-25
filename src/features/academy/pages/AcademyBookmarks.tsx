@@ -11,6 +11,7 @@ import {
 import SEO from '../../../components/SEO';
 import { allQuestions } from '../data/questions/qa';
 import { useAcademyProgress } from '../hooks/useAcademyProgress';
+import { trackForQuestionId } from '../utils/trackIds';
 
 export default function AcademyBookmarks() {
   const { progress, toggleBookmark, exportNotes, isSolved } = useAcademyProgress();
@@ -65,7 +66,7 @@ export default function AcademyBookmarks() {
           <div className="saas-card overflow-hidden divide-y divide-zinc-200/50 dark:divide-zinc-850/80">
             {bookmarkedList.map(q => {
               const solved = isSolved(q.id);
-              const track = q.id.startsWith('sql') ? 'sql' : q.id.startsWith('py') ? 'python' : q.id.startsWith('js') ? 'javascript' : q.id.startsWith('react') ? 'react' : 'qa';
+              const track = trackForQuestionId(q.id) ?? 'qa';
               
               return (
                 <div

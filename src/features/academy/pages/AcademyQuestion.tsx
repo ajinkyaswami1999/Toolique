@@ -30,8 +30,18 @@ import { reactQuestions } from '../data/questions/react';
 import { qaQuestions } from '../data/questions/qa';
 import { useAcademyProgress } from '../hooks/useAcademyProgress';
 import { getDailyQuestions } from '../utils/dailyQuestionGenerator';
-import { validateSQLQuery, validateJSCode, validatePythonCode, type ValidationResult } from '../utils/validation';
+import { validateSQLQuery, validateJSCode, validatePythonCode, queryRowsIsolated, type SqlDatabase, type ValidationResult } from '../utils/validation';
+import { getSharedPythonRunner } from '../../../utils/codeRunner';
 import { initSqlWasm, MOCK_TABLES_METADATA } from '../utils/sqlWasmHelper';
+import type { Question } from '../types';
+
+interface InterviewSession {
+  category: string;
+  difficulty: string;
+  questions: Question[];
+  timeRemaining: number;
+  totalTime: number;
+}
 
 export default function AcademyQuestion() {
   const { category: categoryId, questionSlug } = useParams();
@@ -80,7 +90,7 @@ export default function AcademyQuestion() {
   const [validationOutput, setValidationOutput] = useState<string[]>([]);
   const [leftTab, setLeftTab] = useState<'problem' | 'schema' | 'notes'>('problem');
   const [selectedSchemaTable, setSelectedSchemaTable] = useState<string>('Customers');
-  const [schemaSampleRows, setSchemaSampleRows] = useState<any[]>([]);
+  const [schemaSampleRows, setSchemaSampleRows] = useState<Record<string, unknown>[]>([]);
   
   const [revealAnswer, setRevealAnswer] = useState(false);
   const [noteText, setNoteText] = useState('');
@@ -99,13 +109,37 @@ export default function AcademyQuestion() {
   }, []);
 
   // Playgrounds runtimes state
-  const [db, setDb] = useState<any>(null);
-  const [pyodide, setPyodide] = useState<any>(null);
+  const [db, setDb] = useState<SqlDatabase | null>(null);
+  const [pythonReady, setPythonReady] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   // Interview Mode states
-  const [interviewSession, setInterviewSession] = useState<any>(null);
+  const [interviewSession, setInterviewSession] = useState<InterviewSession | null>(null);
   const [timeLeft, setTimeLeft] = useState<number>(0);
+
+  const loadTableSample = (database: SqlDatabase | null, tableName: string) => {
+    if (!database) return;
+    try {
+      setSchemaSampleRows(queryRowsIsolated(database, `SELECT * FROM ${tableName} LIMIT 5;`));
+    } catch {
+      setSchemaSampleRows([]);
+    }
+  };
+
+  const loadPythonRuntime = () => {
+    setIsLoading(true);
+    setValidationOutput(['Loading Python (Pyodide) from cdn.jsdelivr.net…']);
+    getSharedPythonRunner().init().then(res => {
+      if (res.ok) {
+        setPythonReady(true);
+        setValidationOutput(['Python (Pyodide) sandbox ready. Code runs in a Web Worker in your browser.']);
+      } else {
+        setValidationOutput([`Failed to load Python runtime: ${res.error ?? 'unknown error'}`]);
+      }
+    }).finally(() => {
+      setIsLoading(false);
+    });
+  };
 
   // Load question settings and starterCode
   useEffect(() => {
@@ -132,51 +166,17 @@ export default function AcademyQuestion() {
         }).finally(() => {
           setIsLoading(false);
         });
-      } else if (categoryId === 'python' && !pyodide) {
+      } else if (categoryId === 'python' && !pythonReady) {
         loadPythonRuntime();
       }
     }
   }, [questionSlug, question]);
-
-  const loadTableSample = (database: any, tableName: string) => {
-    if (!database) return;
-    try {
-      const rows: any[] = [];
-      const stmt = database.prepare(`SELECT * FROM ${tableName} LIMIT 5;`);
-      while (stmt.step()) {
-        rows.push(stmt.getAsObject());
-      }
-      setSchemaSampleRows(rows);
-    } catch (e) {
-      setSchemaSampleRows([]);
-    }
-  };
 
   useEffect(() => {
     if (db && selectedSchemaTable) {
       loadTableSample(db, selectedSchemaTable);
     }
   }, [selectedSchemaTable, db]);
-
-  const loadPythonRuntime = () => {
-    setIsLoading(true);
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/pyodide/v0.23.4/full/pyodide.js';
-    script.async = true;
-    script.onload = async () => {
-      try {
-        const runtime = await (window as any).loadPyodide();
-        setPyodide(runtime);
-        setValidationOutput(['Python Pyodide sandbox environment ready.']);
-      } catch (err) {
-        console.error(err);
-        setValidationOutput(['Failed to initialize Pyodide context.']);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    document.body.appendChild(script);
-  };
 
   // Run and validate code results
   const handleValidate = useCallback(async () => {
@@ -186,10 +186,16 @@ export default function AcademyQuestion() {
     let result: ValidationResult;
     if (categoryId === 'sql') {
       result = validateSQLQuery(db, code, question.answer, question.validationRules);
-    } else if (categoryId === 'python') {
-      result = validatePythonCode(pyodide, code, question.functionName || '', question.testCases);
     } else {
-      result = validateJSCode(code, question.functionName || '', question.testCases);
+      setIsLoading(true);
+      setValidationOutput(['Running tests…']);
+      try {
+        result = categoryId === 'python'
+          ? await validatePythonCode(code, question.functionName || '', question.testCases)
+          : await validateJSCode(code, question.functionName || '', question.testCases);
+      } finally {
+        setIsLoading(false);
+      }
     }
 
     setValidation(result);
@@ -207,7 +213,7 @@ export default function AcademyQuestion() {
       setEarnedXp(score);
       completeQuestion(question.id, score);
     }
-  }, [question, categoryId, db, pyodide, code, hintLevel, attempts, completeQuestion]);
+  }, [question, categoryId, db, code, hintLevel, attempts, completeQuestion]);
 
   // Keyboard shortcut Ctrl+Enter / Cmd+Enter to run tests
   useEffect(() => {
@@ -249,7 +255,7 @@ export default function AcademyQuestion() {
         try {
           const parsed = JSON.parse(savedSession);
           setInterviewSession(parsed);
-          const currentIdx = parsed.questions.findIndex((q: any) => q.slug === questionSlug);
+          const currentIdx = parsed.questions.findIndex((q: Question) => q.slug === questionSlug);
           if (currentIdx !== -1) {
             setTimeLeft(parsed.timeRemaining);
           }
@@ -271,7 +277,7 @@ export default function AcademyQuestion() {
         const nextTime = prev - 1;
         if (nextTime <= 0) {
           clearInterval(timer);
-          handleFinishInterview();
+          setScoreModal(true); // same as handleFinishInterview (declared below)
           return 0;
         }
         if (interviewSession) {
@@ -314,7 +320,7 @@ export default function AcademyQuestion() {
 
   const getInterviewProgressIndex = () => {
     if (!interviewSession) return 0;
-    return interviewSession.questions.findIndex((q: any) => q.slug === questionSlug);
+    return interviewSession.questions.findIndex((q: Question) => q.slug === questionSlug);
   };
 
   const currentQuestionIdx = getInterviewProgressIndex();
@@ -630,7 +636,7 @@ export default function AcademyQuestion() {
                             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-850 font-mono">
                               {schemaSampleRows.map((r, idx) => (
                                 <tr key={idx}>
-                                  {Object.values(r).map((v: any, cIdx) => (
+                                  {Object.values(r).map((v: unknown, cIdx) => (
                                     <td key={cIdx} className="p-1.5 text-zinc-700 dark:text-zinc-300">
                                       {v === null ? 'NULL' : String(v)}
                                     </td>
@@ -805,7 +811,7 @@ export default function AcademyQuestion() {
                           <tbody className="divide-y divide-zinc-100 dark:divide-zinc-850 font-mono">
                             {rowsToRender.map((row, idx) => (
                               <tr key={idx} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40">
-                                {Object.values(row).map((val: any, cIdx) => (
+                                {Object.values(row).map((val: unknown, cIdx) => (
                                   <td key={cIdx} className="p-2.5 whitespace-nowrap text-zinc-800 dark:text-zinc-200">
                                     {val === null ? <span className="text-zinc-400 italic">NULL</span> : String(val)}
                                   </td>

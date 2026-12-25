@@ -129,7 +129,7 @@ Clearance Compliance Registry:
 - WC Placement Offset (range: ${results.wcOffsetMinReq}-${results.wcOffsetMaxReq} ${lenUnit}): ${results.offsetOk ? 'PASS' : 'FAIL (Improper centerline)'}
 - Door Swing Path Encroachment: ${results.doorOk ? 'PASS' : 'FAIL (Inward swing blocks egress)'}
 
-Overall rest room compliance: ${results.compliant ? 'COMPLIANT (LEED/ADA/NBC compliant)' : 'NON-COMPLIANT'}`;
+Overall rest room compliance: ${results.compliant ? 'Meets the checked clearances (indicative — verify against ADA / NBC / Harmonised Guidelines)' : 'NON-COMPLIANT'}`;
 
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -350,7 +350,7 @@ Overall rest room compliance: ${results.compliant ? 'COMPLIANT (LEED/ADA/NBC com
                       : 'text-amber-500 bg-amber-500/10 border-amber-500/30'
                   }`}>
                     {results.compliant ? <ShieldCheck className="w-3.5 h-3.5" /> : <ShieldAlert className="w-3.5 h-3.5" />}
-                    <span>Restroom Space: {results.compliant ? 'ADA/NBC COMPLIANT' : 'VIOLATIONS DETECTED'}</span>
+                    <span>Restroom Space: {results.compliant ? 'MEETS CHECKED CLEARANCES' : 'VIOLATIONS DETECTED'}</span>
                   </div>
                 </div>
               </div>

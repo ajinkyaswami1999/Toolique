@@ -4,6 +4,15 @@ import {
 } from 'lucide-react';
 import { downloadPdfReport } from '../utils/pdf';
 import { CopyButton, ShareWhatsApp } from '../components/common';
+import { escapeHtml } from '../utils/escapeHtml';
+import {
+  minAnnuityPercent,
+  npsDeductions,
+  NPS_TAX_FREE_LUMPSUM_PCT,
+  SEC_80C_LIMIT,
+  SEC_80CCD1B_LIMIT,
+  type NpsRegime,
+} from '../utils/tax/nps';
 
 // --- Interfaces & Types ---
 type SubscriberType = 'government' | 'corporate' | 'citizen';
@@ -42,6 +51,7 @@ export default function NPSCalculator() {
   const [annualContribution, setAnnualContribution] = useState<number>(120000);
   const [stepUpPct, setStepUpPct] = useState<number>(5); // step-up annual increase %
   const [expectedReturns, setExpectedReturns] = useState<number>(10);
+  // Minimum annuity at normal exit for non-government subscribers is 20% (PFRDA amendment, Dec 2025).
   const [annuityPercent, setAnnuityPercent] = useState<number>(40);
   const [annuityRate, setAnnuityRate] = useState<number>(6);
   const [inflationRate, setInflationRate] = useState<number>(6);
@@ -63,6 +73,10 @@ export default function NPSCalculator() {
   // 6. Tax Benefits Module inputs
   const [annualSalary, setAnnualSalary] = useState<number>(1200000); // 12 LPA
   const [taxSlabPct, setTaxSlabPct] = useState<number>(30); // 30% slab rate
+  const [taxRegime, setTaxRegime] = useState<NpsRegime>('new');
+  const [basicPct, setBasicPct] = useState<number>(50); // basic + DA as % of salary
+  const [employerContribution, setEmployerContribution] = useState<number>(60000);
+  const [other80C, setOther80C] = useState<number>(0);
 
   // --- Two-Way Synchronization of Contributions ---
   const handleContributionChange = (val: number, type: 'monthly' | 'annual') => {
@@ -75,19 +89,14 @@ export default function NPSCalculator() {
     }
   };
 
-  // Enforce exit rules and limits based on regulations updated on 20 July 2026
-  useEffect(() => {
-    if (exitType === 'premature') {
-      // Premature exit: minimum 80% annuity is mandatory
-      if (annuityPercent < 80) setAnnuityPercent(80);
-    } else if (exitType === 'normal') {
-      // Normal exit: minimum 40% annuity is mandatory
-      if (annuityPercent < 40) setAnnuityPercent(40);
-    } else {
-      // Death exit: nominee gets 100% lump sum option
-      setAnnuityPercent(0);
-    }
-  }, [exitType]);
+  // Exit rules (PFRDA Exits & Withdrawals Regulations, amended Dec 2025): minimum annuity is
+  // 20% (non-government) / 40% (government) at normal exit, 80% at premature exit, 0% on death.
+  const minAnnuity = minAnnuityPercent(subscriber, exitType);
+  const applyExitRules = (nextSubscriber: SubscriberType, nextExit: ExitType) => {
+    const min = minAnnuityPercent(nextSubscriber, nextExit);
+    if (nextExit === 'death') setAnnuityPercent(0);
+    else setAnnuityPercent((prev) => Math.max(prev, min));
+  };
 
   // Enforce asset allocation rules based on subscriber types
   useEffect(() => {
@@ -106,10 +115,10 @@ export default function NPSCalculator() {
     if (choice !== 'auto') return { equity: allocEquity, corp: allocCorpBond, gov: allocGovSec, alt: allocAlt };
     
     // Auto Choice allocation shifts with age
-    let equity = 50;
-    let corp = 30;
-    let gov = 20;
-    let alt = 0;
+    let equity: number;
+    let corp: number;
+    let gov: number;
+    const alt = 0;
 
     if (autoChoice === 'lc75') {
       // Aggressive lifecycle
@@ -248,7 +257,7 @@ export default function NPSCalculator() {
 
     // Solved Annuity Corpus required to yield target monthly pension
     const solvedAnnuityCorpus = (desiredPension * 12) / (annuityRate / 100);
-    const solvedTotalCorpus = (solvedAnnuityCorpus * 100) / annuityPercent;
+    const solvedTotalCorpus = annuityPercent > 0 ? (solvedAnnuityCorpus * 100) / annuityPercent : 0;
 
     // Binary search starting contribution to reach solvedTotalCorpus
     const investmentYears = Math.max(1, retirementAge - currentAge);
@@ -341,27 +350,23 @@ export default function NPSCalculator() {
 
   // --- Tax Benefits Planning calculations ---
   const taxSavingsResults = useMemo(() => {
-    // 80CCD(1) Employee contribution capped at ₹1,50,000 (part of 80C)
-    // 80CCD(1B) Employee Tier I additional deduction capped at ₹50,005
-    // Total maximum eligible deduction = ₹2,00,000
-    const annualEmployeeContribution = monthlyContribution * 12;
-    const eligibleEmployeeDeduction = Math.min(200000, annualEmployeeContribution);
-
-    // 80CCD(2) Employer NPS contribution (up to 10% of basic + DA, basic is assumed to be 50% of annual salary)
-    const basicPayEstimate = annualSalary * 0.5;
-    const limitPct = subscriber === 'government' ? 0.14 : 0.10;
-    const eligibleEmployerDeduction = Math.min(basicPayEstimate * limitPct, annualEmployeeContribution);
-
-    const totalEligibleDeduction = eligibleEmployeeDeduction + (subscriber !== 'citizen' ? eligibleEmployerDeduction : 0);
-    const estimatedTaxSaved = totalEligibleDeduction * (taxSlabPct / 100);
-
+    const ded = npsDeductions({
+      regime: taxRegime,
+      subscriber,
+      employeeContribution: tier === 'tier1' ? monthlyContribution * 12 : 0,
+      employerContribution: subscriber === 'citizen' ? 0 : employerContribution,
+      basicPlusDa: (annualSalary * basicPct) / 100,
+      other80C,
+    });
     return {
-      eligibleEmployeeDeduction,
-      eligibleEmployerDeduction,
-      totalEligibleDeduction,
-      estimatedTaxSaved
+      ...ded,
+      // Kept for the existing UI labels
+      eligibleEmployeeDeduction: ded.deduction80ccd1 + ded.deduction80ccd1b,
+      eligibleEmployerDeduction: ded.deduction80ccd2,
+      totalEligibleDeduction: ded.total,
+      estimatedTaxSaved: ded.total * (taxSlabPct / 100) * 1.04,
     };
-  }, [monthlyContribution, taxSlabPct, annualSalary, subscriber]);
+  }, [monthlyContribution, taxSlabPct, annualSalary, subscriber, taxRegime, basicPct, employerContribution, other80C, tier]);
 
   // --- Export Actions handlers ---
   const getReportText = () => {
@@ -371,7 +376,7 @@ Subscriber Category : ${subscriber.toUpperCase()}
 NPS Account Tier    : ${tier === 'tier1' ? 'Tier I (Retirement)' : 'Tier II (Voluntary)'}
 Investment Period   : ${calculations.investmentYears} Years (Age ${currentAge} to ${retirementAge})
 Expected Return     : ${expectedReturns}% p.a.
-Annuity Reinvestment: ${annuityPercent}%
+Annuity Purchase    : ${annuityPercent}%
 ----------------------------------------------
 Total Invested      : ₹${calculations.totalInvested.toLocaleString('en-IN')}
 Projected Corpus    : ₹${calculations.projectedCorpus.toLocaleString('en-IN')}
@@ -415,9 +420,9 @@ Inflation-Adjusted Present Value:
         </head>
         <body>
           <h2>NATIONAL PENSION SYSTEM REPORT</h2>
-          <div class="row"><span>Subscriber Type</span><span>${subscriber.toUpperCase()}</span></div>
+          <div class="row"><span>Subscriber Type</span><span>${escapeHtml(subscriber.toUpperCase())}</span></div>
           <div class="row"><span>Total Contributions</span><span>₹${calculations.totalInvested.toLocaleString('en-IN')}</span></div>
-          <div class="row"><span>Annuity Reinvestment (${annuityPercent}%)</span><span>₹${calculations.annuityCorpus.toLocaleString('en-IN')}</span></div>
+          <div class="row"><span>Annuity Purchase (${escapeHtml(annuityPercent)}%)</span><span>₹${calculations.annuityCorpus.toLocaleString('en-IN')}</span></div>
           <div class="row"><span>Maturity Lump Sum Payout</span><span>₹${calculations.lumpSumCorpus.toLocaleString('en-IN')}</span></div>
           <div class="row total"><span>Monthly Pension</span><span>₹${calculations.netPension.toLocaleString('en-IN')}/mo</span></div>
           <script>window.print(); window.close();</script>
@@ -450,8 +455,8 @@ Inflation-Adjusted Present Value:
         { label: 'Expected Return', value: `${expectedReturns}% p.a.` },
         { label: 'Total Invested Capital', value: `₹${calculations.totalInvested.toLocaleString('en-IN')}` },
         { label: 'Projected Retirement Corpus', value: `₹${calculations.projectedCorpus.toLocaleString('en-IN')}` },
-        { label: 'Tax-Free Lump Sum (60%)', value: `₹${calculations.lumpSumCorpus.toLocaleString('en-IN')}` },
-        { label: 'Annuity Value (40%)', value: `₹${calculations.annuityCorpus.toLocaleString('en-IN')}` },
+        { label: `Lump Sum (${100 - annuityPercent}%)`, value: `₹${calculations.lumpSumCorpus.toLocaleString('en-IN')}` },
+        { label: `Annuity Purchase (${annuityPercent}%)`, value: `₹${calculations.annuityCorpus.toLocaleString('en-IN')}` },
         { label: 'Estimated Monthly Pension', value: `₹${calculations.netPension.toLocaleString('en-IN')}/mo` },
         { label: 'Inflation Adjusted (PV)', value: `₹${calculations.pvCorpus.toLocaleString('en-IN')}` },
       ],
@@ -475,7 +480,8 @@ Inflation-Adjusted Present Value:
       ],
       disclaimers: [
         'National Pension System (NPS) is regulated by PFRDA under Ministry of Finance, Govt. of India.',
-        'Normal exit at retirement age permits up to 60% tax-free lump sum and a minimum 40% mandatory annuity purchase.',
+        'Normal exit (PFRDA amendment, Dec 2025): minimum annuity 20% for non-government and 40% for government subscribers; premature exit needs at least 80% annuity.',
+        `Lump sum up to ${NPS_TAX_FREE_LUMPSUM_PCT}% of the corpus is tax-free u/s 10(12A); annuity income is taxable. Verify current PFRDA and tax rules before deciding.`,
         'Calculations assume a constant compounding growth rate for illustration; market returns will fluctuate.',
       ],
       fileName: `NPS_Retirement_Plan_${Date.now()}.pdf`,
@@ -558,7 +564,11 @@ Inflation-Adjusted Present Value:
                 <label className="text-[10px] font-bold text-zinc-400 uppercase">Subscriber Type</label>
                 <select
                   value={subscriber}
-                  onChange={(e) => setSubscriber(e.target.value as SubscriberType)}
+                  onChange={(e) => {
+                    const next = e.target.value as SubscriberType;
+                    setSubscriber(next);
+                    applyExitRules(next, exitType);
+                  }}
                   className="w-full p-2 border border-zinc-200 dark:border-zinc-800 rounded bg-transparent text-xs font-bold focus:outline-none"
                 >
                   <option value="corporate">Private Sector</option>
@@ -585,7 +595,11 @@ Inflation-Adjusted Present Value:
               <label className="text-[10px] font-bold text-zinc-400 uppercase block">Exit Scenario</label>
               <select
                 value={exitType}
-                onChange={(e) => setExitType(e.target.value as ExitType)}
+                onChange={(e) => {
+                  const next = e.target.value as ExitType;
+                  setExitType(next);
+                  applyExitRules(subscriber, next);
+                }}
                 className="w-full p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-bold bg-transparent text-zinc-700 dark:text-zinc-350 focus:outline-none"
               >
                 <option value="normal">Normal Exit (At age 60+)</option>
@@ -689,11 +703,13 @@ Inflation-Adjusted Present Value:
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-zinc-400 uppercase">Annuity Reinvestment (%)</label>
+                <label className="text-[10px] font-bold text-zinc-400 uppercase">Annuity Purchase (%, min {minAnnuity}%)</label>
                 <input
                   type="number"
+                  min={minAnnuity}
+                  max={100}
                   value={annuityPercent}
-                  onChange={(e) => setAnnuityPercent(Math.min(100, Math.max(0, parseInt(e.target.value) || 40)))}
+                  onChange={(e) => setAnnuityPercent(Math.min(100, Math.max(minAnnuity, parseInt(e.target.value) || minAnnuity)))}
                   className="w-full p-2 border rounded-xl font-mono text-xs"
                 />
               </div>
@@ -973,12 +989,60 @@ Inflation-Adjusted Present Value:
                   <option value="30">30% Slab</option>
                 </select>
               </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold text-zinc-400 uppercase">Tax Regime</label>
+                <select
+                  value={taxRegime}
+                  onChange={(e) => setTaxRegime(e.target.value as NpsRegime)}
+                  className="w-full p-2 border border-zinc-200 dark:border-zinc-800 rounded bg-transparent text-xs font-bold focus:outline-none"
+                >
+                  <option value="new">New Regime</option>
+                  <option value="old">Old Regime</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold text-zinc-400 uppercase">Basic + DA (% of salary)</label>
+                <input
+                  type="number"
+                  value={basicPct}
+                  onChange={(e) => setBasicPct(Math.min(100, Math.max(0, parseInt(e.target.value) || 0)))}
+                  className="w-full p-2 border rounded-xl font-mono text-xs focus:outline-none"
+                />
+              </div>
+              {subscriber !== 'citizen' && (
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-zinc-400 uppercase">Employer NPS / year (₹)</label>
+                  <input
+                    type="number"
+                    value={employerContribution}
+                    onChange={(e) => setEmployerContribution(Math.max(0, parseInt(e.target.value) || 0))}
+                    className="w-full p-2 border rounded-xl font-mono text-xs focus:outline-none"
+                  />
+                </div>
+              )}
+              {taxRegime === 'old' && (
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-zinc-400 uppercase">Other 80C used (₹)</label>
+                  <input
+                    type="number"
+                    value={other80C}
+                    onChange={(e) => setOther80C(Math.max(0, parseInt(e.target.value) || 0))}
+                    className="w-full p-2 border rounded-xl font-mono text-xs focus:outline-none"
+                  />
+                </div>
+              )}
             </div>
+            <p className="text-[9px] text-zinc-400 leading-snug">
+              80CCD(1) counts within the ₹{SEC_80C_LIMIT.toLocaleString('en-IN')} 80C limit and 80CCD(1B) gives an extra
+              ₹{SEC_80CCD1B_LIMIT.toLocaleString('en-IN')} — both old regime only. Employer contribution u/s 80CCD(2) is
+              deductible up to {taxSavingsResults.employerLimitPct}% of basic + DA in the selected regime. Tax saved
+              includes 4% cess at your marginal slab.
+            </p>
           </div>
 
           <div className="md:col-span-2 p-4 rounded-2xl bg-slate-500/5 border border-slate-500/10 grid grid-cols-3 gap-4 text-xs font-mono">
             <div>
-              <span className="text-[8px] text-zinc-400 uppercase font-black block">Employee Sec 80CCD(1B)</span>
+              <span className="text-[8px] text-zinc-400 uppercase font-black block">Employee 80CCD(1) + 80CCD(1B)</span>
               <span className="text-xs font-bold mt-1 block">₹{taxSavingsResults.eligibleEmployeeDeduction.toLocaleString('en-IN')}</span>
             </div>
             <div>
@@ -1150,7 +1214,7 @@ Inflation-Adjusted Present Value:
           <span>Statutory Retirement Clearance Rules Notice</span>
         </h4>
         <p className="text-xs leading-relaxed text-zinc-550 dark:text-zinc-400">
-          ⚠️ <strong>Regulatory Compliance Guidelines:</strong> Under current PFRDA exit regulations amended on <strong>20 July 2026</strong>, normal exits permit a maximum of 60% lump-sum tax-free payout, with the remaining 40% mandatory annuity purchase. Premature exits require a minimum 80% annuity allocation. Projections are informational estimates based on target return rates and do not represent guaranteed market returns.
+          ⚠️ <strong>Regulatory Compliance Guidelines:</strong> Under the PFRDA (Exits and Withdrawals under NPS) Regulations as amended in <strong>December 2025</strong>, non-government subscribers must use at least 20% of the corpus to buy an annuity at normal exit (up to 80% lump sum), while government-sector subscribers need at least 40%. Premature exits require at least 80% annuity. Lump sum up to 60% of the corpus is tax-free u/s 10(12A). Small-corpus full-withdrawal limits apply — check the latest PFRDA circular. Projections are informational estimates based on target return rates and do not represent guaranteed market returns.
         </p>
       </div>
     </div>

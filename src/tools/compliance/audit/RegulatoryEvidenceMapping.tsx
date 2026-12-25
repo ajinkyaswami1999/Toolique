@@ -1,3 +1,4 @@
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import { useState, useMemo } from 'react';
 import {
   Layers,
@@ -27,10 +28,10 @@ const REGULATORY_MAPPINGS: EvidenceMapping[] = [
     evidenceName: 'Bi-Annual VAPT Assessment & Remediation Report',
     category: 'Vulnerability Management',
     dpdpSection: 'Section 8(5) - Reasonable Security Safeguards',
-    rbiSection: 'MD-IT 2023 Section 15 - Periodic VAPT',
-    certinSection: 'Annexure I Para 4 - Vulnerability Mitigation',
+    rbiSection: 'RBI IT Governance MD 2023 - periodic VA/PT',
+    certinSection: 'Not specified in the 2022 Directions',
     isoControl: 'ISO 27001 Annex A.8.8 - Technical Vulnerabilities',
-    uidaiSection: 'Aadhaar Auth Reg 19 - Annual Security Audit',
+    uidaiSection: 'UIDAI AUA / KUA audit requirements (verify current text)',
     description: 'Empanelled CERT-In penetration test validating API endpoints, mobile applications, and cloud posture.'
   },
   {
@@ -38,21 +39,21 @@ const REGULATORY_MAPPINGS: EvidenceMapping[] = [
     evidenceName: 'IdP Conditional Access MFA Enforcement Policy & Logs',
     category: 'Access Management',
     dpdpSection: 'Section 8(5) - Access Controls for Personal Data',
-    rbiSection: 'Cyber Security Framework Annex 1 Para 4 - MFA',
-    certinSection: 'Directions 2022 Para 2 - Authorized Access Controls',
-    isoControl: 'ISO 27001 Annex A.9.4 - System and Application Access',
-    uidaiSection: 'UIDAI Reg 18 - Dual-Factor Operator Authentication',
+    rbiSection: 'RBI Cyber Security Framework 2016 - access control / MFA',
+    certinSection: 'Not specified in the 2022 Directions',
+    isoControl: 'ISO/IEC 27001:2022 A.8.5 - Secure authentication',
+    uidaiSection: 'UIDAI operator authentication requirements (verify current text)',
     description: 'Hardware or authenticator app MFA logs for all administrative consoles, VPNs, and database jump hosts.'
   },
   {
     id: 'map_logs',
     evidenceName: '180-Day Immutable WORM System Logs & NTP Sync Audit',
     category: 'Logging & Monitoring',
-    dpdpSection: 'Section 8(6) - Breach Detection & Forensics',
-    rbiSection: 'MD-IT 2023 Section 18 - Cyber Incident Telemetry',
-    certinSection: 'Directions 2022 Para 5 - 180 Days Indian Storage with NPL NTP',
-    isoControl: 'ISO 27001 Annex A.12.4 - Logging and Monitoring',
-    uidaiSection: 'ADV Circular 2017 - Vault Access Logging',
+    dpdpSection: 'Section 8(5)-(6); DPDP Rules 2025 Rule 6 - logs retained 1 year',
+    rbiSection: 'RBI IT Governance MD 2023 - logging and monitoring',
+    certinSection: 'Direction (iv): ICT logs for a rolling 180 days in India; direction (i): NIC / NPL NTP sync',
+    isoControl: 'ISO/IEC 27001:2022 A.8.15 - Logging; A.8.17 - Clock synchronisation',
+    uidaiSection: 'ADV circular 11020/205/2017-UIDAI - vault access control',
     description: 'CloudTrail / Syslog archived in immutable S3 Glacier with Chrony NTP synchronization to time.nplindia.org.'
   },
   {
@@ -60,20 +61,20 @@ const REGULATORY_MAPPINGS: EvidenceMapping[] = [
     evidenceName: 'Cloud KMS AES-256 Key Rotation & Encryption Config',
     category: 'Cryptography',
     dpdpSection: 'Section 8(5) - Storage Encryption Safeguards',
-    rbiSection: 'MD-IT 2023 Section 12 - 90-Day Key Rotation & mTLS',
-    certinSection: 'Directions 2022 Para 6 - Data-at-Rest Encryption',
-    isoControl: 'ISO 27001 Annex A.10.1 - Cryptographic Controls',
-    uidaiSection: 'ADV Specs - FIPS 140-2 Level 3 HSM Enclave',
-    description: 'Automated 90-day KMS master key rotation, field-level encryption for sensitive PII, and TLS 1.3 in-transit.'
+    rbiSection: 'RBI IT Governance MD 2023 - cryptographic controls',
+    certinSection: 'Not specified in the 2022 Directions',
+    isoControl: 'ISO/IEC 27001:2022 A.8.24 - Use of cryptography',
+    uidaiSection: 'ADV circular - encryption keys in an HSM',
+    description: 'Documented KMS key rotation (period per your policy), field-level encryption for sensitive PII, and TLS 1.3 in-transit.'
   },
   {
     id: 'map_vendor',
     evidenceName: 'Master Services Agreement with Unrestricted Right-to-Audit',
     category: 'Third-Party Governance',
-    dpdpSection: 'Section 8(2) - Data Processor Engagement Agreement',
-    rbiSection: 'IT Outsourcing 2023 Section 14 - Unconditional Audit',
-    certinSection: 'Directions 2022 Para 7 - Supply Chain Due Diligence',
-    isoControl: 'ISO 27001 Annex A.15.1 - Supplier Relationships',
+    dpdpSection: 'Section 8(2) - Data Processor engaged under a valid contract',
+    rbiSection: 'RBI MD on Outsourcing of IT Services 2023 - audit and access rights',
+    certinSection: 'Not specified in the 2022 Directions',
+    isoControl: 'ISO/IEC 27001:2022 A.5.19-A.5.20 - Supplier relationships',
     description: 'Executed vendor contracts containing explicit clauses granting enterprise and RBI auditors physical and system inspection rights.'
   }
 ];
@@ -111,7 +112,7 @@ ${REGULATORY_MAPPINGS.map(m => `[${m.evidenceName}]
 ${m.uidaiSection ? `- UIDAI Aadhaar: ${m.uidaiSection}\n` : ''}- Description: ${m.description}`).join('\n\n')}
 =====================================================`;
 
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -133,6 +134,7 @@ ${m.uidaiSection ? `- UIDAI Aadhaar: ${m.uidaiSection}\n` : ''}- Description: ${
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="an indicative mapping of controls to the DPDP Act 2023, CERT-In Directions 2022 and RBI directions. Verify each mapping against the official text" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-purple-500/5 dark:bg-purple-500/10 border-purple-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">

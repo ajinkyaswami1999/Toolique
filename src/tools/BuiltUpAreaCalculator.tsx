@@ -609,7 +609,7 @@ Generated via Toolique Architecture Suite (https://toolique.in)
     document.body.removeChild(link);
   };
 
-  // Standardized Branded PDF Certificate (Pillar 2)
+  // Branded PDF report (indicative estimate — not a certificate)
   const exportPDF = () => {
     const res = calculationResults;
     const fin = financialEstimates;
@@ -644,13 +644,13 @@ Generated via Toolique Architecture Suite (https://toolique.in)
 
     downloadPdfReport({
       title: 'Architectural Built-Up Area Audit',
-      subtitle: 'Standardized Measurement Certificate (IS 3861:2002 & RERA Compliance)',
+      subtitle: 'Indicative area estimate (method per IS 3861:2002 & RERA 2016 carpet-area definition) — not a certificate',
       category: 'civil',
-      complianceBadge: 'IS 3861:2002 & RERA 2016',
+      complianceBadge: 'INDICATIVE ESTIMATE',
       referenceId: `BUA-${Date.now().toString().slice(-6)}`,
       theme: 'brand',
       project: {
-        projectName: 'Built-Up Area & Carpet Measurement Certificate',
+        projectName: 'Built-Up Area & Carpet Area Estimate',
         notes: `Preset: ${WALL_PRESETS.find(w => w.id === selectedWallPreset)?.name || 'Custom Specification'} | Floors: ${floorsCount}`
       },
       kpis: [
@@ -704,7 +704,7 @@ Generated via Toolique Architecture Suite (https://toolique.in)
         'Civil material estimations are based on CPWD thumb-rules and structural analysis of RCC framed construction.'
       ],
       includeSignoff: true,
-      fileName: `BuiltUp_Area_Audit_Certificate_${Date.now()}.pdf`
+      fileName: `BuiltUp_Area_Estimate_${Date.now()}.pdf`
     });
   };
 
@@ -716,7 +716,7 @@ Generated via Toolique Architecture Suite (https://toolique.in)
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-indigo-500/10 text-indigo-650 dark:text-indigo-400 border border-indigo-500/20">
             <Building2 className="w-3.5 h-3.5" />
-            <span>IS 3861:2002 & RERA Compliant Plinth Calculation Engine</span>
+            <span>Plinth &amp; Carpet Area Estimator (IS 3861 / RERA method — indicative)</span>
           </div>
 
           {/* Unit Switcher & Quick Actions */}
@@ -738,7 +738,7 @@ Generated via Toolique Architecture Suite (https://toolique.in)
             <button
               onClick={exportPDF}
               className="px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-black uppercase tracking-wider transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
-              title="Download Architectural Certificate"
+              title="Download PDF report (indicative estimate)"
             >
               <Download className="w-3.5 h-3.5" />
               <span>PDF Report</span>

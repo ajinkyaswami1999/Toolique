@@ -27,7 +27,7 @@ export const footerConfig = {
         { label: "Home", link: "/" },
         { label: "All Tools Directory", link: "/tools" },
         { label: "Project Workflows", link: "/workflows" },
-        { label: "AI Studio", link: "/ai" },
+        { label: "Template Studio", link: "/ai" },
         { label: "Learning Academy", link: "/academy" },
         { label: "Developer Playground", link: "/playground" },
         { label: "3D Printing Studio", link: "/3d-printing-tools" },

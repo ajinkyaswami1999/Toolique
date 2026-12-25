@@ -189,7 +189,10 @@ export default function PriceElasticitySupplyCalculator() {
       rawPes = simKnownPes;
     }
 
-    const pes = isNaN(rawPes) || !isFinite(rawPes) ? 0 : Math.max(0, rawPes);
+    // Undefined when the price did not change; negative values are reported, not clamped.
+    const pesUndefined = (mode === 'midpoint' || mode === 'standard') && (pctP === 0 || (mode === 'standard' && (qs1 === 0 || p1 === 0)));
+    const pes = pesUndefined || !Number.isFinite(rawPes) ? 0 : rawPes;
+    const pesNegative = !pesUndefined && pes < 0;
 
     // Classification & Typology
     let category = '';
@@ -258,6 +261,8 @@ export default function PriceElasticitySupplyCalculator() {
       avgP,
       avgQs,
       pes,
+      pesUndefined,
+      pesNegative,
       flexibilityLevel,
       category,
       categoryDesc,
@@ -751,10 +756,17 @@ Generated via Toolique Economics Suite (https://www.toolique.in/economics/price-
                   {calc.category}
                 </span>
               </div>
+              {(calc.pesUndefined || calc.pesNegative) && (
+                <div className="text-[11px] font-semibold text-amber-200 bg-black/20 rounded-lg px-3 py-2">
+                  {calc.pesUndefined
+                    ? 'PES is undefined: the price must change between the two points (and base values must be non-zero for the standard method).'
+                    : 'PES is negative: quantity supplied fell as price rose. This is atypical for supply — check the inputs.'}
+                </div>
+              )}
 
               <div className="flex items-baseline gap-3 my-2">
                 <div className="text-5xl sm:text-6xl font-black font-mono tracking-tight text-white">
-                  +{calc.pes.toFixed(3)}
+                  {calc.pesUndefined ? 'Undefined' : `${calc.pes >= 0 ? '+' : ''}${calc.pes.toFixed(3)}`}
                 </div>
                 <div className="text-xs text-amber-200 font-mono">
                   {calc.flexibilityLevel === 'perfect_inelastic' && 'Fixed Output (Zero Flexibility)'}

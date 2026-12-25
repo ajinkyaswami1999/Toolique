@@ -48,6 +48,7 @@ export type MaterialTakeoffBinding =
   | 'concrete_m20'
   | 'concrete_m25'
   | 'concrete_pcc'
+  | 'concrete_dpc'
   | 'steel_rebar'
   | 'binding_wire'
   | 'admixture'
@@ -237,7 +238,7 @@ export const BOQ_CATALOG: BOQCatalogTemplate[] = [
   }),
 
   // ── CATEGORY 02 – FOUNDATION (11 items) ─────────────────────────────────────
-  item('02.01', '02', 'PCC', 'Plain Cement Concrete 1:4:8 (M10) leveling bed under footings & plinth', 'Cum', 'volume', [3650, 720, 160, 140], 3, 'IS 1200 Pt-2 Cl.3', 'concrete_pcc', (p) => ({
+  item('02.01', '02', 'PCC', 'Plain Cement Concrete 1:4:8 (M7.5) leveling bed under footings & plinth', 'Cum', 'volume', [3650, 720, 160, 140], 3, 'IS 1200 Pt-2 Cl.3', 'concrete_pcc', (p) => ({
     length: Number((footprintSqm(p) * 0.45).toFixed(1)), width: 1, height: 0.1, count: 1, includedByDefault: true,
   })),
   item('02.02', '02', 'Isolated Footings', 'RCC M25/M20 isolated pad footings (concrete only; rebar measured separately)', 'Cum', 'volume', [5800, 1050, 320, 180], 3, 'IS 1200 Pt-2 / IS 456', 'concrete_m25', (p) => ({
@@ -265,7 +266,7 @@ export const BOQ_CATALOG: BOQCatalogTemplate[] = [
   item('02.09', '02', 'Retaining Walls', 'RCC M25 basement/earth retaining wall (concrete only)', 'Cum', 'volume', [6000, 1150, 360, 190], 3, 'IS 1200 Pt-2 / IS 456', 'concrete_m25', (p) => ({
     length: perimeterM(p), width: 0.25, height: 3.0, count: Math.max(1, p.basementFloors), includedByDefault: p.basementFloors > 0 || p.structuralSystem === 'civil_retaining_tank',
   }), { requiresEngineeringVerification: true }),
-  item('02.10', '02', 'DPC', '40mm thick Damp Proof Course (1:2:4) with integral waterproofing compound', 'Sqm', 'area', [240, 140, 15, 15], 5, 'IS 1200 Pt-2 Cl.7', 'concrete_pcc', (p) => ({
+  item('02.10', '02', 'DPC', '40mm thick Damp Proof Course (1:2:4 / M15) with integral waterproofing compound', 'Sqm', 'area', [240, 140, 15, 15], 5, 'IS 1200 Pt-2 Cl.7', 'concrete_dpc', (p) => ({
     length: Number((perimeterM(p) * 1.6).toFixed(1)), width: 0.23, height: 0, count: 1, includedByDefault: true,
   })),
   item('02.11', '02', 'Foundation Waterproofing', 'Bituminous/crystalline waterproofing coat on sub-structure concrete', 'Sqm', 'area', [185, 95, 15, 10], 5, 'IS 1200 Pt-21', 'none', (p) => ({

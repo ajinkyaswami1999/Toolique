@@ -1,3 +1,4 @@
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import { useState, useMemo } from 'react';
 import {
   ShieldAlert,
@@ -115,7 +116,7 @@ ${domains.map(d => `[${d.name}]
 - Recommended Compensating Control: ${d.compensatingControl}`).join('\n\n')}
 =====================================================`;
 
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -149,6 +150,7 @@ ${domains.map(d => `[${d.name}]
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="self-reported control status. Results are indicative and are not an audit opinion" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-purple-500/5 dark:bg-purple-500/10 border-purple-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">

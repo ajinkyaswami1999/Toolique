@@ -144,3 +144,74 @@ describe('Civil & Structural Math Engine (IS 456, IS 1786, IS 1200)', () => {
     });
   });
 });
+
+import {
+  developmentLengthMm,
+  lapLengthsMm,
+  checkShortColumn,
+  calculatePlasterMaterials,
+  positiveOrZero,
+} from './civilMath';
+
+describe('IS 456 detailing helpers', () => {
+  it('development length Ld = φσs/(4τbd), deformed bars +60 %', () => {
+    // 16 mm Fe500 M20: 16 × 435 / (4 × 1.92) = 906.25
+    expect(developmentLengthMm(16, 500, 20)).toBeCloseTo(906.25, 1);
+  });
+
+  it('tension lap = max(Ld, 30φ); compression lap = max(Ld,c, 24φ)', () => {
+    const laps = lapLengthsMm(16, 500, 20);
+    expect(laps.tensionMm).toBeCloseTo(906.25, 1);
+    expect(laps.compressionMm).toBeCloseTo(725, 0);
+    // Low-stress case where 30φ governs
+    expect(lapLengthsMm(10, 250, 40).tensionMm).toBe(300);
+  });
+
+  it('short column Pu = 0.4 fck Ac + 0.67 fy Asc and steel limits', () => {
+    const r = checkShortColumn({ widthMm: 300, depthMm: 300, barCount: 4, barDiaMm: 16, tieDiaMm: 8, tieSpacingMm: 150, fck: 20, fy: 500 });
+    const asc = 4 * Math.PI * 64;
+    expect(r.axialCapacityKN).toBeCloseTo((0.4 * 20 * (90000 - asc) + 0.67 * 500 * asc) / 1000, 3);
+    expect(r.steelPct).toBeCloseTo(0.894, 2);
+    expect(r.checks.every((c) => c.pass)).toBe(true);
+    const bad = checkShortColumn({ widthMm: 300, depthMm: 300, barCount: 4, barDiaMm: 12, tieDiaMm: 6, tieSpacingMm: 300, fck: 20, fy: 500 });
+    expect(bad.checks.find((c) => c.label.includes('0.8'))!.pass).toBe(false);
+    expect(bad.checks.find((c) => c.label.startsWith('Tie spacing'))!.pass).toBe(false);
+  });
+
+  it('invalid column input yields zero capacity, not NaN/Infinity', () => {
+    const r = checkShortColumn({ widthMm: 0, depthMm: 300, barCount: 4, barDiaMm: 16, tieDiaMm: 8, tieSpacingMm: 0, fck: 20, fy: 500 });
+    expect(r.valid).toBe(false);
+    expect(r.axialCapacityKN).toBe(0);
+    expect(r.steelPct).toBe(0);
+  });
+});
+
+describe('shared plaster method', () => {
+  it('dry = wet × 1.33 × 1.20 by default (≈ 1.60)', () => {
+    const r = calculatePlasterMaterials({ areaSqm: 100, thicknessMm: 12, sandParts: 4 });
+    expect(r.wetVolumeM3).toBeCloseTo(1.2, 6);
+    expect(r.dryVolumeM3).toBeCloseTo(1.2 * 1.33 * 1.2, 6);
+    expect(r.cementBags).toBe(Math.ceil((1.2 * 1.33 * 1.2) / 5 / 0.03472));
+  });
+
+  it('allowance applied once and zero area gives zero', () => {
+    const r = calculatePlasterMaterials({ areaSqm: 100, thicknessMm: 12, sandParts: 4, allowancePct: 0 });
+    expect(r.dryVolumeM3).toBeCloseTo(1.2 * 1.33, 6);
+    expect(calculatePlasterMaterials({ areaSqm: -5, thicknessMm: 12, sandParts: 4 }).cementBags).toBe(0);
+  });
+
+  it('positiveOrZero guards NaN/negative/Infinity', () => {
+    expect(positiveOrZero(NaN)).toBe(0);
+    expect(positiveOrZero(-1)).toBe(0);
+    expect(positiveOrZero(Infinity)).toBe(0);
+    expect(positiveOrZero(2.5)).toBe(2.5);
+  });
+});
+
+describe('IS 456 Table 9 nominal-mix flags', () => {
+  it('flags M25/M30 as requiring design mix', () => {
+    expect(CIVIL_CONCRETE_MIXES.M20.requiresDesignMix).toBeFalsy();
+    expect(CIVIL_CONCRETE_MIXES.M25.requiresDesignMix).toBe(true);
+    expect(CIVIL_CONCRETE_MIXES.M30.requiresDesignMix).toBe(true);
+  });
+});

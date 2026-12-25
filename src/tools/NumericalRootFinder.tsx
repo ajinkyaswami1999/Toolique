@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { RotateCcw, Download } from 'lucide-react';
 import * as math from 'mathjs';
-import { solveBisection, solveNewtonRaphson, solveSecant } from '../utils/mathAdvanced';
+import { solveBisection, solveNewtonRaphson, solveSecant, type RootFinderResult } from '../utils/mathAdvanced';
 import SEO from '../components/SEO';
 
 export default function NumericalRootFinder() {
@@ -11,7 +11,6 @@ export default function NumericalRootFinder() {
   const [guessB, setGuessB] = useState<string>('2');
   const [tolerance, setTolerance] = useState<number>(0.0001);
   const [maxIterations, setMaxIterations] = useState<number>(50);
-  const [error, setError] = useState<string | null>(null);
 
   // Example templates
   const loadExample = (expr: string, meth: 'bisection' | 'newton' | 'secant', a: string, b: string) => {
@@ -19,18 +18,20 @@ export default function NumericalRootFinder() {
     setMethod(meth);
     setGuessA(a);
     setGuessB(b);
-    setError(null);
   };
 
   // Perform root finding
-  const solverResult = useMemo(() => {
-    setError(null);
-    if (!expression.trim()) return null;
+  const solverOutcome = useMemo((): { result: RootFinderResult | null; error: string | null } => {
+    if (!expression.trim()) return { result: null, error: null };
 
     try {
       // Construct mathematical evaluation function
+      // Compile once; non-real results (complex numbers, matrices) become NaN so
+      // the solvers report failure instead of producing a bogus root.
+      const compiled = math.compile(expression);
       const f = (xVal: number) => {
-        return math.evaluate(expression, { x: xVal });
+        const v = compiled.evaluate({ x: xVal });
+        return typeof v === 'number' ? v : NaN;
       };
 
       const tol = parseFloat(tolerance.toString()) || 0.0001;
@@ -40,31 +41,29 @@ export default function NumericalRootFinder() {
         const a = parseFloat(guessA);
         const b = parseFloat(guessB);
         if (isNaN(a) || isNaN(b)) {
-          setError('Bisection requires valid numeric bounds for a and b.');
-          return null;
+          return { result: null, error: 'Bisection requires valid numeric bounds for a and b.' };
         }
-        return solveBisection(f, a, b, tol, maxIter);
+        return { result: solveBisection(f, a, b, tol, maxIter), error: null };
       } else if (method === 'newton') {
         const x0 = parseFloat(guessA);
         if (isNaN(x0)) {
-          setError('Newton-Raphson requires a valid initial guess x0.');
-          return null;
+          return { result: null, error: 'Newton-Raphson requires a valid initial guess x0.' };
         }
-        return solveNewtonRaphson(f, x0, tol, maxIter);
+        return { result: solveNewtonRaphson(f, x0, tol, maxIter), error: null };
       } else {
         const x0 = parseFloat(guessA);
         const x1 = parseFloat(guessB);
         if (isNaN(x0) || isNaN(x1)) {
-          setError('Secant method requires two initial guesses, x0 and x1.');
-          return null;
+          return { result: null, error: 'Secant method requires two initial guesses, x0 and x1.' };
         }
-        return solveSecant(f, x0, x1, tol, maxIter);
+        return { result: solveSecant(f, x0, x1, tol, maxIter), error: null };
       }
-    } catch (e: any) {
-      setError(e.message || 'Invalid mathematical expression or parsing error.');
-      return null;
+    } catch (e: unknown) {
+      return { result: null, error: (e instanceof Error && e.message) || 'Invalid mathematical expression or parsing error.' };
     }
   }, [expression, method, guessA, guessB, tolerance, maxIterations]);
+  const solverResult = solverOutcome.result;
+  const error = solverOutcome.error;
 
   // Export Iterations Table to CSV
   const handleExportCSV = () => {
@@ -116,7 +115,7 @@ export default function NumericalRootFinder() {
             points.push(`${px.toFixed(1)},${py.toFixed(1)}`);
           }
         }
-      } catch {}
+      } catch { /* skip points where f is undefined */ }
     }
 
     return {
@@ -135,7 +134,6 @@ export default function NumericalRootFinder() {
     setGuessB('2');
     setTolerance(0.0001);
     setMaxIterations(50);
-    setError(null);
   };
 
   return (
@@ -170,7 +168,7 @@ export default function NumericalRootFinder() {
                 </label>
                 <select
                   value={method}
-                  onChange={(e) => setMethod(e.target.value as any)}
+                  onChange={(e) => setMethod(e.target.value as 'bisection' | 'newton' | 'secant')}
                   className="w-full text-xs bg-zinc-50 border border-zinc-200 dark:bg-zinc-950 dark:border-zinc-850 rounded-lg p-2.5 focus:outline-none text-zinc-900 dark:text-zinc-100"
                 >
                   <option value="bisection">Bisection Method</option>

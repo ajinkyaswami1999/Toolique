@@ -1,4 +1,4 @@
-import { toolsList } from '../data/tools';
+import { searchTools as toolsList } from '../data/tools/searchIndex';
 import ToolCard from './ToolCard';
 
 interface RelatedToolsProps {

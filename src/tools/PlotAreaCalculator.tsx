@@ -38,7 +38,7 @@ const STANDARD_PRESETS = [
   { name: '100 Gaj (Square Yards)', shape: 'rectangle' as PlotShape, length: 45, width: 20, desc: '900 sq ft / 100 sq yd (North India Plotted Layout)' },
   { name: '200 Gaj (Square Yards)', shape: 'rectangle' as PlotShape, length: 60, width: 30, desc: '1,800 sq ft / 200 sq yd' },
   { name: '1 Guntha Plot', shape: 'rectangle' as PlotShape, length: 33, width: 33, desc: '1,089 sq ft (Maharashtra / Karnataka Standard)' },
-  { name: '1 Bigha (UP/Standard)', shape: 'rectangle' as PlotShape, length: 180, width: 150, desc: '27,000 sq ft (Agricultural / Farmhouse Land)' },
+  { name: '~1 Bigha plot (180 × 150 ft)', shape: 'rectangle' as PlotShape, length: 180, width: 150, desc: '27,000 sq ft — bigha size varies by state/district (e.g. ~27,225 sq ft UP pucca, 14,400 sq ft Bengal/Assam)' },
   { name: '1 Acre Parcel', shape: 'rectangle' as PlotShape, length: 220, width: 198, desc: '43,560 sq ft (40 Gunthas / Commercial Estate)' }
 ];
 
@@ -333,7 +333,7 @@ export default function PlotAreaCalculator() {
       decimal: Number((sqft / 435.6).toFixed(3)),
       bigha: Number((sqft / bighaStandard).toFixed(3)),
       biswa: Number((sqft / (bighaStandard / 20)).toFixed(2)),
-      katha: Number((sqft / (bighaStandard === 14400 ? 720 : 1361.25)).toFixed(2)),
+      katha: Number((sqft / (bighaStandard / 20)).toFixed(2)), // 20 katha per bigha (Bengal, Assam, Bihar usage)
       kanal: Number((sqft / 5445.0).toFixed(3)),
       marla: Number((sqft / 272.25).toFixed(2))
     };
@@ -432,7 +432,7 @@ export default function PlotAreaCalculator() {
       { unit: 'Acres', value: `${conversions.acres} ac`, factor: '1 Acre = 43,560 sq.ft' },
       { unit: 'Hectares', value: `${conversions.hectares} ha`, factor: '1 Ha = 2.471 Acres' },
       { unit: `Guntha / Cent`, value: `${conversions.guntha} Guntha / ${conversions.cent} Cent`, factor: 'Regional Standard' },
-      { unit: `Bigha (${selectedState.name})`, value: `${conversions.bigha} Bigha (${conversions.biswa} Biswa)`, factor: 'State Revenue Standard' },
+      { unit: `Bigha (${selectedState.name})`, value: `${conversions.bigha} Bigha (${conversions.biswa} Biswa)`, factor: `Commonly cited for ${selectedState.name}; varies locally — confirm with tehsil` },
       { unit: 'Kanal / Marla', value: `${conversions.kanal} Kanal (${conversions.marla} Marla)`, factor: 'North India Standard' },
     ];
 
@@ -490,7 +490,7 @@ export default function PlotAreaCalculator() {
         }
       ],
       disclaimers: [
-        'Regional land measurements (Bigha, Biswa, Guntha, Ground) follow respective State Revenue Department gazettes.',
+        'Regional land units (Bigha, Biswa, Katha, Guntha, Ground) vary between and within states; the factors used are commonly cited indicative values — confirm with the local revenue (tehsil) office.',
         'Permissible built-up areas and ground coverage are advisory estimates subject to municipal master plan and road width.',
         'Market valuation does not include registration, mutation, or local authority development charges.'
       ],
@@ -1198,7 +1198,7 @@ export default function PlotAreaCalculator() {
               <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/40 border border-zinc-200/60 dark:border-zinc-800/60">
                 <span className="text-[9px] font-extrabold text-zinc-400 uppercase block">Bigha ({selectedState.name})</span>
                 <span className="font-mono font-black text-xs text-indigo-600 dark:text-indigo-400 mt-0.5 block">{conversions.bigha} Bigha</span>
-                <span className="text-[8px] text-zinc-400">1 Bigha = {selectedState.bighaFactor.toLocaleString()} sq ft</span>
+                <span className="text-[8px] text-zinc-400">1 Bigha ≈ {selectedState.bighaFactor.toLocaleString()} sq ft (varies locally)</span>
               </div>
 
               <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/40 border border-zinc-200/60 dark:border-zinc-800/60">

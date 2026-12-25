@@ -1,65 +1,60 @@
 import { useState } from 'react';
 import { Copy, Check, Info, Users, DoorOpen, ArrowDown } from 'lucide-react';
+import { SQFT_PER_SQM } from '../utils/civilMath';
+import {
+  type EgressCode,
+  EGRESS_CODE_LABELS,
+  LOAD_FACTORS_BY_CODE,
+  calculateOccupantLoad,
+  ibcEgressWidths,
+  ibcMinimumExits,
+  nbcEgressWidthsMm,
+} from '../utils/egress';
 
 type UnitType = 'sqft' | 'sqm';
-
-interface OccupancyPreset {
-  label: string;
-  factor: number; // sq ft per person
-  type: 'net' | 'gross';
-}
-
-const OCCUPANCY_PRESETS: Record<string, OccupancyPreset> = {
-  assembly_chairs: { label: 'Assembly, Concentrated (Chairs Only - e.g., Auditoriums)', factor: 7, type: 'net' },
-  assembly_standing: { label: 'Assembly, Standing Space (e.g., Dance Floors, Night Clubs)', factor: 5, type: 'net' },
-  assembly_tables: { label: 'Assembly, Unconcentrated (Tables & Chairs - e.g., Restaurants)', factor: 15, type: 'net' },
-  business: { label: 'Business (Standard Offices / Cubicles)', factor: 150, type: 'gross' },
-  classroom: { label: 'Classrooms (Schools / Education)', factor: 20, type: 'net' },
-  mercantile: { label: 'Mercantile (Retail Shops / Stores)', factor: 60, type: 'gross' },
-  residential: { label: 'Residential Dwelling Units', factor: 200, type: 'gross' },
-  storage: { label: 'Storage / Warehouses (Low Load)', factor: 300, type: 'gross' }
-};
 
 export default function OccupancyLoadCalculator() {
   const [unit, setUnit] = useState<UnitType>('sqft');
   const [area, setArea] = useState<number>(3000);
-  const [presetKey, setPresetKey] = useState<string>('business');
+  const [code, setCode] = useState<EgressCode>('IBC2021');
+  const [presetKey, setPresetKey] = useState<string>('ibc_business');
   const [sprinklered, setSprinklered] = useState<boolean>(true);
   const [copied, setCopied] = useState(false);
 
+  const factors = LOAD_FACTORS_BY_CODE[code];
+  const preset = factors.find((f) => f.id === presetKey) ?? factors[0];
+
+  const changeCode = (next: EgressCode) => {
+    setCode(next);
+    setPresetKey(LOAD_FACTORS_BY_CODE[next][0].id);
+  };
+
   const calculate = () => {
-    const preset = OCCUPANCY_PRESETS[presetKey];
-    
-    // Normalize area to sqft for code limits calculations
-    const areaInSqFt = unit === 'sqm' ? area * 10.7639 : area;
-    
-    // Calculate occupant load (rounded down to nearest whole person)
-    const occupants = Math.max(1, Math.floor(areaInSqFt / preset.factor));
+    // Shared tables (src/utils/egress.ts): IBC 2021 Table 1004.5 / NBC 2016 Part 4 Table 3
+    const safeArea = Number.isFinite(area) && area > 0 ? area : 0;
+    const areaSqm = unit === 'sqm' ? safeArea : safeArea / SQFT_PER_SQM;
 
-    // Calculate minimum required exits based on IBC Chapter 10
-    let minExits = 1;
-    if (occupants >= 50 && occupants <= 500) minExits = 2;
-    else if (occupants >= 501 && occupants <= 1000) minExits = 3;
-    else if (occupants > 1000) minExits = 4;
+    // Occupant load always rounds UP to a whole person
+    const occupants = calculateOccupantLoad(areaSqm, preset);
 
-    // Calculate required exit width (in inches)
-    const stairsFactor = sprinklered ? 0.2 : 0.3;
-    const levelFactor = sprinklered ? 0.15 : 0.2;
+    const exits = ibcMinimumExits(occupants);
+    const ibc = ibcEgressWidths(occupants, sprinklered);
+    const nbc = preset.nbcGroup ? nbcEgressWidthsMm(occupants, preset.nbcGroup) : null;
 
-    const stairWidth = Math.max(44, occupants * stairsFactor);
-    const levelWidth = Math.max(36, occupants * levelFactor);
-
-    // Density Ratio: square feet per occupant
-    const densityRatio = areaInSqFt / occupants;
+    // Density in the selected display unit
+    const densityRatio = occupants > 0 ? safeArea / occupants : 0;
 
     return {
       occupants,
-      minExits,
-      stairWidth: Number(stairWidth.toFixed(1)),
-      levelWidth: Number(levelWidth.toFixed(1)),
-      areaInSqFt,
-      loadType: preset.type,
-      densityRatio
+      minExits: exits.exits,
+      exitNote: exits.note,
+      stairWidth: Number(ibc.stairWidthIn.toFixed(1)),
+      levelWidth: Number(Math.max(ibc.minCorridorIn, ibc.otherWidthIn).toFixed(1)),
+      ibc,
+      nbc,
+      loadType: preset.basis ?? 'gross',
+      densityRatio,
+      densityRatioSqft: unit === 'sqm' ? densityRatio * SQFT_PER_SQM : densityRatio,
     };
   };
 
@@ -72,7 +67,7 @@ export default function OccupancyLoadCalculator() {
     return { label: 'Low Density (Spacious Office / Residential)', color: 'text-emerald-500 bg-emerald-500/10 border-emerald-500/30' };
   };
 
-  const densityStatus = getDensityStatus(results.densityRatio);
+  const densityStatus = getDensityStatus(results.densityRatioSqft);
 
   // Maximum occupant avatar rendering limit (to avoid viewport crashing)
   const dotCount = Math.min(80, results.occupants);
@@ -81,15 +76,19 @@ export default function OccupancyLoadCalculator() {
     const text = `Occupant Load & Fire Safety Audit
 ----------------------------------------
 Floor Area: ${area} ${unit === 'sqft' ? 'Sq. Ft' : 'm²'}
-Occupancy Classification: ${OCCUPANCY_PRESETS[presetKey].label}
+Code: ${EGRESS_CODE_LABELS[code]}
+Occupancy Classification: ${preset.label} (${preset.factor} ${preset.factorUnit === 'sqft' ? 'sq ft' : 'm²'}/person, ${preset.ref})
 Load Factor Type: ${results.loadType.toUpperCase()}
-Sprinklered Building: ${sprinklered ? 'Yes' : 'No'}
+Sprinklered + Voice Alarm: ${sprinklered ? 'Yes' : 'No'}
 
-Max Safe Occupant Load: ${results.occupants} Persons
+Design Occupant Load (rounded up): ${results.occupants} Persons
 Crowd Density Status: ${densityStatus.label}
-Minimum Required Exit Doors: ${results.minExits} Exits
-Required Egress Width (Stairs): ${results.stairWidth} inches
-Required Egress Width (Level/Doors): ${results.levelWidth} inches`;
+Minimum Exits (IBC 2021 §1006.3.2): ${results.minExits}
+IBC Egress Width (Stairs, ${results.ibc.stairFactorIn} in/occ, min ${results.ibc.minStairIn} in): ${results.stairWidth} inches
+IBC Egress Width (Other components, ${results.ibc.otherFactorIn} in/occ, corridor min ${results.ibc.minCorridorIn} in): ${results.levelWidth} inches${results.nbc ? `
+NBC 2016 Table 4 widths: stairs ${results.nbc.stairsMm} mm, ramps ${results.nbc.rampsMm} mm, doors ${results.nbc.doorsMm} mm` : ''}
+
+Indicative only — verify with the local fire authority.`;
 
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -111,7 +110,11 @@ Required Egress Width (Level/Doors): ${results.levelWidth} inches`;
             {(['sqft', 'sqm'] as const).map((u) => (
               <button
                 key={u}
-                onClick={() => setUnit(u)}
+                onClick={() => {
+                  if (u === unit) return;
+                  setArea(Number((u === 'sqm' ? area / SQFT_PER_SQM : area * SQFT_PER_SQM).toFixed(1)));
+                  setUnit(u);
+                }}
                 className={`flex-1 py-1 rounded-md text-xs font-bold transition ${
                   unit === u
                     ? 'bg-white dark:bg-zinc-700 text-indigo-650 dark:text-white shadow-sm'
@@ -137,16 +140,30 @@ Required Egress Width (Level/Doors): ${results.levelWidth} inches`;
             </div>
             <div>
               <label className="block text-xs font-semibold text-zinc-455 dark:text-zinc-500 mb-1.5">
-                Occupancy Category (IBC)
+                Building Code
               </label>
               <select
-                value={presetKey}
+                value={code}
+                onChange={(e) => changeCode(e.target.value as EgressCode)}
+                className="saas-input mb-3"
+              >
+                {(Object.keys(EGRESS_CODE_LABELS) as EgressCode[]).map((c) => (
+                  <option key={c} value={c}>
+                    {EGRESS_CODE_LABELS[c]}
+                  </option>
+                ))}
+              </select>
+              <label className="block text-xs font-semibold text-zinc-455 dark:text-zinc-500 mb-1.5">
+                Occupancy Category ({preset.ref})
+              </label>
+              <select
+                value={preset.id}
                 onChange={(e) => setPresetKey(e.target.value)}
                 className="saas-input"
               >
-                {Object.keys(OCCUPANCY_PRESETS).map((k) => (
-                  <option key={k} value={k}>
-                    {OCCUPANCY_PRESETS[k].label}
+                {factors.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label} — {f.factor} {f.factorUnit === 'sqft' ? 'sq ft' : 'm²'}{f.basis ? ` ${f.basis}` : ''}
                   </option>
                 ))}
               </select>
@@ -162,7 +179,7 @@ Required Egress Width (Level/Doors): ${results.levelWidth} inches`;
               className="rounded border-zinc-300 text-indigo-650 focus:ring-indigo-500"
             />
             <label htmlFor="sprinkler" className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
-              Sprinkler System Installed (Reduces exit widths requirement)
+              Fully sprinklered AND emergency voice/alarm system (IBC 2021 §1005.3.1/§1005.3.2 exception — not Group H or I-2)
             </label>
           </div>
         </div>
@@ -280,13 +297,13 @@ Required Egress Width (Level/Doors): ${results.levelWidth} inches`;
                   </span>
                 </div>
                 <div className="flex justify-between items-center p-2 bg-zinc-50 dark:bg-zinc-800/40 rounded-lg">
-                  <span className="font-semibold text-zinc-550">Exit Width (Stairs)</span>
+                  <span className="font-semibold text-zinc-550">IBC Exit Width (Stairs)</span>
                   <span className="font-bold font-mono text-zinc-950 dark:text-white">
                     {results.stairWidth} inches
                   </span>
                 </div>
                 <div className="flex justify-between items-center p-2 bg-zinc-50 dark:bg-zinc-800/40 rounded-lg">
-                  <span className="font-semibold text-zinc-550">Exit Width (Level Doors)</span>
+                  <span className="font-semibold text-zinc-550">IBC Width (Doors/Corridors)</span>
                   <span className="font-bold font-mono text-zinc-950 dark:text-white">
                     {results.levelWidth} inches
                   </span>
@@ -297,12 +314,21 @@ Required Egress Width (Level/Doors): ${results.levelWidth} inches`;
                     {results.densityRatio.toFixed(1)} {unit}/person
                   </span>
                 </div>
+                {results.nbc && (
+                  <div className="flex justify-between items-center p-2 bg-zinc-50 dark:bg-zinc-800/40 rounded-lg">
+                    <span className="font-semibold text-zinc-550">NBC 2016 Table 4 (stairs / ramps / doors)</span>
+                    <span className="font-bold font-mono text-zinc-950 dark:text-white">
+                      {results.nbc.stairsMm} / {results.nbc.rampsMm} / {results.nbc.doorsMm} mm
+                    </span>
+                  </div>
+                )}
+                <p className="text-[10px] text-zinc-400">{results.exitNote} Door leaves: min {results.ibc.minDoorClearIn} in clear (IBC §1010.1.1).</p>
               </div>
 
               <div className="border-t border-zinc-100 dark:border-zinc-800 pt-4 text-[11px] text-zinc-400 leading-relaxed flex gap-2">
                 <Info className="w-5 h-5 text-indigo-500 shrink-0" />
                 <p>
-                  Occupant loads dictate the layout configuration of stairways, door sizing width clearances, and egress boundaries under local municipal fire protection safety guidelines.
+                  Occupant load = area ÷ load factor, rounded up. Exit counts and capacity widths use IBC 2021 Chapter 10; NBC 2016 widths use Part 4 Table 4 (500 mm unit exit width). Minimum stair/corridor widths under NBC vary by occupancy (Part 4 cl. 4.4.2.4). Indicative only — verify with the local fire authority.
                 </p>
               </div>
             </div>

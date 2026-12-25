@@ -1,3 +1,4 @@
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import { useState, useMemo } from 'react';
 import {
   ShieldCheck,
@@ -29,7 +30,7 @@ const KYC_CONTROLS: KycControl[] = [
     pillar: 'CDD & Risk Profiling',
     title: 'Statutory Customer Risk Categorization',
     requirement: 'Customers must be classified into Low, Medium, and High risk based on identity, social/financial status, nature of business, and geographic location.',
-    statutoryRef: 'RBI KYC MD Section 37',
+    statutoryRef: 'RBI KYC Master Direction, 2016',
     riskTier: 'Critical'
   },
   {
@@ -37,7 +38,7 @@ const KYC_CONTROLS: KycControl[] = [
     pillar: 'CDD & Risk Profiling',
     title: 'Periodic KYC Updation Schedule',
     requirement: 'Mandatory periodic KYC updation: High Risk every 2 years, Medium Risk every 8 years, and Low Risk every 10 years with fresh Officially Valid Documents (OVDs).',
-    statutoryRef: 'RBI KYC MD Section 38',
+    statutoryRef: 'RBI KYC Master Direction, 2016',
     riskTier: 'High'
   },
   {
@@ -45,7 +46,7 @@ const KYC_CONTROLS: KycControl[] = [
     pillar: 'CDD & Risk Profiling',
     title: 'Politically Exposed Persons (PEP) Enhanced Due Diligence',
     requirement: 'Approval from Senior Management is mandatory before onboarding any PEP (foreign or domestic prominent public figures) along with verifying Source of Wealth and Source of Funds.',
-    statutoryRef: 'RBI KYC MD Section 41',
+    statutoryRef: 'RBI KYC Master Direction, 2016',
     riskTier: 'Critical'
   },
   {
@@ -53,7 +54,7 @@ const KYC_CONTROLS: KycControl[] = [
     pillar: 'UBO Identification',
     title: '10% Corporate Beneficial Ownership Threshold',
     requirement: 'Under 2023 PMLA amendment, identify natural persons holding >10% controlling ownership interest or voting rights in corporate entities (reduced from 25%).',
-    statutoryRef: 'PMLA Rules 2023 Amendment Reg 9(1)',
+    statutoryRef: 'PML (Maintenance of Records) Rules, 2005, Rule 9 (as amended)',
     riskTier: 'Critical'
   },
   {
@@ -61,7 +62,7 @@ const KYC_CONTROLS: KycControl[] = [
     pillar: 'UBO Identification',
     title: 'Partnership & Trust UBO Screening (10%)',
     requirement: 'Identify individuals holding >10% capital or profits in partnership firms, or >10% interest/trustees/settlors in private or public trusts.',
-    statutoryRef: 'RBI KYC MD Section 9(b)',
+    statutoryRef: 'RBI KYC Master Direction, 2016',
     riskTier: 'High'
   },
   {
@@ -69,7 +70,7 @@ const KYC_CONTROLS: KycControl[] = [
     pillar: 'V-CIP Video KYC',
     title: 'Live Geolocation within Indian Territory',
     requirement: 'V-CIP application must enforce real-time GPS coordinate capture verifying that both the customer and RE official are physically situated inside Indian borders.',
-    statutoryRef: 'RBI KYC MD Section 18(d)',
+    statutoryRef: 'RBI KYC Master Direction, 2016',
     riskTier: 'Critical'
   },
   {
@@ -77,7 +78,7 @@ const KYC_CONTROLS: KycControl[] = [
     pillar: 'V-CIP Video KYC',
     title: 'AI Liveness Detection & Facial Match Score',
     requirement: 'Automated liveness detection to prevent deepfakes or pre-recorded spoofing, with facial recognition match vs OVD/Aadhaar image meeting min 80% threshold.',
-    statutoryRef: 'RBI KYC MD Section 18(f)',
+    statutoryRef: 'RBI KYC Master Direction, 2016',
     riskTier: 'Critical'
   },
   {
@@ -85,7 +86,7 @@ const KYC_CONTROLS: KycControl[] = [
     pillar: 'V-CIP Video KYC',
     title: 'Live PAN Verification with NSDL/Protean API',
     requirement: 'Real-time online verification of PAN details with the issuing authority (Income Tax Department / Protean / NSDL) during the live video session.',
-    statutoryRef: 'RBI KYC MD Section 18(h)',
+    statutoryRef: 'RBI KYC Master Direction, 2016',
     riskTier: 'Critical'
   },
   {
@@ -93,7 +94,7 @@ const KYC_CONTROLS: KycControl[] = [
     pillar: 'Small Accounts',
     title: 'Small Account Aggregate Balance Cap (₹50,000)',
     requirement: 'Accounts opened with relaxed KYC (Simplified Due Diligence) must never exceed ₹50,000 aggregate balance at any point in time.',
-    statutoryRef: 'RBI KYC MD Section 24',
+    statutoryRef: 'RBI KYC Master Direction, 2016',
     riskTier: 'High'
   },
   {
@@ -101,7 +102,7 @@ const KYC_CONTROLS: KycControl[] = [
     pillar: 'Small Accounts',
     title: 'Small Account Annual Credit Cap (₹1,00,000)',
     requirement: 'Total credits in a Small Account shall not exceed ₹1,00,000 in a financial year, and total monthly debits/transfers shall not exceed ₹10,000.',
-    statutoryRef: 'RBI KYC MD Section 24(b)',
+    statutoryRef: 'RBI KYC Master Direction, 2016',
     riskTier: 'High'
   },
   {
@@ -109,7 +110,7 @@ const KYC_CONTROLS: KycControl[] = [
     pillar: 'Sanctions & FIU',
     title: 'UNSCR 1267 / 1988 Sanctions List Screening',
     requirement: 'Real-time screening of all existing and prospective account holders against United Nations Security Council Resolutions (UNSCR) terrorist sanctions lists without delay.',
-    statutoryRef: 'RBI KYC MD Section 51',
+    statutoryRef: 'RBI KYC Master Direction, 2016',
     riskTier: 'Critical'
   },
   {
@@ -228,7 +229,7 @@ DETAILED AUDIT FINDINGS:
 ${KYC_CONTROLS.map(c => `[${controlStatus[c.id].toUpperCase()}] ${c.title} (${c.statutoryRef}) - Severity: ${c.riskTier}`).join('\n')}
 =====================================================`;
 
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -270,6 +271,7 @@ ${KYC_CONTROLS.map(c => `[${controlStatus[c.id].toUpperCase()}] ${c.title} (${c.
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="the RBI KYC Master Direction (2016, as amended), PMLA 2002 and the PML Rules 2005. Document references are indicative" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-emerald-500/5 dark:bg-emerald-500/10 border-emerald-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
@@ -500,7 +502,7 @@ ${KYC_CONTROLS.map(c => `[${controlStatus[c.id].toUpperCase()}] ${c.title} (${c.
                 </label>
                 <select
                   value={entityType}
-                  onChange={e => setEntityType(e.target.value as any)}
+                  onChange={e => setEntityType(e.target.value as typeof entityType)}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-hidden"
                 >
                   <option value="company">Company / Corporate Entity (10% Threshold)</option>

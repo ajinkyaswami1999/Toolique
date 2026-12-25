@@ -57,6 +57,8 @@ export default function PDFCompressor() {
     savedBytes: number;
     percentSaved: number;
     processingTimeMs: number;
+    /** True when re-encoding didn't shrink the file, so the original is offered instead. */
+    keptOriginal: boolean;
   } | null>(null);
   const [copiedReport, setCopiedReport] = useState<boolean>(false);
 
@@ -279,7 +281,7 @@ export default function PDFCompressor() {
     setIsProcessing(true);
     setError(null);
     setProgressPercent(0);
-    setProgressStatus('Initializing client-side WebAssembly rasterizer...');
+    setProgressStatus('Initializing in-browser PDF renderer...');
 
     try {
       const arrayBuffer = await file.arrayBuffer();
@@ -392,22 +394,27 @@ export default function PDFCompressor() {
       }
 
       const origSize = file.size;
-      const compSize = blob.size;
+      // Rasterising can make already-optimised PDFs bigger. Never hand back a
+      // larger file: keep the original instead and tell the user.
+      const keptOriginal = blob.size >= origSize;
+      const resultBlob: Blob = keptOriginal ? file : blob;
+      const compSize = resultBlob.size;
       const savedBytes = Math.max(0, origSize - compSize);
-      const percentSaved = Math.round((savedBytes / origSize) * 100);
+      const percentSaved = origSize > 0 ? Math.round((savedBytes / origSize) * 100) : 0;
       const processingTimeMs = Math.round(performance.now() - startTime);
 
-      setCompressedBlob(blob);
+      setCompressedBlob(resultBlob);
       setCompressionStats({
         originalBytes: origSize,
         compressedBytes: compSize,
         savedBytes,
         percentSaved,
         processingTimeMs,
+        keptOriginal,
       });
 
       if (previewUrl) URL.revokeObjectURL(previewUrl);
-      setPreviewUrl(URL.createObjectURL(blob));
+      setPreviewUrl(URL.createObjectURL(resultBlob));
     } catch (err: any) {
       console.error('PDF compression error:', err);
       const errMsg = err?.message || String(err);
@@ -422,11 +429,15 @@ export default function PDFCompressor() {
   const handleDownload = () => {
     if (!compressedBlob || !file) return;
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(compressedBlob);
-    link.download = `${file.name.replace(/\.pdf$/i, '')}_compressed.pdf`;
+    const url = URL.createObjectURL(compressedBlob);
+    link.href = url;
+    link.download = compressionStats?.keptOriginal
+      ? file.name
+      : `${file.name.replace(/\.pdf$/i, '')}_compressed.pdf`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const formatBytes = (bytes: number) => {
@@ -451,7 +462,10 @@ export default function PDFCompressor() {
     text += `• Bandwidth Saved: ${formatBytes(compressionStats.savedBytes)} (-${compressionStats.percentSaved}%)\n`;
     text += `• Processing Time: ${(compressionStats.processingTimeMs / 1000).toFixed(2)}s\n\n`;
 
-    text += `100% In-Browser WebAssembly Execution • Privacy Guaranteed\n`;
+    if (compressionStats.keptOriginal) {
+      text += `Note: re-encoding did not reduce the size, so the original file was kept unchanged.\n\n`;
+    }
+    text += `Processed entirely in the browser • File not uploaded\n`;
     return text;
   };
 
@@ -831,13 +845,25 @@ export default function PDFCompressor() {
               )}
             </button>
 
+            <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+              <strong className="text-zinc-700 dark:text-zinc-300">Note:</strong> pages are re-rendered as JPEG images, so text in the
+              output is no longer selectable or searchable and links, forms and bookmarks are removed.
+            </p>
+
             {/* Compression Outcome Card */}
             {compressionStats && (
               <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 space-y-3">
                 <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>Compression Successful!</span>
+                  <span>{compressionStats.keptOriginal ? 'Already optimised' : 'Compression Successful!'}</span>
                 </div>
+
+                {compressionStats.keptOriginal && (
+                  <p className="text-[11px] leading-relaxed text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-lg p-2.5">
+                    Re-encoding with this profile would have produced a file the same size or larger than your original, so
+                    the original PDF is kept unchanged. Try a stronger profile (e.g. Extreme or Grayscale) or a lower quality setting.
+                  </p>
+                )}
 
                 <div className="grid grid-cols-2 gap-2 p-3 bg-white/70 dark:bg-zinc-900/70 rounded-xl text-xs font-mono">
                   <div>
@@ -860,7 +886,7 @@ export default function PDFCompressor() {
                   className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Download Compressed PDF</span>
+                  <span>{compressionStats.keptOriginal ? 'Download Original PDF' : 'Download Compressed PDF'}</span>
                 </button>
               </div>
             )}
@@ -911,8 +937,8 @@ export default function PDFCompressor() {
               <span>100% In-Browser Privacy Shield</span>
             </div>
             <p className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed">
-              Your confidential files never leave your computer. PDF rendering, JPEG quantizing, and binary repacking
-              execute exclusively in your browser RAM using WebAssembly.
+              Your files are not uploaded. PDF rendering, JPEG re-encoding and repacking run entirely in your browser
+              (only standard font/character-map data is fetched from a CDN, never your document).
             </p>
           </div>
 

@@ -1,5 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useMemo } from 'react';
+import { escapeHtml } from '../utils/escapeHtml';
 import {
   Globe,
   Sparkles,
@@ -121,8 +121,23 @@ const OG_ARCHETYPES: OgArchetype[] = [
   }
 ];
 
+function ImageFailedPlaceholder() {
+  return (
+    <div className="w-full h-36 sm:h-48 flex flex-col items-center justify-center gap-1 bg-zinc-100 dark:bg-zinc-800 text-zinc-500 text-xs font-semibold border-b border-zinc-200 dark:border-zinc-700 text-center px-4">
+      <span>Image failed to load</span>
+      <span className="text-[10px] font-normal">Check the URL is public, absolute (https) and points directly to an image.</span>
+    </div>
+  );
+}
+
+/** Single-quoted JS string literal for generated Next.js code. */
+const jsStr = (v: unknown): string =>
+  `'${String(v ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, '\\n')}'`;
+
+/** JSON string literal safe inside <script type="application/ld+json">. */
+const jsonStr = (v: unknown): string => JSON.stringify(String(v ?? '')).replace(/</g, '\\u003c');
+
 export default function OpenGraphPreview() {
-  // Form State
   const [formData, setFormData] = useState<OpenGraphFormData>({
     title: 'Toolique | Free In-Browser Developer & Engineering Tools',
     description: 'Instant, privacy-friendly online utilities for software developers, electrical engineers, and students with zero server uploads.',
@@ -137,6 +152,14 @@ export default function OpenGraphPreview() {
     twitterCard: 'summary_large_image',
     locale: 'en_US'
   });
+
+  // Images come from arbitrary hosts: track load failures per URL and show them honestly
+  // (never substitute a stock image that would make a broken og:image look fine).
+  const [imageStatus, setImageStatus] = useState<{ url: string; status: 'ok' | 'error' } | null>(null);
+  const imageFailed = imageStatus !== null && imageStatus.url === formData.imageUrl && imageStatus.status === 'error';
+  const markImage = (url: string, status: 'ok' | 'error') => {
+    setImageStatus((prev) => (prev && prev.url === url && prev.status === status ? prev : { url, status }));
+  };
 
   // Active Platform View
   const [activePlatform, setActivePlatform] = useState<SocialPlatform>('facebook');
@@ -229,33 +252,33 @@ export default function OpenGraphPreview() {
   // HTML Code String
   const htmlCodeString = useMemo(() => {
     return `<!-- Primary Meta Tags -->
-<title>${formData.title || 'Your Website Title'}</title>
-<meta name="title" content="${formData.title || 'Your Website Title'}" />
-<meta name="description" content="${formData.description || 'Your Website Description'}" />
-<link rel="canonical" href="${formData.url || 'https://yourwebsite.com'}" />
-<meta name="theme-color" content="${formData.themeColor || '#4f46e5'}" />
+<title>${escapeHtml(formData.title || 'Your Website Title')}</title>
+<meta name="title" content="${escapeHtml(formData.title || 'Your Website Title')}" />
+<meta name="description" content="${escapeHtml(formData.description || 'Your Website Description')}" />
+<link rel="canonical" href="${escapeHtml(formData.url || 'https://yourwebsite.com')}" />
+<meta name="theme-color" content="${escapeHtml(formData.themeColor || '#4f46e5')}" />
 
 <!-- Open Graph / Facebook / LinkedIn / WhatsApp -->
-<meta property="og:type" content="${formData.ogType}" />
-<meta property="og:url" content="${formData.url || 'https://yourwebsite.com'}" />
-<meta property="og:title" content="${formData.title || 'Your Website Title'}" />
-<meta property="og:description" content="${formData.description || 'Your Website Description'}" />
-<meta property="og:image" content="${formData.imageUrl || 'https://yourwebsite.com/og-image.jpg'}" />
+<meta property="og:type" content="${escapeHtml(formData.ogType)}" />
+<meta property="og:url" content="${escapeHtml(formData.url || 'https://yourwebsite.com')}" />
+<meta property="og:title" content="${escapeHtml(formData.title || 'Your Website Title')}" />
+<meta property="og:description" content="${escapeHtml(formData.description || 'Your Website Description')}" />
+<meta property="og:image" content="${escapeHtml(formData.imageUrl || 'https://yourwebsite.com/og-image.jpg')}" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="${formData.imageAlt || formData.title}" />
-<meta property="og:site_name" content="${formData.siteName || 'Site Name'}" />
-<meta property="og:locale" content="${formData.locale}" />
+<meta property="og:image:alt" content="${escapeHtml(formData.imageAlt || formData.title)}" />
+<meta property="og:site_name" content="${escapeHtml(formData.siteName || 'Site Name')}" />
+<meta property="og:locale" content="${escapeHtml(formData.locale)}" />
 
 <!-- Twitter / X -->
-<meta name="twitter:card" content="${formData.twitterCard}" />
-<meta name="twitter:url" content="${formData.url || 'https://yourwebsite.com'}" />
-<meta name="twitter:title" content="${formData.title || 'Your Website Title'}" />
-<meta name="twitter:description" content="${formData.description || 'Your Website Description'}" />
-<meta name="twitter:image" content="${formData.imageUrl || 'https://yourwebsite.com/og-image.jpg'}" />
-<meta name="twitter:image:alt" content="${formData.imageAlt || formData.title}" />
-<meta name="twitter:site" content="${formData.twitterHandle || '@yourhandle'}" />
-<meta name="twitter:creator" content="${formData.twitterHandle || '@yourhandle'}" />`;
+<meta name="twitter:card" content="${escapeHtml(formData.twitterCard)}" />
+<meta name="twitter:url" content="${escapeHtml(formData.url || 'https://yourwebsite.com')}" />
+<meta name="twitter:title" content="${escapeHtml(formData.title || 'Your Website Title')}" />
+<meta name="twitter:description" content="${escapeHtml(formData.description || 'Your Website Description')}" />
+<meta name="twitter:image" content="${escapeHtml(formData.imageUrl || 'https://yourwebsite.com/og-image.jpg')}" />
+<meta name="twitter:image:alt" content="${escapeHtml(formData.imageAlt || formData.title)}" />
+<meta name="twitter:site" content="${escapeHtml(formData.twitterHandle || '@yourhandle')}" />
+<meta name="twitter:creator" content="${escapeHtml(formData.twitterHandle || '@yourhandle')}" />`;
   }, [formData]);
 
   // Next.js App Router Metadata Code
@@ -264,33 +287,33 @@ export default function OpenGraphPreview() {
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: '${formData.title || 'Your Website Title'}',
-  description: '${formData.description || 'Your Website Description'}',
+  title: ${jsStr(formData.title || 'Your Website Title')},
+  description: ${jsStr(formData.description || 'Your Website Description')},
   alternates: {
-    canonical: '${formData.url || 'https://yourwebsite.com'}',
+    canonical: ${jsStr(formData.url || 'https://yourwebsite.com')},
   },
   openGraph: {
-    type: '${formData.ogType === 'article' ? 'article' : 'website'}',
-    url: '${formData.url || 'https://yourwebsite.com'}',
-    title: '${formData.title || 'Your Website Title'}',
-    description: '${formData.description || 'Your Website Description'}',
-    siteName: '${formData.siteName || 'Site Name'}',
-    locale: '${formData.locale}',
+    type: ${jsStr(formData.ogType === 'article' ? 'article' : 'website')},
+    url: ${jsStr(formData.url || 'https://yourwebsite.com')},
+    title: ${jsStr(formData.title || 'Your Website Title')},
+    description: ${jsStr(formData.description || 'Your Website Description')},
+    siteName: ${jsStr(formData.siteName || 'Site Name')},
+    locale: ${jsStr(formData.locale)},
     images: [
       {
-        url: '${formData.imageUrl || 'https://yourwebsite.com/og-image.jpg'}',
+        url: ${jsStr(formData.imageUrl || 'https://yourwebsite.com/og-image.jpg')},
         width: 1200,
         height: 630,
-        alt: '${formData.imageAlt || formData.title}',
+        alt: ${jsStr(formData.imageAlt || formData.title)},
       },
     ],
   },
   twitter: {
-    card: '${formData.twitterCard}',
-    title: '${formData.title || 'Your Website Title'}',
-    description: '${formData.description || 'Your Website Description'}',
-    creator: '${formData.twitterHandle || '@yourhandle'}',
-    images: ['${formData.imageUrl || 'https://yourwebsite.com/og-image.jpg'}'],
+    card: ${jsStr(formData.twitterCard)},
+    title: ${jsStr(formData.title || 'Your Website Title')},
+    description: ${jsStr(formData.description || 'Your Website Description')},
+    creator: ${jsStr(formData.twitterHandle || '@yourhandle')},
+    images: [${jsStr(formData.imageUrl || 'https://yourwebsite.com/og-image.jpg')}],
   },
 };`;
   }, [formData]);
@@ -300,21 +323,21 @@ export const metadata: Metadata = {
     return `<script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "${formData.ogType === 'article' ? 'Article' : 'WebSite'}",
-  "name": "${formData.title || 'Your Website Title'}",
-  "url": "${formData.url || 'https://yourwebsite.com'}",
-  "description": "${formData.description || 'Your Website Description'}",
-  "image": "${formData.imageUrl || 'https://yourwebsite.com/og-image.jpg'}",
+  "@type": ${jsonStr(formData.ogType === 'article' ? 'Article' : 'WebSite')},
+  "name": ${jsonStr(formData.title || 'Your Website Title')},
+  "url": ${jsonStr(formData.url || 'https://yourwebsite.com')},
+  "description": ${jsonStr(formData.description || 'Your Website Description')},
+  "image": ${jsonStr(formData.imageUrl || 'https://yourwebsite.com/og-image.jpg')},
   "author": {
     "@type": "Person",
-    "name": "${formData.authorName || formData.siteName}"
+    "name": ${jsonStr(formData.authorName || formData.siteName)}
   },
   "publisher": {
     "@type": "Organization",
-    "name": "${formData.siteName || 'Site Name'}",
+    "name": ${jsonStr(formData.siteName || 'Site Name')},
     "logo": {
       "@type": "ImageObject",
-      "url": "${formData.imageUrl || 'https://yourwebsite.com/logo.png'}"
+      "url": ${jsonStr(formData.imageUrl || 'https://yourwebsite.com/logo.png')}
     }
   }
 }
@@ -530,6 +553,12 @@ export const metadata: Metadata = {
                     <ImageIcon className="w-4 h-4" />
                   </span>
                 </div>
+                {imageFailed && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                    This image could not be loaded in your browser. Social platforms will likely fail to show it too
+                    (or the host blocks hotlinking).
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -676,14 +705,16 @@ export const metadata: Metadata = {
               {/* FACEBOOK MOCKUP */}
               {activePlatform === 'facebook' && (
                 <div className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-sm">
-                  {formData.imageUrl && (
+                  {formData.imageUrl && imageFailed && (
+                    <ImageFailedPlaceholder />
+                  )}
+                  {formData.imageUrl && !imageFailed && (
                     <img
                       src={formData.imageUrl}
                       alt={formData.imageAlt || formData.title}
                       className="w-full h-48 sm:h-52 object-cover border-b border-zinc-200 dark:border-zinc-800"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&h=630&auto=format&fit=crop&q=80';
-                      }}
+                      onLoad={() => markImage(formData.imageUrl, 'ok')}
+                      onError={() => markImage(formData.imageUrl, 'error')}
                     />
                   )}
                   <div className="p-3.5 space-y-1 bg-[#f0f2f5] dark:bg-zinc-900/90">
@@ -705,14 +736,16 @@ export const metadata: Metadata = {
                 <div className="w-full max-w-md bg-white dark:bg-black rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-sm">
                   {formData.twitterCard === 'summary_large_image' ? (
                     <div>
-                      {formData.imageUrl && (
+                      {formData.imageUrl && imageFailed && (
+                        <ImageFailedPlaceholder />
+                      )}
+                      {formData.imageUrl && !imageFailed && (
                         <img
                           src={formData.imageUrl}
                           alt={formData.imageAlt || formData.title}
                           className="w-full h-48 sm:h-52 object-cover border-b border-zinc-200 dark:border-zinc-800"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&h=630&auto=format&fit=crop&q=80';
-                          }}
+                          onLoad={() => markImage(formData.imageUrl, 'ok')}
+                          onError={() => markImage(formData.imageUrl, 'error')}
                         />
                       )}
                       <div className="p-3.5 space-y-1">
@@ -729,11 +762,16 @@ export const metadata: Metadata = {
                     </div>
                   ) : (
                     <div className="flex items-center p-3 gap-3">
-                      {formData.imageUrl && (
+                      {formData.imageUrl && imageFailed && (
+                        <ImageFailedPlaceholder />
+                      )}
+                      {formData.imageUrl && !imageFailed && (
                         <img
                           src={formData.imageUrl}
                           alt="Thumbnail"
                           className="w-20 h-20 rounded-xl object-cover shrink-0"
+                          onLoad={() => markImage(formData.imageUrl, 'ok')}
+                          onError={() => markImage(formData.imageUrl, 'error')}
                         />
                       )}
                       <div className="space-y-0.5 overflow-hidden">
@@ -749,14 +787,16 @@ export const metadata: Metadata = {
               {/* LINKEDIN MOCKUP */}
               {activePlatform === 'linkedin' && (
                 <div className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-sm">
-                  {formData.imageUrl && (
+                  {formData.imageUrl && imageFailed && (
+                    <ImageFailedPlaceholder />
+                  )}
+                  {formData.imageUrl && !imageFailed && (
                     <img
                       src={formData.imageUrl}
                       alt={formData.imageAlt || formData.title}
                       className="w-full h-48 sm:h-52 object-cover border-b border-zinc-200 dark:border-zinc-800"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&h=630&auto=format&fit=crop&q=80';
-                      }}
+                      onLoad={() => markImage(formData.imageUrl, 'ok')}
+                      onError={() => markImage(formData.imageUrl, 'error')}
                     />
                   )}
                   <div className="p-3.5 space-y-1">
@@ -772,11 +812,16 @@ export const metadata: Metadata = {
               {activePlatform === 'whatsapp' && (
                 <div className="w-full max-w-sm bg-[#e7ffdb] dark:bg-[#005c4b] p-2.5 rounded-2xl border border-emerald-200 dark:border-emerald-900/60 shadow-xs space-y-1.5">
                   <div className="bg-white/80 dark:bg-zinc-900/80 rounded-xl overflow-hidden border border-emerald-100 dark:border-emerald-900/40">
-                    {formData.imageUrl && (
+                    {formData.imageUrl && imageFailed && (
+                      <ImageFailedPlaceholder />
+                    )}
+                    {formData.imageUrl && !imageFailed && (
                       <img
                         src={formData.imageUrl}
                         alt="WhatsApp Preview"
                         className="w-full h-36 object-cover"
+                        onLoad={() => markImage(formData.imageUrl, 'ok')}
+                        onError={() => markImage(formData.imageUrl, 'error')}
                       />
                     )}
                     <div className="p-2.5 space-y-0.5">

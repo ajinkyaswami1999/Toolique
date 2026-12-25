@@ -3,6 +3,7 @@ import { CreditCard, Info, FileText, Download, Printer, ArrowRightLeft, Sparkles
 import { downloadPdfReport } from '../utils/pdf';
 import CopyButton from '../components/common/CopyButton';
 import ShareWhatsApp from '../components/common/ShareWhatsApp';
+import { escapeHtml } from '../utils/escapeHtml';
 
 // --- Interfaces ---
 type LoanType = 'home' | 'car' | 'personal' | 'education' | 'custom';
@@ -107,7 +108,9 @@ export default function EMICalculator() {
       if (amt) setLoanAmount(parseInt(amt, 10) || 3000000);
       if (rate) setInterestRate(parseFloat(rate) || 8.5);
       if (yrs) setTenure(parseInt(yrs, 10) || 20);
-    } catch (e) {}
+    } catch {
+      // ignore malformed URL parameters
+    }
   }, []);
 
   // --- Calculations Engine ---
@@ -118,7 +121,7 @@ export default function EMICalculator() {
     const totalMonths = tenureType === 'years' ? tenure * 12 : tenure;
 
     // 1. Standard EMI Math
-    let standardEmi = 0;
+    let standardEmi: number;
     if (r > 0) {
       standardEmi = (P * r * Math.pow(1 + r, totalMonths)) / (Math.pow(1 + r, totalMonths) - 1);
     } else {
@@ -304,10 +307,10 @@ export default function EMICalculator() {
     const tMonths = (parseFloat(revTenure) || 20) * 12;
     const loanAmt = parseFloat(revLoanAmount) || 5000000;
 
-    let maxLoanAmount = 0;
+    let maxLoanAmount: number;
     let estimatedTenureMonths = 0;
-    let estimatedEmiFromLoan = 0;
-    let requiredEmiFromDesiredTenure = 0;
+    let estimatedEmiFromLoan: number;
+    let requiredEmiFromDesiredTenure: number;
 
     // Mode 1: Max Loan Amount = EMI / [ r * (1+r)^n / ((1+r)^n - 1) ]
     if (r > 0) {
@@ -361,7 +364,7 @@ export default function EMICalculator() {
     // Back-calculate Loan Principal from this new EMI cap
     const r = rate / 12 / 100;
     const n = yrs * 12;
-    let maxLoanFromEmi = 0;
+    let maxLoanFromEmi: number;
     if (r > 0) {
       const factor = (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
       maxLoanFromEmi = maximumNewEmiBurden / factor;
@@ -388,7 +391,7 @@ export default function EMICalculator() {
     const calculateEmiAndInterest = (rateStr: string, tenureStr: string) => {
       const r = (parseFloat(rateStr) || 8.5) / 12 / 100;
       const n = (parseFloat(tenureStr) || 20) * 12;
-      let emi = 0;
+      let emi: number;
       if (r > 0) {
         emi = (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
       } else {
@@ -419,7 +422,7 @@ export default function EMICalculator() {
     return steps.map(rVal => {
       if (rVal <= 0) return { rate: 0, emi: 0, interest: 0 };
       const rMonthly = rVal / 12 / 100;
-      let emi = 0;
+      let emi: number;
       if (rMonthly > 0) {
         emi = (P * rMonthly * Math.pow(1 + rMonthly, n)) / (Math.pow(1 + rMonthly, n) - 1);
       } else {
@@ -528,11 +531,11 @@ Effective Total Cost : ${formatINR(calculations.effectiveTotalCost)}
         </head>
         <body>
           <h2>LOAN REPAYMENT SCHEDULE</h2>
-          <p><strong>Principal borrowed:</strong> ${formatINR(calculations.totalPrincipal)}</p>
-          <p><strong>Interest Rate:</strong> ${interestRate}% p.a.</p>
-          <p><strong>Tenure:</strong> ${tenure} ${tenureType === 'years' ? 'Years' : 'Months'}</p>
-          <p><strong>Monthly EMI:</strong> ${formatINR(calculations.monthlyEmi)}</p>
-          <p><strong>Total Lifetime Interest:</strong> ${formatINR(calculations.totalInterest)}</p>
+          <p><strong>Principal borrowed:</strong> ${escapeHtml(formatINR(calculations.totalPrincipal))}</p>
+          <p><strong>Interest Rate:</strong> ${escapeHtml(interestRate)}% p.a.</p>
+          <p><strong>Tenure:</strong> ${escapeHtml(tenure)} ${tenureType === 'years' ? 'Years' : 'Months'}</p>
+          <p><strong>Monthly EMI:</strong> ${escapeHtml(formatINR(calculations.monthlyEmi))}</p>
+          <p><strong>Total Lifetime Interest:</strong> ${escapeHtml(formatINR(calculations.totalInterest))}</p>
           
           <table>
             <thead>
@@ -547,11 +550,11 @@ Effective Total Cost : ${formatINR(calculations.effectiveTotalCost)}
             <tbody>
               ${calculations.yearlyAmortStandard.map(row => `
                 <tr>
-                  <td>Year ${row.year}</td>
-                  <td>${formatINR(row.emiPaid)}</td>
-                  <td>${formatINR(row.principalPaid)}</td>
-                  <td>${formatINR(row.interestPaid)}</td>
-                  <td>${formatINR(row.balanceRemaining)}</td>
+                  <td>Year ${escapeHtml(row.year)}</td>
+                  <td>${escapeHtml(formatINR(row.emiPaid))}</td>
+                  <td>${escapeHtml(formatINR(row.principalPaid))}</td>
+                  <td>${escapeHtml(formatINR(row.interestPaid))}</td>
+                  <td>${escapeHtml(formatINR(row.balanceRemaining))}</td>
                 </tr>
               `).join('')}
             </tbody>

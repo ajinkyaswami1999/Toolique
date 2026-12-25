@@ -5,12 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "tsx scripts/build-tool-indices.ts && tsx scripts/sync-redirects.ts --check",
     "build": "tsc -b && vite build",
     "postbuild": "tsx scripts/generate-seo-shells.ts",
     "lint": "eslint .",
     "test": "vitest run",
     "preview": "vite preview",
-    "seo:audit": "tsx scripts/seo-audit.ts"
+    "seo:audit": "tsx scripts/seo-audit.ts",
+    "indices": "tsx scripts/build-tool-indices.ts",
+    "redirects:sync": "tsx scripts/sync-redirects.ts"
   },
   "dependencies": {
     "@cloudflare/speedtest": "^1.17.0",
@@ -18,6 +21,7 @@
     "@types/jsbarcode": "^3.11.4",
     "@types/sql.js": "^1.4.11",
     "@zip.js/zip.js": "^2.25.1",
+    "csso": "^5.0.5",
     "framer-motion": "^12.42.2",
     "heic2any": "^0.0.4",
     "jsbarcode": "^3.12.3",
@@ -35,12 +39,14 @@
     "react-router-dom": "^7.17.0",
     "sql-formatter": "^15.8.2",
     "sql.js": "^1.14.2",
-    "xlsx": "^0.18.5",
+    "terser": "^5.51.4",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.1",
+    "@types/csso": "^5.0.5",
     "@types/node": "^24.12.3",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.2.14",

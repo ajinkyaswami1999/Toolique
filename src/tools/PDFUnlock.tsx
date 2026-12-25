@@ -13,20 +13,19 @@ export default function PDFUnlock() {
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const uploadedFile = e.target.files?.[0];
-    if (uploadedFile && uploadedFile.type === 'application/pdf') {
+    if (!uploadedFile) return;
+    if (uploadedFile.type === 'application/pdf' || /\.pdf$/i.test(uploadedFile.name)) {
       setError(null);
       setFile(uploadedFile);
       setUnlockedBlob(null);
       setPassword('');
+    } else {
+      setError('Please select a PDF file (.pdf).');
     }
   };
 
   const handleUnlock = async () => {
     if (!file) return;
-    if (!password.trim()) {
-      setError('Please enter the PDF password.');
-      return;
-    }
 
     setIsProcessing(true);
     setError(null);
@@ -35,13 +34,33 @@ export default function PDFUnlock() {
     try {
       const arrayBuffer = await file.arrayBuffer();
 
-      // Test password by loading via pdfjs-dist
-      let pdf;
+      // Open with pdf.js, which supports RC4 40/128-bit and AES-128/256 standard
+      // security. Classify failures so the user gets an actionable message.
+      const loadingTask = pdfjs.getDocument({ data: new Uint8Array(arrayBuffer), password });
+      let pdf: Awaited<typeof loadingTask.promise>;
       try {
-        const loadingTask = pdfjs.getDocument({ data: arrayBuffer, password });
         pdf = await loadingTask.promise;
-      } catch (err: any) {
-        throw new Error('Incorrect password. Please verify and try again.');
+      } catch (err: unknown) {
+        const e = err as { name?: string; code?: number; message?: string };
+        if (e?.name === 'PasswordException') {
+          // code 1 = NEED_PASSWORD, code 2 = INCORRECT_PASSWORD
+          throw new Error(
+            e.code === 2 || password
+              ? 'Incorrect password. Check for typos, Caps Lock and keyboard layout, then try again.'
+              : 'This PDF requires an open password. Please enter it above.',
+            { cause: err }
+          );
+        }
+        if (e?.name === 'InvalidPDFException') {
+          throw new Error('This file is not a valid PDF or is corrupted, so it cannot be opened.', { cause: err });
+        }
+        if (/encrypt|security handler|crypt/i.test(e?.message || '')) {
+          throw new Error(
+            'This PDF uses an encryption method that is not supported in the browser (e.g. certificate/public-key security or a custom security handler).',
+            { cause: err }
+          );
+        }
+        throw new Error(`Could not open this PDF: ${e?.message || 'unknown error'}.`, { cause: err });
       }
 
       const numPages = pdf.numPages;
@@ -49,18 +68,26 @@ export default function PDFUnlock() {
 
       // Re-compile PDF to unencrypted format page-by-page
       const unlockedPdfDoc = await PDFDocument.create();
+      const TARGET_DPI = 200;
+      const MAX_CANVAS_DIM = 4000; // keep canvas memory bounded for large-format sheets
 
       for (let i = 1; i <= numPages; i++) {
         setProgressText(`Processing page ${i} of ${numPages}...`);
         const page = await pdf.getPage(i);
-        const viewport = page.getViewport({ scale: 1.5 }); // High quality
+        const baseViewport = page.getViewport({ scale: 1 });
+        let scale = TARGET_DPI / 72;
+        const largest = Math.max(baseViewport.width, baseViewport.height) * scale;
+        if (largest > MAX_CANVAS_DIM) scale *= MAX_CANVAS_DIM / largest;
+        const viewport = page.getViewport({ scale });
 
         const canvas = document.createElement('canvas');
-        const context = canvas.getContext('2d');
-        if (!context) throw new Error('Could not get canvas context');
+        const context = canvas.getContext('2d', { alpha: false });
+        if (!context) throw new Error('Could not initialise a canvas to render the page.');
 
-        canvas.height = viewport.height;
-        canvas.width = viewport.width;
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
 
         await page.render({
           canvasContext: context,
@@ -68,26 +95,43 @@ export default function PDFUnlock() {
           canvas: canvas,
         }).promise;
 
-        const imgData = canvas.toDataURL('image/jpeg', 0.9);
-        const imageBytes = await fetch(imgData).then((r) => r.arrayBuffer());
+        const imageBytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) {
+                reject(new Error(`Failed to encode page ${i}.`));
+                return;
+              }
+              blob.arrayBuffer().then(resolve, reject);
+            },
+            'image/jpeg',
+            0.92
+          );
+        });
 
         const pdfImage = await unlockedPdfDoc.embedJpg(imageBytes);
-        const newPage = unlockedPdfDoc.addPage([viewport.width, viewport.height]);
+        // Keep the original physical page size (points), not the render size.
+        const newPage = unlockedPdfDoc.addPage([baseViewport.width, baseViewport.height]);
         newPage.drawImage(pdfImage, {
           x: 0,
           y: 0,
-          width: viewport.width,
-          height: viewport.height,
+          width: baseViewport.width,
+          height: baseViewport.height,
         });
+
+        canvas.width = 0;
+        canvas.height = 0;
+        page.cleanup();
       }
 
       setProgressText('Saving unlocked document...');
       const pdfBytes = await unlockedPdfDoc.save();
-      const blob = new Blob([pdfBytes as any], { type: 'application/pdf' });
+      await loadingTask.destroy();
+      const blob = new Blob([pdfBytes as BlobPart], { type: 'application/pdf' });
       setUnlockedBlob(blob);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(err.message || 'An error occurred while unlocking the PDF. Verify the password.');
+      setError(err instanceof Error ? err.message : 'An error occurred while unlocking the PDF.');
     } finally {
       setIsProcessing(false);
       setProgressText('');
@@ -99,7 +143,7 @@ export default function PDFUnlock() {
     const url = URL.createObjectURL(unlockedBlob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${file.name.replace('.pdf', '')}_unlocked.pdf`;
+    link.download = `${file.name.replace(/\.pdf$/i, '')}_unlocked.pdf`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -161,7 +205,14 @@ export default function PDFUnlock() {
                 placeholder="Enter password to unlock"
                 className="saas-input py-2.5 font-mono"
               />
+              <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                Leave blank if the PDF opens without a password and only has editing/printing restrictions.
+              </p>
             </div>
+            <p className="text-[11px] leading-relaxed text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-lg p-2.5">
+              Pages are re-rendered as 200 DPI images in your browser, so the unlocked PDF&apos;s text is not selectable or
+              searchable and links/forms are dropped. Only unlock documents you are authorised to access.
+            </p>
           </div>
         )}
       </div>
@@ -173,7 +224,7 @@ export default function PDFUnlock() {
 
           <button
             onClick={handleUnlock}
-            disabled={!file || !password || isProcessing}
+            disabled={!file || isProcessing}
             className="w-full saas-button-primary py-3 flex items-center justify-center gap-2 font-bold cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
           >
             {isProcessing ? (

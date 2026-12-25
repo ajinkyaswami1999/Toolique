@@ -37,7 +37,7 @@ export interface CableStandardSize {
 }
 
 // IEC 60364-5-52 / IS 694 / IS 1554 / BS 7671 Standard Conductor Profiles
-export const CABLE_DATA_PROFILES: CableStandardSize[] = [
+const CABLE_DATA_PROFILES: CableStandardSize[] = [
   { sizeMm2: 1.0, awgEquivalent: '18 AWG', diameterMm: 1.13, rCopper20: 18.1, rAluminum20: 29.5, baseAmpacityCopperB: 11.0, baseAmpacityAlumB: 8.5, outerDiameter1C: 5.2, outerDiameter3C: 9.8, outerDiameter4C: 10.8 },
   { sizeMm2: 1.5, awgEquivalent: '16 AWG', diameterMm: 1.38, rCopper20: 12.1, rAluminum20: 19.7, baseAmpacityCopperB: 14.5, baseAmpacityAlumB: 11.2, outerDiameter1C: 5.8, outerDiameter3C: 11.2, outerDiameter4C: 12.4 },
   { sizeMm2: 2.5, awgEquivalent: '14 AWG', diameterMm: 1.78, rCopper20: 7.41, rAluminum20: 12.1, baseAmpacityCopperB: 20.0, baseAmpacityAlumB: 15.4, outerDiameter1C: 6.6, outerDiameter3C: 12.8, outerDiameter4C: 14.2 },
@@ -206,7 +206,7 @@ export default function CableSizeCalculator() {
 
   // 1. Calculate Design Full Load Current (Amps)
   const calculatedLoadCurrent = useMemo(() => {
-    let amps = 0;
+    let amps: number;
     if (loadUnit === 'amps') {
       amps = loadValue;
     } else if (loadUnit === 'kva') {
@@ -235,7 +235,7 @@ export default function CableSizeCalculator() {
   // 2. Compute Combined Derating Factor (k_total)
   const deratingFactors = useMemo(() => {
     // Temperature derating (k_temp)
-    let kTemp = 1.0;
+    let kTemp: number;
     const maxTemp = (insulation === 'xlpe' || insulation === 'epr' || insulation === 'lszh') ? 90 : 70;
     if (maxTemp === 90) {
       if (ambientTempC <= 25) kTemp = 1.04;
@@ -326,12 +326,12 @@ export default function CableSizeCalculator() {
     const minShortCircuitMm2 = ((shortCircuitKa * 1000) * Math.sqrt(faultClearanceSeconds)) / kConstant;
 
     // Evaluate each standard size
-    let selectedSizeProfile: CableStandardSize | null = null;
-    let selectedDeratedAmpacity = 0;
-    let selectedVoltageDropVolts = 0;
-    let selectedVoltageDropPercent = 0;
-    let selectedPowerLossWatts = 0;
-    let selectedReason = '';
+    let selectedSizeProfile: CableStandardSize | null;
+    let selectedDeratedAmpacity: number;
+    let selectedVoltageDropVolts: number;
+    let selectedVoltageDropPercent: number;
+    let selectedPowerLossWatts: number;
+    let selectedReason: string;
 
     const evaluatedSizes = CABLE_DATA_PROFILES.map((profile) => {
       // 1. Base ampacity
@@ -345,7 +345,7 @@ export default function CableSizeCalculator() {
       const xOp = (0.08 * lengthMeters) / 1000; // Standard 0.08 Ohm/km reactance
 
       // 3. Voltage drop
-      let vDrop = 0;
+      let vDrop: number;
       if (phase === 'dc') {
         vDrop = 2 * requiredCurrent * rOp;
       } else if (phase === '1phase') {
@@ -588,6 +588,10 @@ TOOLIQUE CABLE SIZING & ENGINEERING SPECIFICATION
 - Conductor Power Loss (I²R): ${sizingAnalysis.selectedPowerLossWatts.toFixed(1)} Watts
 - Recommended Circuit Breaker: ${sizingAnalysis.recommendedBreakerAmps}A MCB / MCCB
 - Short-Circuit Withstand Capacity: Safe for ${shortCircuitKa}kA @ ${faultClearanceSeconds}s fault
+
+NOTE: Indicative only. Verify derating for installation method, grouping and temperature
+against IS 3961 / IEC 60364-5-52 tables, IS 732 wiring practice and the manufacturer's datasheet.
+Consult a licensed electrician before installation.
 ===================================================`;
 
     navigator.clipboard.writeText(text);
@@ -1000,9 +1004,9 @@ TOOLIQUE CABLE SIZING & ENGINEERING SPECIFICATION
                     >
                       <option value="2.0">2.0% (Strict/Solar)</option>
                       <option value="2.5">2.5% (Sensitive)</option>
-                      <option value="3.0">3.0% (NEC/IS Standard)</option>
+                      <option value="3.0">3.0% (Lighting circuits)</option>
                       <option value="4.0">4.0% (Motor Feed)</option>
-                      <option value="5.0">5.0% (Utility Feeder)</option>
+                      <option value="5.0">5.0% (Other / power circuits)</option>
                     </select>
                   </div>
 
@@ -1537,6 +1541,14 @@ TOOLIQUE CABLE SIZING & ENGINEERING SPECIFICATION
           </div>
         </div>
       )}
+
+      <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 rounded-xl p-3">
+        <strong>Indicative sizing only.</strong> Actual current-carrying capacity depends on installation method,
+        grouping, ambient/soil temperature and insulation type — apply the derating factors and tables of IS 3961 /
+        IEC 60364-5-52 and wiring practice of IS 732, plus the cable manufacturer&apos;s datasheet. Voltage-drop guidance:
+        3% lighting / 5% other circuits. Short-circuit, earthing and protection coordination must be verified
+        separately. Consult a licensed electrician before installation.
+      </p>
     </div>
   );
 }

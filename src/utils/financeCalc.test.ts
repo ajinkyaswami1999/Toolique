@@ -5,6 +5,7 @@ import {
   calculateSip,
   calculateCagr,
   calculateTds,
+  calculateRoi,
 } from './financeCalc';
 
 describe('Financial & Taxation Benchmark Suite (GST Act, IT Act, RBI Amortization)', () => {
@@ -20,15 +21,15 @@ describe('Financial & Taxation Benchmark Suite (GST Act, IT Act, RBI Amortizatio
       expect(res.grandTotal).toBe(11800);
     });
 
-    it('calculates forward GST at 28% slab for inter-state supply (IGST)', () => {
-      const res = calculateGst(50000, 28, false, true);
+    it('calculates forward GST at the 40% slab (GST 2.0) for inter-state supply (IGST)', () => {
+      const res = calculateGst(50000, 40, false, true);
 
       expect(res.baseAmount).toBe(50000);
-      expect(res.totalGst).toBe(14000);
+      expect(res.totalGst).toBe(20000);
       expect(res.cgst).toBe(0);
       expect(res.sgst).toBe(0);
-      expect(res.igst).toBe(14000); // 100% IGST to Central
-      expect(res.grandTotal).toBe(64000);
+      expect(res.igst).toBe(20000); // 100% IGST to Central
+      expect(res.grandTotal).toBe(70000);
     });
 
     it('calculates Reverse GST (extract tax from inclusive amount)', () => {
@@ -151,6 +152,29 @@ describe('Financial & Taxation Benchmark Suite (GST Act, IT Act, RBI Amortizatio
       expect(noPan.tdsRate).toBe(20);
       expect(noPan.tdsAmount).toBe(10000);
       expect(noPan.netPayable).toBe(40000);
+    });
+  });
+  describe('TDS thresholds (FY 2025-26)', () => {
+    it('194J threshold is ₹50,000', () => {
+      expect(calculateTds(40000, '194J-Prof').tdsAmount).toBe(0);
+      expect(calculateTds(60000, '194J-Prof').tdsAmount).toBe(6000);
+    });
+    it('194H is 2% above ₹20,000', () => {
+      expect(calculateTds(25000, '194H').tdsRate).toBe(2);
+    });
+  });
+
+  describe('ROI', () => {
+    it('computes simple and annualised ROI', () => {
+      const r = calculateRoi(10000, 15000, 2);
+      expect(r.roiPercent).toBe(50);
+      expect(r.annualisedPercent).toBeCloseTo(22.47, 2);
+    });
+    it('handles edge cases', () => {
+      expect(calculateRoi(0, 100, 1).roiPercent).toBeNull();
+      expect(calculateRoi(1000, 1500, 0).annualisedPercent).toBeNull();
+      expect(calculateRoi(1000, 0, 2).annualisedPercent).toBe(-100);
+      expect(calculateRoi(1000, 1100, 0.5).shortPeriod).toBe(true);
     });
   });
 });

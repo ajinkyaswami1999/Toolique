@@ -12,7 +12,7 @@ export const additionalFaqs: Record<string, FAQItem[]> = {
     },
     {
       "question": "How does this GST calculator compute CGST and SGST?",
-      "answer": "For intra-state transactions, this calculator splits the selected GST rate equally (55% each) into Central GST (CGST) and State GST (SGST) based on standard NPCI tax rules."
+      "answer": "For intra-state transactions, this calculator splits the selected GST rate equally (50% each) into Central GST (CGST) and State GST (SGST), as GST law requires."
     },
     {
       "question": "What is the difference between CGST, SGST, IGST, and UTGST?",
@@ -56,7 +56,7 @@ export const additionalFaqs: Record<string, FAQItem[]> = {
     },
     {
       "question": "Is this tool compliant with the latest CGST rules?",
-      "answer": "Yes, our math formulas split intra-state taxes equally and calculate inter-state IGST as a single sum, conforming to NPCI/GST regulations."
+      "answer": "Yes, our math formulas split intra-state taxes equally and calculate inter-state IGST as a single sum, following the CGST/SGST/IGST rules of the GST Acts."
     },
     {
       "question": "What is the maximum GST rate u/s Indian Law?",
@@ -605,116 +605,6 @@ export const additionalFaqs: Record<string, FAQItem[]> = {
     {
       "question": "Does saving compressed images strip location and EXIF metadata?",
       "answer": "Yes, saving canvas elements automatically strips EXIF camera metadata and GPS coordinates, safeguarding your personal privacy and saving extra file space."
-    }
-  ],
-  "ImageCompressor": [
-    {
-      "question": "How does the Image Compressor work?",
-      "answer": "It reads your image using HTML5 File APIs and uses an in-browser Canvas element to scale and compress the file size locally before download."
-    },
-    {
-      "question": "Is my uploaded image uploaded to a server?",
-      "answer": "No. The entire compression process takes place in your local browser. Your private photos never leave your device, ensuring total security."
-    },
-    {
-      "question": "Which image formats are supported?",
-      "answer": "It supports standard formats including JPEG, PNG, WebP, and SVG, outputting compressed JPEG/PNG files."
-    },
-    {
-      "question": "What is the quality slider?",
-      "answer": "The quality slider controls the compression level. 80% is the sweet spot, reducing file size by 70% with no noticeable loss in visual quality."
-    },
-    {
-      "question": "Can I resize the image resolution?",
-      "answer": "Yes, you can specify a maximum width and height in pixels to resize the dimensions alongside compressing the file size."
-    },
-    {
-      "question": "Why is my compressed file larger than the original?",
-      "answer": "If you try to compress a highly optimized image with a higher quality setting (e.g. 100%), it can occasionally result in a slightly larger file size."
-    },
-    {
-      "question": "How does this compressor help SEO?",
-      "answer": "Smaller image sizes load much faster on web pages, which improves Google PageSpeed scores, page load times, and Core Web Vitals rankings."
-    },
-    {
-      "question": "Does it support bulk image compression?",
-      "answer": "Yes! Switch to the Batch Optimizer tab to upload multiple images at once and compress them in parallel with 1-click ZIP archive export."
-    },
-    {
-      "question": "Can I compress PNG files with transparency?",
-      "answer": "Yes, it compresses PNG files. If exported as JPEG, transparency is converted to a custom background color (default white). Choose WebP or PNG mode to retain alpha transparency."
-    },
-    {
-      "question": "Does it strip EXIF data?",
-      "answer": "Yes, saving compressed canvas elements automatically strips EXIF camera metadata, protecting your location privacy and saving file space."
-    },
-    {
-      "question": "What is the difference between lossy and lossless compression?",
-      "answer": "Lossy compression (JPEG, WebP) discards some image data to shrink files dramatically. Lossless compression (PNG) reduces size without losing any pixel data, yielding larger file sizes."
-    },
-    {
-      "question": "Can I convert images to WebP here?",
-      "answer": "Yes! You can convert any uploaded JPG, PNG, or HEIC photo into modern WebP format for up to 35% smaller file sizes at identical visual fidelity."
-    },
-    {
-      "question": "How do I compress images for government application forms (UPSC, SSC, Visa)?",
-      "answer": "Use the Target Size (KB) mode or click the 'Passport / Govt Form' preset. Set your target limit (e.g. 50 KB), and the studio will automatically calculate the optimal compression ratio to guarantee the file stays under the required threshold."
-    },
-    {
-      "question": "What is the maximum image file size I can upload?",
-      "answer": "Since processing runs locally on your computer's RAM, you can easily compress large raw photos up to 50 MB without uploading to any remote server."
-    },
-    {
-      "question": "Does compression affect print quality?",
-      "answer": "Highly compressed images (below 60% quality) may show pixel artifacts. Keep quality at 85%+ or use lossless PNG mode for print workflows."
-    },
-    {
-      "question": "How do I compare compression quality before downloading?",
-      "answer": "Use the interactive Before/After split slider to drag the divider across your photo and inspect fine visual details side-by-side in real time."
-    }
-  ],
-  "ImageCropper": [
-    {
-      "question": "How does the Image Cropper tool work?",
-      "answer": "It renders your image on an interactive HTML5 canvas where you can drag and resize the bounding crop box to extract any region with pixel-perfect accuracy."
-    },
-    {
-      "question": "Which aspect ratio presets are available?",
-      "answer": "The cropper supports Freeform, Square (1:1), Landscape (16:9), Stories/Reels (9:16), Standard (4:3), Photography (3:2), Portrait (2:3), and Ultrawide (21:9), plus social media templates for Instagram, YouTube, and LinkedIn."
-    },
-    {
-      "question": "Can I rotate or flip images before cropping?",
-      "answer": "Yes! You can rotate images 90 degrees clockwise or counter-clockwise, and flip horizontally or vertically with 1 click."
-    },
-    {
-      "question": "Are my images uploaded to any server?",
-      "answer": "No. All cropping and transformations happen 100% locally inside your web browser sandbox, ensuring absolute data privacy."
-    },
-    {
-      "question": "Can I crop and resize in the same workflow?",
-      "answer": "Yes! Switch to the All-in-One Studio tab to crop, resize resolution, and compress your image in a single continuous pipeline."
-    }
-  ],
-  "ImageResizer": [
-    {
-      "question": "How does the Image Resizer work?",
-      "answer": "It recalculates the pixel grid using high-quality canvas bicubic interpolation, allowing you to upscale or downscale image dimensions by exact pixels or percentage."
-    },
-    {
-      "question": "What is Aspect Ratio Lock?",
-      "answer": "Aspect Ratio Lock ensures that changing either the width or height automatically scales the other dimension proportionally, preventing stretching or distortion."
-    },
-    {
-      "question": "Can I resize by percentage?",
-      "answer": "Yes! Quick buttons (25%, 50%, 75%, 100%) and percentage controls allow fast proportional scaling."
-    },
-    {
-      "question": "Can I batch resize multiple photos at once?",
-      "answer": "Yes! The integrated Batch Optimizer tab allows uploading multiple images and resizing them all simultaneously to a maximum dimension, with instant ZIP download."
-    },
-    {
-      "question": "Which formats can I export my resized images to?",
-      "answer": "You can export in modern WebP, universal JPEG, or lossless PNG format."
     }
   ],
   "UPIQRGenerator": [
@@ -5818,47 +5708,5 @@ export const additionalFaqs: Record<string, FAQItem[]> = {
   "AMSSlotPlanner": [
   ],
   "BuildPlateUtilizationCalculator": [
-  ],
-  "QRScannerImage": [
-    {
-      "question": "How does the QR Code Scanner decode images without server uploads?",
-      "answer": "The scanner utilizes HTML5 Canvas APIs and the jsQR library to analyze raw pixel buffers directly inside your browser memory. 100% of processing happens on your local device with zero server transmission, guaranteeing complete data privacy."
-    },
-    {
-      "question": "Can I scan UPI payment QR codes and view transaction details?",
-      "answer": "Yes! When a UPI QR code (upi://pay?...) is scanned, the tool automatically parses the Payee VPA, Payee Name, Amount, Currency, and Transaction Note, and provides a 1-click button to launch your UPI app or copy the UPI ID."
-    },
-    {
-      "question": "How does Wi-Fi network QR code scanning work?",
-      "answer": "Wi-Fi QR codes (WIFI:S:...;T:...;P:...;;) are parsed into structured network name (SSID), security type (WPA/WPA2/WEP), and password fields with a show/hide password toggle and 1-click copy action."
-    },
-    {
-      "question": "Can I scan vCard contact QR codes and download .VCF files?",
-      "answer": "Yes! Contact card QR codes (BEGIN:VCARD...) are automatically extracted into Name, Organization, Phone, Email, and Address fields with a 1-click 'Download .VCF' button to save the contact directly into your device address book."
-    },
-    {
-      "question": "Can this scanner decode inverted or dark mode QR codes?",
-      "answer": "Yes. Our decoding engine executes dual inversion passes (attemptBoth), seamlessly parsing both standard black-on-white QR codes and inverted white-on-dark QR codes from dark mode apps or screenshots."
-    },
-    {
-      "question": "How does multi-pass image enhancement assist low-quality or blurry QR codes?",
-      "answer": "If initial detection fails, our engine runs automatic image enhancement passes—including high-contrast binarization, grayscale normalization, and luminance boosting—to extract and decode faint or blurry QR patterns."
-    },
-    {
-      "question": "Can I scan QR codes directly using my webcam or phone camera?",
-      "answer": "Yes! Under the 'Live Webcam Scanner' tab, you can grant browser camera permissions to scan physical QR codes in real time with an automated targeting guide, front/rear camera flip, and torch toggle."
-    },
-    {
-      "question": "Can I paste screenshots directly using Ctrl+V?",
-      "answer": "Yes! You do not need to save screenshot files to your computer. Press Ctrl+V (or Cmd+V on Mac) anywhere on the page to decode clipboard images instantly."
-    },
-    {
-      "question": "Does the scanner support calendar invites and geo-coordinates?",
-      "answer": "Yes! iCalendar (VEVENT) codes generate downloadable .ICS event invites, and Geo QR codes (geo:lat,lng) provide 1-click direct links to Google Maps navigation."
-    },
-    {
-      "question": "Are there any file size or daily calculation limits?",
-      "answer": "No. You can scan unlimited images, screenshots, and live camera streams without file size constraints, account sign-ups, or usage caps."
-    }
   ],
 };

@@ -5,6 +5,17 @@ import {
 } from 'lucide-react';
 import { downloadPdfReport } from '../utils/pdf';
 import { CopyButton, ShareWhatsApp } from '../components/common';
+import { escapeHtml } from '../utils/escapeHtml';
+import {
+  fdMaturity,
+  fdPayoutInterest,
+  tenureToDays,
+  averageInterestPerYear,
+  estimateDepositTds,
+  depositTdsThreshold,
+  DEPOSIT_TDS,
+  FD_SIMPLE_INTEREST_BELOW_DAYS,
+} from '../utils/tax/deposits';
 
 // --- Interfaces & Types ---
 type BankType = 'public' | 'private' | 'small_finance';
@@ -37,7 +48,9 @@ interface ProjectionRow {
 }
 
 // --- Centralized Bank FD Rates Database ---
-// Verified FD rates for domestic deposits under ₹2 Crores (verified as of August 2026)
+// Indicative FD card rates for domestic deposits under ₹2 crore, as last compiled in Aug 2026.
+// Banks revise rates often — always check the bank's official rate page (sourceUrl) before booking.
+const RATES_AS_OF = 'Aug 2026';
 const BankFDDatabase: BankConfig[] = [
   {
     id: 'sbi',
@@ -257,12 +270,19 @@ export default function FDCalculator() {
     return 7.0; // default fallback
   };
 
-  const currentTenureMonths = useMemo(() => {
-    if (tenureUnit === 'days') {
-      return Math.max(1, Math.round(tenure / 30));
-    }
-    return tenureUnit === 'years' ? tenure * 12 : tenure;
-  }, [tenure, tenureUnit]);
+  // Exact tenure in days (calendar arithmetic from the start date) drives the interest maths;
+  // whole months are only used to pick the bank's rate band.
+  const tenureDays = useMemo(() => {
+    const start = new Date(startDate);
+    return Math.max(1, tenureToDays(tenure, tenureUnit, Number.isNaN(start.getTime()) ? new Date() : start));
+  }, [tenure, tenureUnit, startDate]);
+
+  const currentTenureMonths = useMemo(() => Math.max(0, Math.floor(tenureDays / (365 / 12))), [tenureDays]);
+
+  // Maturity helper shared by every view: cumulative = quarterly compounding (simple interest under
+  // 6 months); payout FDs = simple interest paid out, principal returned at maturity.
+  const maturityFor = (P: number, ratePct: number, days: number = tenureDays) =>
+    payoutFreq === 'maturity' ? fdMaturity(P, ratePct, days).maturityValue : P + fdPayoutInterest(P, ratePct, days);
 
   // Resolve current active interest rate
   const resolvedRate = useMemo(() => {
@@ -274,60 +294,35 @@ export default function FDCalculator() {
   const calculations = useMemo(() => {
     const P = principal;
     const r = resolvedRate / 100;
-    const totalMonths = currentTenureMonths;
-    const t = totalMonths / 12;
-
-    // Convert tenure for compounding
-    // In India, FD compounding is quarterly: n = 4
+    const t = tenureDays / 365;
     const n = 4;
+    const cumulative = fdMaturity(P, resolvedRate, tenureDays);
+    const usesSimple = cumulative.method === 'simple';
 
-    let maturityValue = 0;
-    let interest = 0;
+    // Cumulative FD: quarterly compounding (simple interest for tenures under 6 months).
+    // Non-cumulative: interest paid out periodically (simple interest), principal returned at maturity.
+    const interest = payoutFreq === 'maturity' ? cumulative.interest : fdPayoutInterest(P, resolvedRate, tenureDays);
 
-    if (payoutFreq === 'maturity') {
-      // Cumulative FD: compounding quarterly
-      maturityValue = P * Math.pow(1 + r / n, n * t);
-      interest = maturityValue - P;
-    } else {
-      // Non-Cumulative: Interest paid periodically, principal returned intact at maturity
-      let periodicPayoutAmount = 0;
-      if (payoutFreq === 'monthly') {
-        // Monthly payout: P * r / 12
-        periodicPayoutAmount = P * (resolvedRate / 100 / 12);
-        interest = periodicPayoutAmount * totalMonths;
-      } else if (payoutFreq === 'quarterly') {
-        periodicPayoutAmount = P * (resolvedRate / 100 / 4);
-        interest = periodicPayoutAmount * (totalMonths / 3);
-      } else if (payoutFreq === 'half_yearly') {
-        periodicPayoutAmount = P * (resolvedRate / 100 / 2);
-        interest = periodicPayoutAmount * (totalMonths / 6);
-      } else {
-        // Annual
-        periodicPayoutAmount = P * (resolvedRate / 100);
-        interest = periodicPayoutAmount * (totalMonths / 12);
-      }
-      maturityValue = P + interest;
-    }
-
-    const simpleYield = (interest / P) * 100;
+    const simpleYield = P > 0 ? (interest / P) * 100 : 0;
 
     // Calculate expected maturity date
     const start = new Date(startDate);
-    start.setMonth(start.getMonth() + totalMonths);
+    start.setDate(start.getDate() + tenureDays);
     const maturityDateStr = start.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
     // Build year-by-year projections ledger
     const yearByYear: ProjectionRow[] = [];
-    const totalYears = Math.max(1, Math.ceil(totalMonths / 12));
+    const totalYears = Math.max(1, Math.ceil(t - 1e-9));
     let opening = P;
     for (let yr = 1; yr <= totalYears; yr++) {
-      let yrInterest = 0;
+      let yrInterest: number;
+      const yrEnd = Math.min(yr, t);
       if (payoutFreq === 'maturity') {
-        const yrMaturity = P * Math.pow(1 + r / n, n * (yr));
-        const prevMaturity = P * Math.pow(1 + r / n, n * (yr - 1));
+        const yrMaturity = usesSimple ? P * (1 + r * yrEnd) : P * Math.pow(1 + r / n, n * yrEnd);
+        const prevMaturity = usesSimple ? P * (1 + r * (yr - 1)) : P * Math.pow(1 + r / n, n * (yr - 1));
         yrInterest = yrMaturity - prevMaturity;
       } else {
-        yrInterest = P * (resolvedRate / 100);
+        yrInterest = P * r * (yrEnd - (yr - 1));
       }
       yearByYear.push({
         period: `Year ${yr}`,
@@ -338,44 +333,32 @@ export default function FDCalculator() {
       opening = payoutFreq === 'maturity' ? opening + yrInterest : P;
     }
 
-    // TDS Estimator checks (Section 194A: TDS at 10% if interest exceeds ₹40k or ₹50k for seniors)
-    const threshold = customerType === 'senior' ? 50000 : 40000;
-    const annualInterestVal = interest / t;
-    const tdsDeducted = annualInterestVal > threshold ? annualInterestVal * 0.10 : 0;
+    // TDS u/s 194A (FY 2025-26): 10% when one bank's interest in an FY exceeds ₹50,000 (₹1,00,000 for seniors).
+    const annualInterestVal = averageInterestPerYear(interest, t);
+    const tdsDeducted = estimateDepositTds(annualInterestVal, customerType === 'senior');
     const netTaxLiability = annualInterestVal * (taxSlabPct / 100);
 
     return {
       interest: Math.round(interest),
-      maturityValue: Math.round(payoutFreq === 'maturity' ? maturityValue : P),
+      maturityValue: Math.round(payoutFreq === 'maturity' ? cumulative.maturityValue : P),
       simpleYield: parseFloat(simpleYield.toFixed(2)),
       maturityDate: maturityDateStr,
       yearByYear,
       tdsDeducted: Math.round(tdsDeducted),
       netTaxLiability: Math.round(netTaxLiability),
-      annualInterestVal: Math.round(annualInterestVal)
+      annualInterestVal: Math.round(annualInterestVal),
+      method: payoutFreq === 'maturity' ? cumulative.method : ('simple' as const)
     };
-  }, [principal, resolvedRate, currentTenureMonths, payoutFreq, startDate, customerType, taxSlabPct]);
+  }, [principal, resolvedRate, tenureDays, payoutFreq, startDate, customerType, taxSlabPct]);
 
   // --- REVERSE SOLVER: Solve for Target Maturity ---
   const reverseSolverResults = useMemo(() => {
     if (calcMode !== 'reverse') return null;
 
-    const r = resolvedRate / 100;
-    const totalMonths = currentTenureMonths;
-    const t = totalMonths / 12;
-    const n = 4;
-
-    // P = Maturity / (1 + r/n)^(n*t)
-    let requiredPrincipal = 0;
-    if (payoutFreq === 'maturity') {
-      requiredPrincipal = targetAmount / Math.pow(1 + r / n, n * t);
-    } else {
-      // In non-cumulative, maturity is principal + periodic payouts, but we assume
-      // the user wants the principal returned intact. Let's solve for the principal P
-      // that yields targetAmount at maturity (i.e. P + total interest = targetAmount).
-      // A = P * (1 + r * t)
-      requiredPrincipal = targetAmount / (1 + r * t);
-    }
+    // Maturity is linear in principal, so P = target / maturity(₹1).
+    // For payout FDs this solves P + total interest paid out = target.
+    const perRupee = maturityFor(1, resolvedRate);
+    const requiredPrincipal = perRupee > 0 ? targetAmount / perRupee : 0;
 
     const estInterest = targetAmount - requiredPrincipal;
 
@@ -383,7 +366,8 @@ export default function FDCalculator() {
       requiredPrincipal: Math.round(requiredPrincipal),
       estInterest: Math.round(estInterest)
     };
-  }, [calcMode, targetAmount, resolvedRate, currentTenureMonths, payoutFreq]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- maturityFor only depends on payoutFreq/tenureDays
+  }, [calcMode, targetAmount, resolvedRate, tenureDays, payoutFreq]);
 
   // --- MONTHLY INCOME PLANNER SOLVER ---
   const monthlyIncomeResults = useMemo(() => {
@@ -392,7 +376,7 @@ export default function FDCalculator() {
     // Monthly income = P * r / 12
     // P = Monthly income * 12 / r
     const r = resolvedRate / 100;
-    const requiredPrincipal = desiredMonthlyIncome * 12 / r;
+    const requiredPrincipal = r > 0 ? desiredMonthlyIncome * 12 / r : 0;
     const annualPayout = desiredMonthlyIncome * 12;
 
     return {
@@ -407,15 +391,14 @@ export default function FDCalculator() {
 
     // Splits principal across 5 FDs with staggered tenures: 1, 2, 3, 4, 5 years
     const stepPrincipal = principal / 5;
-    const n = 4; // quarterly compounded
     let totalMaturity = 0;
     let totalInterest = 0;
 
     const steps = [1, 2, 3, 4, 5].map((yr) => {
       const stepMonths = yr * 12;
       const rateVal = lookupRate(bankId, stepMonths, customerType);
-      const r = rateVal / 100;
-      const maturity = stepPrincipal * Math.pow(1 + r / n, n * yr);
+      const matDays = tenureToDays(yr, 'years', new Date(startDate));
+      const maturity = fdMaturity(stepPrincipal, rateVal, matDays).maturityValue;
       const interestVal = maturity - stepPrincipal;
 
       totalMaturity += maturity;
@@ -446,17 +429,7 @@ export default function FDCalculator() {
     return BankFDDatabase.map((b) => {
       const rateVal = lookupRate(b.id, currentTenureMonths, customerType);
       const P = principal;
-      const t = currentTenureMonths / 12;
-      const n = 4;
-
-      let maturity = 0;
-      if (payoutFreq === 'maturity') {
-        maturity = P * Math.pow(1 + (rateVal / 100) / n, n * t);
-      } else {
-        // Non-cumulative payout
-        const totalInterest = P * (rateVal / 100) * t;
-        maturity = P + totalInterest;
-      }
+      const maturity = maturityFor(P, rateVal);
 
       return {
         ...b,
@@ -467,22 +440,14 @@ export default function FDCalculator() {
     })
     .filter(b => filterType === 'all' || b.type === filterType)
     .sort((a, b) => b.rate - a.rate);
-  }, [currentTenureMonths, customerType, principal, filterType, payoutFreq]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- maturityFor only depends on payoutFreq/tenureDays
+  }, [currentTenureMonths, tenureDays, customerType, principal, filterType, payoutFreq]);
 
   // --- Rate Difference Gap Estimator ---
   const rateDifferenceMetrics = useMemo(() => {
     const P = principal;
-    const totalMonths = currentTenureMonths;
-    const t = totalMonths / 12;
-    const n = 4;
-
-    // Bank Maturity
-    const rBank = resolvedRate / 100;
-    const maturityBank = payoutFreq === 'maturity' ? P * Math.pow(1 + rBank / n, n * t) : P + (P * rBank * t);
-
-    // Compared Maturity
-    const rComp = rateDiffCompareVal / 100;
-    const maturityComp = payoutFreq === 'maturity' ? P * Math.pow(1 + rComp / n, n * t) : P + (P * rComp * t);
+    const maturityBank = maturityFor(P, resolvedRate);
+    const maturityComp = maturityFor(P, rateDiffCompareVal);
 
     const diff = Math.abs(maturityBank - maturityComp);
 
@@ -491,30 +456,22 @@ export default function FDCalculator() {
       compMaturity: Math.round(maturityComp),
       difference: Math.round(diff)
     };
-  }, [principal, currentTenureMonths, resolvedRate, rateDiffCompareVal, payoutFreq]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- maturityFor only depends on payoutFreq/tenureDays
+  }, [principal, tenureDays, resolvedRate, rateDiffCompareVal, payoutFreq]);
 
   // --- Popular deposit levels comparison table ---
   const popularLevelComparisons = useMemo(() => {
     const levels = [100000, 200000, 500000, 1000000, 2000000, 5000000, 10000000];
-    const totalMonths = currentTenureMonths;
-    const t = totalMonths / 12;
-    const n = 4;
-    const r = resolvedRate / 100;
-
     return levels.map((lvl) => {
-      let maturity = 0;
-      if (payoutFreq === 'maturity') {
-        maturity = lvl * Math.pow(1 + r / n, n * t);
-      } else {
-        maturity = lvl + (lvl * r * t);
-      }
+      const maturity = maturityFor(lvl, resolvedRate);
       return {
         deposit: lvl,
         interest: Math.round(payoutFreq === 'maturity' ? maturity - lvl : maturity - lvl),
         maturity: Math.round(payoutFreq === 'maturity' ? maturity : lvl)
       };
     });
-  }, [currentTenureMonths, resolvedRate, payoutFreq]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- maturityFor only depends on payoutFreq/tenureDays
+  }, [tenureDays, resolvedRate, payoutFreq]);
 
   // --- Export Actions Handlers ---
   const getReportText = () => {
@@ -522,8 +479,8 @@ export default function FDCalculator() {
 ----------------------------------------------
 Selected Bank       : ${activeBank.name}
 Customer Type       : ${customerType === 'senior' ? 'Senior Citizen (+0.50% benefit)' : 'General Citizen'}
-Deposit Type        : ${payoutFreq === 'maturity' ? 'Cumulative (compounded quarterly)' : `Non-Cumulative (${payoutFreq} payout)`}
-Tenure Period       : ${tenure} ${tenureUnit} (${currentTenureMonths} Months)
+Deposit Type        : ${payoutFreq === 'maturity' ? 'Cumulative (quarterly compounding; simple interest under 6 months)' : `Non-Cumulative (${payoutFreq} payout)`}
+Tenure Period       : ${tenure} ${tenureUnit} (${tenureDays} days)
 FD Interest Rate    : ${resolvedRate}% p.a.
 Maturity Date       : ${calculations.maturityDate}
 ----------------------------------------------
@@ -532,7 +489,8 @@ Estimated Interest  : ₹${calculations.interest.toLocaleString('en-IN')}
 FINAL MATURITY VALUE: ₹${calculations.maturityValue.toLocaleString('en-IN')}
 Effective yield     : ${calculations.simpleYield}%
 ----------------------------------------------
-Potential TDS (10%) : ₹${calculations.tdsDeducted.toLocaleString('en-IN')} (if applicable)`;
+Potential TDS (10%) : ₹${calculations.tdsDeducted.toLocaleString('en-IN')} (if interest from this bank in an FY exceeds ₹${depositTdsThreshold(customerType === 'senior').toLocaleString('en-IN')} — ${DEPOSIT_TDS.fyLabel})
+Rates are indicative (as of ${RATES_AS_OF}) — check the bank.`;
   };
 
   const exportCSV = () => {
@@ -566,10 +524,10 @@ Potential TDS (10%) : ₹${calculations.tdsDeducted.toLocaleString('en-IN')} (if
         </head>
         <body>
           <h2>FD MATURITY CLEARANCE</h2>
-          <div class="row"><span>Selected Bank</span><span>${activeBank.name}</span></div>
+          <div class="row"><span>Selected Bank</span><span>${escapeHtml(activeBank.name)}</span></div>
           <div class="row"><span>Deposit Principal</span><span>₹${principal.toLocaleString('en-IN')}</span></div>
-          <div class="row"><span>Tenure</span><span>${tenure} ${tenureUnit}</span></div>
-          <div class="row"><span>Interest rate</span><span>${resolvedRate}%</span></div>
+          <div class="row"><span>Tenure</span><span>${escapeHtml(tenure)} ${escapeHtml(tenureUnit)} (${tenureDays} days)</span></div>
+          <div class="row"><span>Interest rate</span><span>${escapeHtml(resolvedRate)}% (indicative — confirm with the bank)</span></div>
           <div class="row total"><span>Maturity Value</span><span>₹${calculations.maturityValue.toLocaleString('en-IN')}</span></div>
           <script>window.print(); window.close();</script>
         </body>
@@ -596,7 +554,7 @@ Potential TDS (10%) : ₹${calculations.tdsDeducted.toLocaleString('en-IN')} (if
         { label: 'Bank Name', value: activeBank.name },
         { label: 'Customer Category', value: customerType === 'senior' ? 'Senior Citizen' : 'General Citizen' },
         { label: 'Deposit Scheme', value: payoutFreq === 'maturity' ? 'Cumulative (Quarterly Compounding)' : `Non-Cumulative (${payoutFreq})` },
-        { label: 'Booking Tenure', value: `${tenure} ${tenureUnit} (${currentTenureMonths} Months)` },
+        { label: 'Booking Tenure', value: `${tenure} ${tenureUnit} (${tenureDays} days)` },
         { label: 'Annual Interest Rate', value: `${resolvedRate}% p.a.` },
         { label: 'Maturity Date', value: calculations.maturityDate },
         { label: 'Invested Principal', value: `₹${principal.toLocaleString('en-IN')}` },
@@ -624,7 +582,9 @@ Potential TDS (10%) : ₹${calculations.tdsDeducted.toLocaleString('en-IN')} (if
       ],
       disclaimers: [
         'Fixed Deposit domestic interest rates are set independently by respective Indian commercial banks.',
-        'Calculations follow standard RBI compounding guidelines (compounded quarterly for cumulative FDs).',
+        'Assumes quarterly compounding for cumulative FDs of 6 months or more and simple interest for shorter tenures (common Indian bank practice; your bank may differ).',
+        `Bank rates are indicative, compiled ${RATES_AS_OF}; check the bank's official page before booking.`,
+        `TDS u/s 194A (${DEPOSIT_TDS.fyLabel}): 10% if interest from one bank in an FY exceeds ₹50,000 (₹1,00,000 for senior citizens); 20% without PAN.`,
         'TDS liability depends on individual tax bracket and total interest earned across bank branches.',
       ],
       fileName: `FD_Maturity_Report_${Date.now()}.pdf`,
@@ -806,7 +766,7 @@ Potential TDS (10%) : ₹${calculations.tdsDeducted.toLocaleString('en-IN')} (if
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-zinc-400 uppercase block">Compounding</label>
                 <div className="p-2 border rounded text-xs font-bold text-zinc-500 bg-transparent select-none">
-                  {payoutFreq === 'maturity' ? 'Quarterly' : 'Simple Interest'}
+                  {payoutFreq === 'maturity' ? (tenureDays < FD_SIMPLE_INTEREST_BELOW_DAYS ? 'Simple (< 6 months)' : 'Quarterly') : 'Simple Interest'}
                 </div>
               </div>
             </div>
@@ -940,14 +900,14 @@ Potential TDS (10%) : ₹${calculations.tdsDeducted.toLocaleString('en-IN')} (if
               </div>
               <div className="bg-zinc-900/50 p-3 rounded-xl border border-zinc-850/40">
                 <span className="text-[8px] text-zinc-400 font-extrabold uppercase block">Compounding</span>
-                <span className="text-xs font-black font-mono text-indigo-400 mt-1 block">{payoutFreq === 'maturity' ? 'Quarterly' : 'Simple'}</span>
+                <span className="text-xs font-black font-mono text-indigo-400 mt-1 block">{calculations.method === 'quarterly' ? 'Quarterly' : 'Simple'}</span>
               </div>
             </div>
 
             {/* TDS Tax alerts warning */}
             <div className="p-4 rounded-xl bg-zinc-900/40 border border-zinc-850/40 text-xs text-zinc-400 space-y-2">
               <div className="flex justify-between items-center border-b border-zinc-800 pb-1.5 mb-1.5">
-                <div className="font-bold text-white uppercase tracking-wider text-[9px]">Tax & TDS Estimation (FY 2026-27)</div>
+                <div className="font-bold text-white uppercase tracking-wider text-[9px]">Tax & TDS Estimate (TDS rules: {DEPOSIT_TDS.fyLabel})</div>
                 <select
                   value={taxSlabPct}
                   onChange={(e) => setTaxSlabPct(parseInt(e.target.value))}
@@ -965,7 +925,7 @@ Potential TDS (10%) : ₹${calculations.tdsDeducted.toLocaleString('en-IN')} (if
                 <span className="font-mono text-zinc-300 font-bold">₹{calculations.annualInterestVal.toLocaleString('en-IN')}/yr</span>
               </div>
               <div className="flex justify-between">
-                <span>Potential TDS (10% standard rate):</span>
+                <span>Potential TDS (10% if &gt; ₹{depositTdsThreshold(customerType === 'senior').toLocaleString('en-IN')}/FY per bank):</span>
                 <span className="font-mono text-rose-450 font-bold">₹{calculations.tdsDeducted.toLocaleString('en-IN')}</span>
               </div>
               <div className="flex justify-between">
@@ -1016,7 +976,7 @@ Potential TDS (10%) : ₹${calculations.tdsDeducted.toLocaleString('en-IN')} (if
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-zinc-150 dark:border-zinc-850 pb-3">
           <div>
             <h3 className="text-xs font-black text-zinc-900 dark:text-white uppercase tracking-wider block">Compare Fixed Deposit Rates</h3>
-            <p className="text-[10px] text-zinc-450 mt-0.5">Calculated dynamically for your selected deposit amount and tenure</p>
+            <p className="text-[10px] text-zinc-450 mt-0.5">Indicative card rates (compiled {RATES_AS_OF}, deposits under ₹2 crore) — rates change often, so check the bank before booking.</p>
           </div>
           <div className="flex bg-zinc-100 dark:bg-zinc-900 p-0.5 rounded-lg border border-zinc-200 dark:border-zinc-800">
             <button onClick={() => setFilterType('all')} className={`px-2 py-1 text-[9px] font-bold rounded-md transition ${filterType === 'all' ? 'bg-teal-600 text-white' : 'text-zinc-500'}`}>All Banks</button>
@@ -1201,7 +1161,7 @@ Potential TDS (10%) : ₹${calculations.tdsDeducted.toLocaleString('en-IN')} (if
           <span>Statutory FD Calculation Disclaimers</span>
         </h4>
         <p className="text-xs leading-relaxed text-zinc-550 dark:text-zinc-400">
-          ⚠️ <strong>Disclaimers & Conditions:</strong> Fixed Deposit domestic interest rates, premature closure penalties (usually 0.50% - 1% rate deduction), and loan eligibility are determined independently by respective Indian banks and are subject to change. Calculations are illustrative estimates based on RBI compounding guidelines. Users are advised to confirm final rates with their bank before booking accounts.
+          ⚠️ <strong>Disclaimers & Conditions:</strong> Fixed Deposit domestic interest rates, premature closure penalties (usually 0.50% - 1% rate deduction), and loan eligibility are determined independently by respective Indian banks and are subject to change. Calculations are illustrative estimates assuming quarterly compounding (simple interest below 6 months). Bank rates shown are indicative as of {RATES_AS_OF}. Users are advised to confirm final rates with their bank before booking accounts.
         </p>
       </div>
     </div>

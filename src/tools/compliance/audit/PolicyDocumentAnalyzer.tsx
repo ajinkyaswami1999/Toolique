@@ -1,3 +1,4 @@
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import { useState, useMemo } from 'react';
 import {
   FileText,
@@ -108,13 +109,14 @@ export default function PolicyDocumentAnalyzer() {
   }, [policyText]);
 
   const handleCopySnippet = (snippet: string, id: string) => {
-    navigator.clipboard.writeText(snippet);
+    void navigator.clipboard.writeText(snippet);
     setCopiedSnippet(id);
     setTimeout(() => setCopiedSnippet(null), 2000);
   };
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="keyword heuristics. Keyword matches do not show that a policy meets any law or standard" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-purple-500/5 dark:bg-purple-500/10 border-purple-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">

@@ -7,7 +7,7 @@ export const mediaTools: Tool[] = [
     name: 'QR Code Generator & Studio',
     category: 'social',
     shortDescription: 'Generate custom QR codes for URLs, Wi-Fi, UPI Payments, vCard contacts, WhatsApp, and events in high-res PNG, SVG vector, and PDF formats.',
-    metaDescription: 'Free online QR Code Generator & Studio. Create custom QR codes for URLs, Wi-Fi passwords, UPI payments, vCards, and WhatsApp with gradients, center logos, and vector SVG/PNG downloads.',
+    metaDescription: 'Free QR code generator. Create custom QR codes for URLs, Wi-Fi, UPI payments, vCards and WhatsApp with colours, centre logos and SVG/PNG downloads.',
     keywords: [
       'QR Code Generator',
       'custom QR code maker',
@@ -64,8 +64,8 @@ export const mediaTools: Tool[] = [
     name: 'Image Studio & Optimizer',
     category: 'image',
     shortDescription: 'Crop, Resize, Compress & Convert PNG, JPG, WebP, and HEIC images with 100% browser privacy.',
-    metaTitle: 'Image Studio & Optimizer – Crop, Resize, Compress & Convert Online',
-    metaDescription: 'All-in-one in-browser Image Studio. Crop, resize, compress to exact KB limits, convert between PNG, JPG, WebP & HEIC, rotate, and batch process with 100% private client-side processing.',
+    metaTitle: 'Image Studio – Crop, Resize, Compress & Convert Online',
+    metaDescription: 'All-in-one in-browser image studio. Crop, resize, compress to KB limits, convert HEIC, PNG, JPG and WebP, rotate and batch process. No uploads.',
     keywords: [
       'Image Studio',
       'Image Optimizer',
@@ -235,8 +235,8 @@ export const mediaTools: Tool[] = [
   "name": "Add Watermark to Image",
   "category": "image",
   "shortDescription": "Add text or logo image watermarks to protect your photos with custom opacity, live font styling, 9-point grid or tiled repeating positioning, and bulk ZIP export.",
-  "metaTitle": "Add Watermark to Image Online – Free Bulk Photo Watermarker | Toolique",
-  "metaDescription": "Watermark photos online for free in bulk. Protect your images with custom text or transparent PNG logos, adjustable opacity, 9-point positioning, or full tiled repeating patterns. 100% private in-browser processing with single or batch ZIP download.",
+  "metaTitle": "Add Watermark to Image Online – Free Bulk Watermarker",
+  "metaDescription": "Watermark photos in bulk for free with custom text or PNG logos, adjustable opacity, 9-point positioning or tiled patterns. Runs in your browser; ZIP download.",
   "keywords": [
     "Add Watermark to Image",
     "Watermark photo online",
@@ -330,8 +330,8 @@ export const mediaTools: Tool[] = [
   "name": "Blur Image",
   "category": "image",
   "shortDescription": "Apply Gaussian blur or pixelate mosaic censorship to multiple photos in bulk with adjustable radius, selective privacy box, and portrait bokeh modes.",
-  "metaTitle": "Blur Image Online – Free Bulk Photo Blur & Privacy Redaction | Toolique",
-  "metaDescription": "Blur photos online in bulk or redact sensitive faces, documents, and license plates with Gaussian blur and pixelate mosaic filters. 100% private in-browser processing with ZIP download.",
+  "metaTitle": "Blur Image Online – Free Bulk Photo Blur & Redaction",
+  "metaDescription": "Blur photos in bulk or redact faces, documents and licence plates with Gaussian blur and pixelate filters. Processed in your browser with ZIP download.",
   "keywords": [
     "Blur Image",
     "Blur photo online",
@@ -463,8 +463,8 @@ export const mediaTools: Tool[] = [
   "name": "Image Metadata Viewer",
   "category": "image",
   "shortDescription": "View image specifications and decode EXIF, TIFF, and GPS geolocation metadata from camera photos locally in your browser.",
-  "metaTitle": "Image Metadata Viewer Online – Free EXIF & GPS Location Inspector | Toolique",
-  "metaDescription": "View image metadata, camera specifications, and EXIF headers online for free. Read shutter speed, aperture, ISO, lens model, and embedded GPS map coordinates with 100% private in-browser decoding.",
+  "metaTitle": "Image Metadata Viewer – Free EXIF & GPS Inspector",
+  "metaDescription": "View image EXIF metadata for free: shutter speed, aperture, ISO, lens model, camera and embedded GPS coordinates. Decoded in your browser, never uploaded.",
   "keywords": [
     "Image Metadata Viewer",
     "Read EXIF online",
@@ -632,8 +632,8 @@ export const mediaTools: Tool[] = [
   "name": "Convert Multiple Images to ZIP",
   "category": "image",
   "shortDescription": "Professional client-side Image Archive Studio: batch convert (JPG, PNG, WebP, AVIF, BMP), resize, deduplicate via SHA-256, and package into encrypted/ZIP64/split ZIPs.",
-  "metaTitle": "Image Archive Studio & Images to ZIP Converter (AES, WebP, ZIP64) | Toolique",
-  "metaDescription": "100% private client-side Image Archive & Batch Processing Studio. Convert PNG, JPG, WebP, AVIF, BMP, detect SHA-256 duplicates, strip EXIF/GPS metadata, and generate DEFLATE, ZIP64, AES-encrypted, or split ZIP files directly in your browser.",
+  "metaTitle": "Images to ZIP – Batch Convert & AES-Encrypted ZIP",
+  "metaDescription": "Batch convert PNG, JPG, WebP, AVIF and BMP, remove duplicates, strip EXIF/GPS and create ZIP64, AES-encrypted or split ZIP files in your browser.",
   "keywords": [
     "multiple images to zip file online",
     "image to zip file",
@@ -732,7 +732,7 @@ export const mediaTools: Tool[] = [
     name: 'PDF Merge',
     category: 'pdf',
     shortDescription: 'Combine multiple PDF files into a single document client-side with pagination & custom page ranges.',
-    metaDescription: 'Free 100% client-side PDF Merge tool. Combine multiple PDF documents, rearrange pages, set custom page ranges, normalize page sizes (A4/Letter), and add unified pagination without uploading files to any server.',
+    metaDescription: 'Merge PDFs free in your browser. Combine files, rearrange pages, pick page ranges, normalise page sizes (A4/Letter) and add page numbers. No uploads.',
     keywords: [
       'Merge PDF',
       'Combine PDF files',
@@ -864,7 +864,7 @@ export const mediaTools: Tool[] = [
     name: 'PDF Split',
     category: 'pdf',
     shortDescription: 'Extract specific pages, partition by custom ranges, burst into fixed chunks, or split odd/even duplex client-side.',
-    metaDescription: 'Free 100% client-side PDF Split & Page Slicing tool. Extract individual pages with visual thumbnails, split by custom page ranges, burst into fixed chunks, or separate odd and even pages securely in your browser without uploading to any server.',
+    metaDescription: 'Split PDFs free in your browser. Extract pages with thumbnails, split by custom ranges, burst into fixed chunks or separate odd and even pages. No uploads.',
     keywords: [
       'Split PDF',
       'Extract pages from PDF',
@@ -925,7 +925,7 @@ export const mediaTools: Tool[] = [
     name: 'PDF Compressor',
     category: 'pdf',
     shortDescription: 'Reduce PDF file size client-side with target size budgeting, extreme compression & grayscale conversion.',
-    metaDescription: 'Free 100% client-side PDF Compressor. Shrink heavy PDF files, target specific KB budgets (≤100KB, ≤200KB, ≤500KB), apply grayscale conversion, and optimize image DPI locally in your browser without uploading to any server.',
+    metaDescription: 'Compress PDFs in your browser to target sizes like 100, 200 or 500 KB with grayscale and DPI control. Pages are re-rendered as images. No uploads.',
     keywords: [
       'Compress PDF',
       'Reduce PDF size',
@@ -950,7 +950,7 @@ export const mediaTools: Tool[] = [
     faqs: [
       {
         question: 'Are my confidential documents uploaded to any remote server for compression?',
-        answer: 'No. All rasterization, JPEG quantization, grayscale conversion, and binary stream packing execute 100% locally inside your web browser using WebAssembly. No files or images are ever transmitted over the network.'
+        answer: 'No. Rendering, JPEG re-encoding, grayscale conversion and PDF packing run entirely in your browser. Your file is never uploaded (only standard font/character-map data may be fetched from a CDN).'
       },
       {
         question: 'How do I compress a PDF to fit strict upload limits (e.g., under 100 KB, 200 KB, or 500 KB)?',
@@ -962,7 +962,7 @@ export const mediaTools: Tool[] = [
       },
       {
         question: 'Will text remain readable after compression?',
-        answer: 'Yes. The compression profiles are calibrated to preserve optical character legibility, ensuring numbers, signatures, and body copy remain clear even at high compression ratios.'
+        answer: 'Text stays visually readable at the Balanced and Studio profiles, but every page is re-rendered as a JPEG image, so text is no longer selectable or searchable and links, forms and bookmarks are removed. If the re-encoded file would be larger than the original, the tool keeps your original file instead.'
       },
       {
         question: 'Is there a limit on the PDF file size I can upload for compression?',
@@ -986,7 +986,7 @@ export const mediaTools: Tool[] = [
     name: 'PDF Page Remover',
     category: 'pdf',
     shortDescription: 'Delete selected pages from a PDF document visually with range presets, strikethrough previews & zero server uploads.',
-    metaDescription: 'Free 100% client-side PDF Page Remover. Delete unwanted, duplicate, or blank pages from your PDF visually using interactive thumbnails, range filters, and quick presets directly in your browser without uploading to any server.',
+    metaDescription: 'Delete unwanted, duplicate or blank pages from a PDF using thumbnails, range filters and presets. Free and processed in your browser with no uploads.',
     keywords: [
       'Delete pages from PDF',
       'Remove PDF pages',
@@ -1046,7 +1046,7 @@ export const mediaTools: Tool[] = [
     name: 'PDF Page Reorder',
     category: 'pdf',
     shortDescription: 'Rearrange PDF page sequences visually via fluid drag & drop, duplex interleaving & reverse sorting client-side.',
-    metaDescription: 'Free 100% client-side PDF Page Reorder & Organizer. Rearrange PDF pages with fluid drag & drop, 1-click sequence reversal, duplex sheet interleaving, and custom sorting in your browser without uploading to any server.',
+    metaDescription: 'Reorder PDF pages free with drag and drop, one-click reversal, duplex scan interleaving and custom sorting. Processed in your browser with no uploads.',
     keywords: [
       'Reorder PDF pages',
       'Rearrange PDF pages',
@@ -1086,7 +1086,7 @@ export const mediaTools: Tool[] = [
       },
       {
         question: 'Does rearranging pages degrade visual quality or remove text searchability?',
-        answer: 'No. Native pdf-lib page cloning is lossless, preserving all text layers, vector curves, bookmarks, and font embeddings with 100% precision.'
+        answer: 'No. Pages are copied with pdf-lib without re-rendering, so text, vector graphics, images and fonts are preserved exactly. Document-level extras such as bookmarks (outlines) are not carried over.'
       }
     ],
     sections: [
@@ -1107,7 +1107,7 @@ export const mediaTools: Tool[] = [
     category: 'pdf',
     shortDescription: 'Rotate PDF pages visually with 90° CW, 90° CCW, 180° flip, batch odd/even filters, and lossless export.',
     metaTitle: 'Rotate PDF Pages Online Free – Permanent Visual PDF Rotator',
-    metaDescription: 'Rotate individual or all pages of a PDF visually in your browser. Supports 90° clockwise, 90° counter-clockwise, 180° flip, odd/even batch filters, and lossless 100% private client-side export.',
+    metaDescription: 'Rotate single or all PDF pages 90° or 180° with odd/even filters. Lossless: only the page rotation flag changes. Processed in your browser, no uploads.',
     keywords: [
       'Rotate PDF',
       'Rotate PDF pages',
@@ -1181,9 +1181,9 @@ export const mediaTools: Tool[] = [
     slug: 'pdf-password-protect',
     name: 'PDF Password Protect',
     category: 'pdf',
-    shortDescription: 'Encrypt PDF files with open passwords, granular ISO 32000 permissions, and 100% in-browser privacy.',
-    metaTitle: 'Password Protect PDF Online Free – Encrypt & Secure PDF Documents',
-    metaDescription: 'Encrypt your PDF documents with secure passwords directly in your browser. Configure granular permissions for printing, copying, and form filling with 100% private client-side encryption.',
+    shortDescription: 'Add an open password and print/copy permissions to a PDF in your browser (RC4 40-bit, pages converted to images).',
+    metaTitle: 'Password Protect PDF Online Free – Add a PDF Password',
+    metaDescription: 'Add an open password and print/copy permissions to a PDF in your browser. Uses basic RC4 40-bit encryption; pages are converted to images. No uploads.',
     keywords: [
       'Password protect PDF',
       'Encrypt PDF online free',
@@ -1201,7 +1201,7 @@ export const mediaTools: Tool[] = [
     icon: 'Lock',
     howToUse: [
       'Upload or drag & drop your PDF file into the secure workspace (100% in-browser encryption, zero cloud uploads).',
-      'Enter an Open / User password or click "Generate Strong Password" to auto-create a 16-character high-entropy key.',
+      'Enter an Open / User password or click "Generate Strong Password" to auto-create a random 16-character password.',
       'Confirm the password and monitor the real-time strength meter.',
       'Select a security profile (Maximum, Standard, Fillable, or Custom) to configure granular permissions for printing, content copying, editing, and form annotations.',
       'Choose your render quality preset (Standard 150 DPI, High 200 DPI, or Ultra 300 DPI) and click "Encrypt & Lock PDF".',
@@ -1210,11 +1210,11 @@ export const mediaTools: Tool[] = [
     faqs: [
       {
         question: 'Are my files and passwords uploaded to any cloud server during encryption?',
-        answer: 'Never. All PDF parsing, rendering, and cryptographic encryption occur 100% inside your browser memory using local WebAssembly and JavaScript. No document bytes or password strings are ever sent over the network.'
+        answer: 'No. PDF parsing, rendering and encryption run entirely in your browser with JavaScript. Your document and passwords are not sent to any server (only standard character-map data may be fetched from a CDN).'
       },
       {
         question: 'What standard of PDF encryption is used?',
-        answer: 'We use official ISO 32000 PDF standard 128-bit security handlers with RC4 stream cipher encryption. This ensures seamless password authentication and permission enforcement across Adobe Acrobat Reader, Google Chrome, Apple Preview, Foxit, and mobile PDF viewers.'
+        answer: 'The PDF Standard Security Handler, revision 2, with a 40-bit RC4 key (the encryption supported by the jsPDF library used here). It opens in Adobe Acrobat Reader, Chrome, Apple Preview, Foxit and mobile viewers, but 40-bit RC4 is a legacy cipher that can be broken with freely available tools. Treat it as a deterrent against casual opening, not as protection for highly sensitive data; use AES-256 in desktop software (e.g. Acrobat, LibreOffice or qpdf) for that.'
       },
       {
         question: 'What is the difference between an Open (User) Password and an Owner Password?',
@@ -1222,7 +1222,7 @@ export const mediaTools: Tool[] = [
       },
       {
         question: 'Can someone open the encrypted PDF without the password?',
-        answer: 'No. The document stream objects and internal cross-reference tables are cryptographically encrypted. Standard PDF viewers will refuse to render the document until the correct password is provided.'
+        answer: 'Standard PDF viewers will ask for the password before showing the document. However, because the encryption is 40-bit RC4, a determined attacker with password-recovery tools can break it, so do not rely on it for highly confidential documents.'
       },
       {
         question: 'What happens if I forget my password?',
@@ -1230,7 +1230,7 @@ export const mediaTools: Tool[] = [
       },
       {
         question: 'How do permissions like "Prevent Copying" or "Prevent Printing" work?',
-        answer: 'Permission flags are embedded directly into the encrypted document security dictionary. Compliant PDF readers respect these flags and disable "Print", "Select Text", and "Export" functionality for users who only possess the standard Open password.'
+        answer: 'Permission flags are stored in the encryption dictionary and compliant readers honour them, but they are advisory: many tools ignore them. Note also that pages are converted to images during protection, so text in the output is not selectable or searchable regardless of the copy permission.'
       },
       {
         question: 'Can I test my encrypted PDF before sending it to clients?',
@@ -1244,7 +1244,7 @@ export const mediaTools: Tool[] = [
       },
       {
         title: 'Granular Access Control & Digital Rights Management (DRM)',
-        content: 'Standard ISO 32000 PDF encryption allows document authors to distribute read-only reports while restricting recipients from modifying text, copying proprietary diagrams, or printing physical hard copies.'
+        content: 'PDF permission flags let authors ask readers not to modify, copy or print a document. Compliant viewers respect them, but they are not enforced by strong cryptography, so treat them as a courtesy restriction rather than DRM.'
       }
     ]
   },
@@ -1270,7 +1270,7 @@ export const mediaTools: Tool[] = [
       },
       {
         question: 'Will this remove copying and printing restrictions too?',
-        answer: 'Yes. The decryption process removes all security dictionaries, lifting printing, copying, and editing restrictions.'
+        answer: 'Yes. The output has no encryption or permission flags. Note that pages are re-rendered as 200 DPI images in your browser, so text in the unlocked file is not selectable or searchable.'
       }
     ],
     sections: [
@@ -1286,7 +1286,7 @@ export const mediaTools: Tool[] = [
     name: 'PDF Watermark',
     category: 'pdf',
     shortDescription: 'Add customizable text, logo, and tiled security watermarks to PDF documents client-side.',
-    metaDescription: 'Free online PDF Watermark tool. Stamp custom text, image logos, or tiled security matrices onto PDF pages with real-time live preview. Private, secure, and 100% in-browser.',
+    metaDescription: 'Free PDF watermark tool. Stamp custom text, image logos or tiled patterns onto PDF pages with a live preview. Processed in your browser with no uploads.',
     keywords: [
       'Watermark PDF online',
       'Add logo to PDF',
@@ -1379,7 +1379,7 @@ export const mediaTools: Tool[] = [
     name: 'Extract Text From PDF',
     category: 'pdf',
     shortDescription: 'Extract plain text content, hyperlinks, and structured data from PDF files with 100% browser privacy.',
-    metaDescription: 'Free online PDF Text Extractor. Extract plain text, markdown, JSON, CSV and links from PDF documents locally in your browser. Zero cloud uploads, fast layout parsing.',
+    metaDescription: 'Free PDF text extractor. Extract plain text, Markdown, JSON, CSV and links from PDF documents locally in your browser. No uploads.',
     keywords: [
       'Extract text from PDF',
       'PDF to text converter',
@@ -1446,8 +1446,8 @@ export const mediaTools: Tool[] = [
     name: 'PDF Metadata Viewer & Editor',
     category: 'pdf',
     shortDescription: 'Inspect, edit, sanitize, and export PDF properties, XMP XML metadata, and page geometry with 100% browser privacy.',
-    metaTitle: 'PDF Metadata Viewer & Editor Online Free – Inspect & Wipe PDF Tags',
-    metaDescription: 'Inspect and edit PDF metadata directly in your browser. View author, creator, producer, creation dates, page dimensions, and raw XMP XML packets. Wipe or modify metadata tags losslessly with zero cloud uploads.',
+    metaTitle: 'PDF Metadata Viewer & Editor – Inspect & Wipe PDF Tags',
+    metaDescription: 'View and edit PDF metadata in your browser: author, creator, producer, dates, page sizes and raw XMP. Wipe or change tags without uploading the file.',
     keywords: [
       'PDF metadata viewer',
       'Inspect PDF tags',
@@ -1514,7 +1514,7 @@ export const mediaTools: Tool[] = [
     name: 'PDF to Word',
     category: 'pdf',
     shortDescription: 'Convert PDF documents into editable Microsoft Word (.doc) documents with 100% browser privacy.',
-    metaDescription: 'Free online PDF to Word Converter. Convert PDF documents to editable Microsoft Word (.doc) files locally in your browser. Zero cloud uploads, layout preservation.',
+    metaDescription: 'Free PDF to Word converter. Turn PDF text into an editable Word (.doc) file in your browser. Layout is approximated; nothing is uploaded.',
     keywords: [
       'PDF to Word converter',
       'Convert PDF to DOC online',
@@ -1607,8 +1607,8 @@ export const mediaTools: Tool[] = [
     name: 'Excel to PDF',
     category: 'pdf',
     shortDescription: 'Convert Microsoft Excel (.xlsx, .xls, .csv) workbooks to formatted PDF tables client-side.',
-    metaTitle: 'Excel to PDF Converter Online Free – XLSX & CSV to PDF Tables',
-    metaDescription: 'Free online Excel to PDF converter. Convert XLSX, XLS, and CSV sheets into executive-ready PDF tables directly in your browser. Private, secure, and 100% client-side.',
+    metaTitle: 'Excel to PDF Converter Free – XLSX & CSV to PDF Tables',
+    metaDescription: 'Free Excel to PDF converter. Turn XLSX, XLS and CSV sheets into clean PDF tables directly in your browser. Your spreadsheet is never uploaded.',
     keywords: [
       'Convert Excel to PDF',
       'XLSX to PDF online',

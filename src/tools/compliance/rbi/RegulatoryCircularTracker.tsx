@@ -1,3 +1,4 @@
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import { useState, useMemo } from 'react';
 import {
   Landmark,
@@ -199,7 +200,7 @@ ${REGULATORY_CIRCULARS.map(c => `[${circularStatus[c.id].toUpperCase()}] ${c.tit
 - Action Items: ${c.actionItems.join('; ')}`).join('\n\n')}
 =====================================================`;
 
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -232,6 +233,7 @@ ${REGULATORY_CIRCULARS.map(c => `[${circularStatus[c.id].toUpperCase()}] ${c.tit
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="a curated summary of selected RBI / CERT-In / UIDAI instruments. Summaries may be outdated; read the circular on the regulator website" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-emerald-500/5 dark:bg-emerald-500/10 border-emerald-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
@@ -267,7 +269,7 @@ ${REGULATORY_CIRCULARS.map(c => `[${circularStatus[c.id].toUpperCase()}] ${c.tit
             <CheckCircle2 className="w-5 h-5" />
             {stats.implemented}
           </div>
-          <span className="text-xs text-slate-500 mt-1 block">Audit Certified</span>
+          <span className="text-xs text-slate-500 mt-1 block">Self-reported</span>
         </div>
 
         <div className="saas-card p-4 rounded-xl">

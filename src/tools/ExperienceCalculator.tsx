@@ -1,5 +1,6 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Briefcase, Plus, Trash2, Copy, Check } from 'lucide-react';
+import { parseISODate, diffYMD, todayISO, toDayNumber, fromDayNumber } from '../utils/dates';
 
 interface JobPeriod {
   id: string;
@@ -9,33 +10,48 @@ interface JobPeriod {
   isCurrent: boolean;
 }
 
+interface Ymd {
+  years: number;
+  months: number;
+  days: number;
+}
+
+const ZERO: Ymd = { years: 0, months: 0, days: 0 };
+
+const newId = (): string =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `job-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+
+/** Half-open day-number interval [start, endExclusive) for a job, or null if invalid. */
+function jobInterval(job: JobPeriod, today: string, inclusive: boolean): [number, number] | null {
+  const start = parseISODate(job.startDate);
+  const end = parseISODate(job.isCurrent ? today : job.endDate);
+  if (!start || !end) return null;
+  const s = toDayNumber(start);
+  const e = toDayNumber(end) + (inclusive ? 1 : 0);
+  return e > s ? [s, e] : null;
+}
+
 export default function ExperienceCalculator() {
-  const [jobs, setJobs] = useState<JobPeriod[]>([
+  const [jobs, setJobs] = useState<JobPeriod[]>(() => [
     {
-      id: '1',
+      id: newId(),
       companyName: 'Company 1',
       startDate: '2020-01-01',
       endDate: '2023-06-30',
       isCurrent: false,
     },
   ]);
+  const [inclusiveEnd, setInclusiveEnd] = useState<boolean>(true);
   const [copied, setCopied] = useState<boolean>(false);
-  
-  const [totalExperience, setTotalExperience] = useState({
-    years: 0,
-    months: 0,
-    days: 0,
-  });
-
-  const [jobDurations, setJobDurations] = useState<Record<string, { years: number; months: number; days: number }>>({});
 
   const addJob = () => {
-    const newId = (jobs.length + 1).toString();
-    setJobs([
-      ...jobs,
+    setJobs((prev) => [
+      ...prev,
       {
-        id: newId,
-        companyName: `Company ${newId}`,
+        id: newId(),
+        companyName: `Company ${prev.length + 1}`,
         startDate: '',
         endDate: '',
         isCurrent: false,
@@ -44,86 +60,75 @@ export default function ExperienceCalculator() {
   };
 
   const removeJob = (id: string) => {
-    if (jobs.length === 1) return;
-    setJobs(jobs.filter((j) => j.id !== id));
+    setJobs((prev) => (prev.length === 1 ? prev : prev.filter((j) => j.id !== id)));
   };
 
-  const updateJob = (id: string, field: keyof JobPeriod, value: any) => {
-    setJobs(
-      jobs.map((j) => {
-        if (j.id === id) {
-          const updated = { ...j, [field]: value };
-          if (field === 'isCurrent' && value === true) {
-            updated.endDate = new Date().toISOString().split('T')[0];
-          }
-          return updated;
+  const updateJob = <K extends keyof JobPeriod>(id: string, field: K, value: JobPeriod[K]) => {
+    setJobs((prev) =>
+      prev.map((j) => {
+        if (j.id !== id) return j;
+        const updated = { ...j, [field]: value };
+        if (field === 'isCurrent' && value === true) {
+          updated.endDate = todayISO();
         }
-        return j;
+        return updated;
       })
     );
   };
 
-  const calculatePeriodDiff = (startStr: string, endStr: string) => {
-    if (!startStr || !endStr) return { years: 0, months: 0, days: 0 };
-    const start = new Date(startStr);
-    const end = new Date(endStr);
-
-    if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end) {
-      return { years: 0, months: 0, days: 0 };
-    }
-
-    let years = end.getFullYear() - start.getFullYear();
-    let months = end.getMonth() - start.getMonth();
-    let days = end.getDate() - start.getDate();
-
-    if (days < 0) {
-      months -= 1;
-      const prevMonth = new Date(end.getFullYear(), end.getMonth(), 0);
-      days += prevMonth.getDate();
-    }
-
-    if (months < 0) {
-      years -= 1;
-      months += 12;
-    }
-
-    return { years, months, days };
-  };
-
-  useEffect(() => {
-    const durations: Record<string, { years: number; months: number; days: number }> = {};
-    let totalDays = 0;
-    let totalMonths = 0;
-    let totalYears = 0;
+  const { jobDurations, totalExperience, totalDays, overlapDays, invalidIds } = useMemo(() => {
+    const today = todayISO(); // "today" in IST
+    const durations: Record<string, Ymd> = {};
+    const invalid = new Set<string>();
+    const intervals: [number, number][] = [];
+    let rawDays = 0;
 
     jobs.forEach((job) => {
-      const end = job.isCurrent ? new Date().toISOString().split('T')[0] : job.endDate;
-      const diff = calculatePeriodDiff(job.startDate, end);
-      durations[job.id] = diff;
-
-      totalDays += diff.days;
-      totalMonths += diff.months;
-      totalYears += diff.years;
+      const iv = jobInterval(job, today, inclusiveEnd);
+      if (!iv) {
+        durations[job.id] = ZERO;
+        if (job.startDate && (job.isCurrent || job.endDate)) invalid.add(job.id);
+        return;
+      }
+      durations[job.id] = diffYMD(fromDayNumber(iv[0]), fromDayNumber(iv[1]));
+      intervals.push(iv);
+      rawDays += iv[1] - iv[0];
     });
 
-    // Normalize totals (30 days = 1 month, 12 months = 1 year approx)
-    if (totalDays >= 30) {
-      totalMonths += Math.floor(totalDays / 30);
-      totalDays = totalDays % 30;
+    // Merge overlapping / contiguous periods so concurrent jobs are not double counted
+    intervals.sort((x, y) => x[0] - y[0]);
+    const merged: [number, number][] = [];
+    for (const iv of intervals) {
+      const last = merged[merged.length - 1];
+      if (last && iv[0] <= last[1]) last[1] = Math.max(last[1], iv[1]);
+      else merged.push([iv[0], iv[1]]);
     }
 
-    if (totalMonths >= 12) {
-      totalYears += Math.floor(totalMonths / 12);
-      totalMonths = totalMonths % 12;
-    }
-
-    setJobDurations(durations);
-    setTotalExperience({
-      years: totalYears,
-      months: totalMonths,
-      days: totalDays,
+    // Sum Y/M/D of each merged block; carry days into months at 30 days (HR convention)
+    let years = 0;
+    let months = 0;
+    let days = 0;
+    let mergedDays = 0;
+    merged.forEach(([s, e]) => {
+      const d = diffYMD(fromDayNumber(s), fromDayNumber(e));
+      years += d.years;
+      months += d.months;
+      days += d.days;
+      mergedDays += e - s;
     });
-  }, [jobs]);
+    months += Math.floor(days / 30);
+    days %= 30;
+    years += Math.floor(months / 12);
+    months %= 12;
+
+    return {
+      jobDurations: durations,
+      totalExperience: { years, months, days },
+      totalDays: mergedDays,
+      overlapDays: rawDays - mergedDays,
+      invalidIds: invalid,
+    };
+  }, [jobs, inclusiveEnd]);
 
   const copyReport = () => {
     let text = `Work Experience Summary (Toolique)\n`;
@@ -134,7 +139,9 @@ export default function ExperienceCalculator() {
       text += `${job.companyName}: ${job.startDate} to ${endText} (${diff.years}y ${diff.months}m ${diff.days}d)\n`;
     });
     text += `----------------------------------------\n`;
-    text += `TOTAL EXPERIENCE: ${totalExperience.years} Years, ${totalExperience.months} Months, ${totalExperience.days} Days\n`;
+    text += `TOTAL EXPERIENCE: ${totalExperience.years} Years, ${totalExperience.months} Months, ${totalExperience.days} Days (${totalDays} days)\n`;
+    if (overlapDays > 0) text += `Overlapping periods counted once (${overlapDays} overlapping days excluded)\n`;
+    text += `End date ${inclusiveEnd ? 'included' : 'excluded'} in each period\n`;
     text += `----------------------------------------`;
 
     navigator.clipboard.writeText(text);
@@ -146,6 +153,16 @@ export default function ExperienceCalculator() {
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
       {/* Input panel */}
       <div className="lg:col-span-7 space-y-6">
+        <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={inclusiveEnd}
+            onChange={(e) => setInclusiveEnd(e.target.checked)}
+            className="rounded border-slate-300 text-teal-600 focus:ring-teal-500 w-3.5 h-3.5"
+          />
+          <span>Count the relieving date as a working day (inclusive end date)</span>
+        </label>
+
         <div className="flex justify-between items-center">
           <h3 className="text-lg font-bold text-slate-800 dark:text-white">Employment Periods</h3>
           <button
@@ -218,8 +235,14 @@ export default function ExperienceCalculator() {
               </div>
             </div>
 
+            {invalidIds.has(job.id) && (
+              <div className="text-xs font-semibold text-rose-500 pt-1">
+                Relieving date must be on or after the joining date.
+              </div>
+            )}
+
             {/* Individual job result label */}
-            {jobDurations[job.id] && (job.startDate && (job.isCurrent || job.endDate)) && (
+            {jobDurations[job.id] && !invalidIds.has(job.id) && (job.startDate && (job.isCurrent || job.endDate)) && (
               <div className="text-xs font-semibold text-teal-600 dark:text-teal-400 pt-1 flex items-center gap-1">
                 <span>Duration:</span>
                 <span>
@@ -275,6 +298,12 @@ export default function ExperienceCalculator() {
             <Briefcase className="w-6 h-6 text-white" />
           </div>
         </div>
+
+        <p className="text-[11px] text-slate-400 mt-4 leading-relaxed">
+          Total: {totalDays.toLocaleString('en-IN')} calendar days.
+          {overlapDays > 0 && ` Overlapping periods are counted once (${overlapDays} overlapping days excluded).`}
+          {' '}Days beyond whole months are carried over at 30 days = 1 month. "Active job" runs to today (IST).
+        </p>
       </div>
     </div>
   );

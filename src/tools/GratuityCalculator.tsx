@@ -1,30 +1,29 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Landmark, Copy, Check, AlertTriangle } from 'lucide-react';
+import { computeGratuity, GRATUITY_CEILING } from '../utils/tax/gratuity';
 
 export default function GratuityCalculator() {
   const [basicSalary, setBasicSalary] = useState<number>(50000);
   const [yearsOfService, setYearsOfService] = useState<number>(7);
+  const [extraMonths, setExtraMonths] = useState<number>(0);
   const [isCovered, setIsCovered] = useState<boolean>(true);
   const [copied, setCopied] = useState<boolean>(false);
 
-  const [gratuityAmount, setGratuityAmount] = useState<number>(0);
-
-  useEffect(() => {
-    // Covered under Gratuity Act: (15 * Basic + DA * Years) / 26
-    // Not Covered: (15 * Basic + DA * Years) / 30 (often 15 days of salary for every year, based on 30 working days)
-    const factor = isCovered ? 26 : 30;
-    const amount = (15 * basicSalary * yearsOfService) / factor;
-    setGratuityAmount(Math.round(amount));
-  }, [basicSalary, yearsOfService, isCovered]);
+  const result = useMemo(
+    () => computeGratuity({ monthlyWages: basicSalary, years: yearsOfService, months: extraMonths, covered: isCovered }),
+    [basicSalary, yearsOfService, extraMonths, isCovered]
+  );
+  const gratuityAmount = result.statutoryAmount;
 
   const copyReport = () => {
     const text = `Gratuity Calculation Report (Toolique)
 ----------------------------------------
 Last Drawn Salary (Basic+DA): ₹${basicSalary.toLocaleString('en-IN')}/mo
-Tenure of Service           : ${yearsOfService} Years
-Act Coverage                : ${isCovered ? 'Covered under Gratuity Act' : 'Not Covered under Gratuity Act'}
+Tenure of Service           : ${yearsOfService} years ${extraMonths} months (counted: ${result.countedYears} years)
+Act Coverage                : ${isCovered ? 'Covered under Gratuity Act (15/26)' : 'Not Covered under Gratuity Act (15/30)'}
 ----------------------------------------
-EST. GRATUITY PAYOUT        : ₹${gratuityAmount.toLocaleString('en-IN')}
+EST. GRATUITY PAYOUT        : ₹${gratuityAmount.toLocaleString('en-IN')}${result.cappedByCeiling ? ' (capped at ₹20 lakh statutory ceiling)' : ''}
+Tax-exempt u/s 10(10)       : ₹${result.taxExempt.toLocaleString('en-IN')}
 ----------------------------------------`;
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -63,19 +62,37 @@ EST. GRATUITY PAYOUT        : ₹${gratuityAmount.toLocaleString('en-IN')}
             <input
               type="number"
               value={yearsOfService}
-              onChange={(e) => setYearsOfService(Math.max(1, Number(e.target.value)))}
+              onChange={(e) => setYearsOfService(Math.max(0, Math.floor(Number(e.target.value))))}
               className="w-16 px-2 py-1 text-right rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent font-bold text-teal-600 dark:text-teal-400 text-sm focus:outline-none"
             />
           </div>
           <input
             type="range"
-            min="1"
-            max="40"
+            min="0"
+            max="45"
             step="1"
             value={yearsOfService}
             onChange={(e) => setYearsOfService(Number(e.target.value))}
             className="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-teal-500"
           />
+          <div className="flex justify-between items-center mt-3">
+            <label className="text-sm font-semibold text-slate-600 dark:text-slate-350">
+              Additional Months (0–11)
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={11}
+              value={extraMonths}
+              onChange={(e) => setExtraMonths(Math.min(11, Math.max(0, Math.floor(Number(e.target.value)))))}
+              className="w-16 px-2 py-1 text-right rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent font-bold text-teal-600 dark:text-teal-400 text-sm focus:outline-none"
+            />
+          </div>
+          <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 leading-relaxed">
+            {isCovered
+              ? 'Covered employees: a final part-year of more than 6 months counts as a full year.'
+              : 'Not covered: only completed years of service are counted.'}
+          </p>
         </div>
 
         {/* Covered Option */}
@@ -106,9 +123,9 @@ EST. GRATUITY PAYOUT        : ₹${gratuityAmount.toLocaleString('en-IN')}
             </button>
           </div>
           <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-2 leading-relaxed">
-            - **Covered (15/26)**: Applicable to firms with 10+ employees. Uses 26 working days calculation.
+            Covered (15/26): establishments with 10 or more employees — last drawn basic + DA, 26 working days.
             <br />
-            - **Not Covered (15/30)**: Applicable to other firms. Uses 30 working days calendar calculation.
+            Not covered (15/30): use the average salary of the last 10 months; half a month&apos;s salary per completed year.
           </p>
         </div>
       </div>
@@ -130,13 +147,13 @@ EST. GRATUITY PAYOUT        : ₹${gratuityAmount.toLocaleString('en-IN')}
             </button>
           </div>
 
-          {yearsOfService < 5 && (
+          {!result.meetsFiveYearRule && (
             <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 flex items-start gap-2.5 text-xs font-semibold leading-normal">
               <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
               <div>
                 <div className="font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wide">Eligibility Warning</div>
                 <div className="mt-0.5">
-                  Under the Payment of Gratuity Act, a minimum of 5 years of continuous service is mandatory for gratuity entitlement (except in cases of death or disablement). Since the tenure is {yearsOfService} year(s), you may not be legally eligible for this payout.
+                  Under the Payment of Gratuity Act, a minimum of 5 years of continuous service is mandatory for gratuity entitlement (except in cases of death or disablement). Since the tenure is {yearsOfService} year(s) {extraMonths} month(s), you may not be eligible yet. Fixed-term employees become eligible after 1 year under the Code on Social Security, 2020.
                 </div>
               </div>
             </div>
@@ -149,7 +166,15 @@ EST. GRATUITY PAYOUT        : ₹${gratuityAmount.toLocaleString('en-IN')}
             </div>
             <div className="flex justify-between items-center text-sm py-2 border-b border-slate-800/40">
               <span className="text-slate-400 font-semibold">Service Tenure</span>
-              <span className="font-bold">{yearsOfService} Years</span>
+              <span className="font-bold">{yearsOfService}y {extraMonths}m → {result.countedYears} years counted</span>
+            </div>
+            <div className="flex justify-between items-center text-sm py-2 border-b border-slate-800/40">
+              <span className="text-slate-400 font-semibold">Formula Amount</span>
+              <span className="font-bold">₹{result.formulaAmount.toLocaleString('en-IN')}</span>
+            </div>
+            <div className="flex justify-between items-center text-sm py-2 border-b border-slate-800/40">
+              <span className="text-slate-400 font-semibold">Tax-exempt u/s 10(10)</span>
+              <span className="font-bold">₹{result.taxExempt.toLocaleString('en-IN')}</span>
             </div>
             <div className="flex justify-between items-center text-sm py-2 border-b border-slate-800/40">
               <span className="text-slate-400 font-semibold">Formula Factor</span>
@@ -162,11 +187,19 @@ EST. GRATUITY PAYOUT        : ₹${gratuityAmount.toLocaleString('en-IN')}
           <div>
             <span className="text-xs font-semibold text-teal-100 uppercase tracking-wider">Estimated Gratuity Payout</span>
             <div className="text-3xl font-black text-white mt-0.5">₹{gratuityAmount.toLocaleString('en-IN')}</div>
+            {result.cappedByCeiling && (
+              <div className="text-[10px] text-teal-100 mt-1">Capped at the statutory ceiling of ₹{GRATUITY_CEILING.toLocaleString('en-IN')}</div>
+            )}
           </div>
           <div className="p-3 bg-white/10 rounded-xl">
             <Landmark className="w-6 h-6 text-white" />
           </div>
         </div>
+        <p className="text-[10px] text-slate-400 mt-4 leading-relaxed">
+          Estimate only. Statutory ceiling and income-tax exemption for private-sector employees: ₹20 lakh. Under the
+          Code on Social Security, 2020, &quot;wages&quot; may include allowances exceeding 50% of total pay — check
+          your payslip structure and employer policy.
+        </p>
       </div>
     </div>
   );

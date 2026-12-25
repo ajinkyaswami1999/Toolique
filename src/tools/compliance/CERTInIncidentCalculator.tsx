@@ -1,4 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
+import ComplianceDisclaimer from '../../components/compliance/ComplianceDisclaimer';
+import { addDays, formatISODate, parseISODate, todayInTimeZone } from '../../utils/dates';
 import {
   Clock,
   AlertTriangle,
@@ -16,39 +18,42 @@ import {
 } from 'lucide-react';
 
 /* =========================================================================
-   CERT-IN 20 STATUTORY INCIDENT TYPES (ANNEXURE I OF DIRECTIONS 2022)
+   ANNEXURE I, CERT-In DIRECTIONS No. 20(3)/2022-CERT-In DATED 28 APRIL 2022
+   (verbatim list). Every listed type must be reported within 6 hours of
+   noticing it; there are no severity tiers that change the deadline.
    ========================================================================= */
 
 interface IncidentType {
   id: number;
+  roman: string;
   name: string;
-  category: string;
-  severity: 'Critical' | 'High' | 'Medium';
-  description: string;
 }
 
 const CERT_IN_INCIDENTS: IncidentType[] = [
-  { id: 1, name: 'Targeted scanning/probing of critical networks/systems', category: 'Reconnaissance', severity: 'High', description: 'Systematic scans or probes targeting sensitive infrastructure or ports.' },
-  { id: 2, name: 'Compromise of critical systems/information', category: 'Breach', severity: 'Critical', description: 'Unauthorized compromise or takeover of core transactional or customer databases.' },
-  { id: 3, name: 'Unauthorized access of IT systems/data', category: 'Unauthorized Access', severity: 'Critical', description: 'Breach of credential or identity management leading to illicit access.' },
-  { id: 4, name: 'Defacement of website or intrusion into a website', category: 'Web Attack', severity: 'High', description: 'Alteration of visual or functional content on public/internal web portals.' },
-  { id: 5, name: 'Malicious code attacks (Ransomware/Trojan/Virus/Spyware)', category: 'Malware', severity: 'Critical', description: 'Propagation of encryption lockers, cryptominers, or exfiltration trojans.' },
-  { id: 6, name: 'Attack on servers such as Database, Mail and DNS', category: 'Infrastructure', severity: 'Critical', description: 'Hostile disruption or takeover of enterprise mail, DNS, or domain controllers.' },
-  { id: 7, name: 'Identity theft, spoofing and phishing attacks', category: 'Social Engineering', severity: 'High', description: 'Brand spoofing, spear phishing, or executive credential harvesting.' },
-  { id: 8, name: 'Denial of Service (DoS) and Distributed Denial of Service (DDoS)', category: 'Availability', severity: 'High', description: 'High-volume or layer-7 volumetric resource exhaustion attacks.' },
-  { id: 9, name: 'Attacks on Critical Information Infrastructure (CII)', category: 'National Security', severity: 'Critical', description: 'Attacks targeting designated National Critical Information Infrastructure (NCIIPC).' },
-  { id: 10, name: 'Data Breach or Data Leak', category: 'Data Privacy', severity: 'Critical', description: 'Unauthorized exposure, dump, or exfiltration of sensitive personal or commercial data.' },
-  { id: 11, name: 'Attacks on Applications (E-Governance, E-Commerce, etc.)', category: 'Application', severity: 'High', description: 'Exploitation of OWASP Top 10 vulnerabilities (SQLi, SSRF, RCE) in web/mobile apps.' },
-  { id: 12, name: 'Unauthorised access to Social Media accounts', category: 'Account Takeover', severity: 'Medium', description: 'Compromise of corporate or statutory entity official social media handles.' },
-  { id: 13, name: 'Attacks on IoT devices, SCADA, ICS and Operational Technology (OT)', category: 'OT/IoT', severity: 'Critical', description: 'Exploitation of industrial control systems, telemetry, or smart meters.' },
-  { id: 14, name: 'Attacks on digital payment systems (UPI, AePS, IMPS)', category: 'FinTech', severity: 'Critical', description: 'Tampering with banking switches, payment gateways, or settlement APIs.' },
-  { id: 15, name: 'Attacks through malicious mobile applications', category: 'Mobile', severity: 'High', description: 'Rogue APK distribution, overlay trojans, or SMS interceptors.' },
-  { id: 16, name: 'Fake/Forged malicious applications & packages', category: 'Supply Chain', severity: 'High', description: 'Typosquatting packages in NPM/PyPI or cloned corporate software.' },
-  { id: 17, name: 'Suspicious activities affecting Blockchain/Smart Contracts', category: 'Web3/Crypto', severity: 'High', description: 'Re-entrancy exploits, bridge drainings, or unauthorized minting.' },
-  { id: 18, name: 'Attacks on Cloud infrastructure and virtualization', category: 'Cloud', severity: 'Critical', description: 'IAM privilege escalation, metadata service SSRF, or exposed S3/Blob storage.' },
-  { id: 19, name: 'Attacks on Artificial Intelligence (AI) and Machine Learning (ML) systems', category: 'AI Security', severity: 'High', description: 'Prompt injection, model inversion, or training data poisoning.' },
-  { id: 20, name: 'Supply chain attacks affecting hardware/software vendors', category: 'Supply Chain', severity: 'Critical', description: 'Compromise of vendor build pipelines, CI/CD, or firmware update channels.' }
+  { id: 1, roman: 'i', name: 'Targeted scanning/probing of critical networks/systems' },
+  { id: 2, roman: 'ii', name: 'Compromise of critical systems/information' },
+  { id: 3, roman: 'iii', name: 'Unauthorised access of IT systems/data' },
+  { id: 4, roman: 'iv', name: 'Defacement of website or intrusion into a website and unauthorised changes such as inserting malicious code, links to external websites etc.' },
+  { id: 5, roman: 'v', name: 'Malicious code attacks such as spreading of virus/worm/Trojan/Bots/Spyware/Ransomware/Cryptominers' },
+  { id: 6, roman: 'vi', name: 'Attack on servers such as Database, Mail and DNS and network devices such as Routers' },
+  { id: 7, roman: 'vii', name: 'Identity Theft, spoofing and phishing attacks' },
+  { id: 8, roman: 'viii', name: 'Denial of Service (DoS) and Distributed Denial of Service (DDoS) attacks' },
+  { id: 9, roman: 'ix', name: 'Attacks on Critical infrastructure, SCADA and operational technology systems and Wireless networks' },
+  { id: 10, roman: 'x', name: 'Attacks on Application such as E-Governance, E-Commerce etc.' },
+  { id: 11, roman: 'xi', name: 'Data Breach' },
+  { id: 12, roman: 'xii', name: 'Data Leak' },
+  { id: 13, roman: 'xiii', name: 'Attacks on Internet of Things (IoT) devices and associated systems, networks, software, servers' },
+  { id: 14, roman: 'xiv', name: 'Attacks or incident affecting Digital Payment systems' },
+  { id: 15, roman: 'xv', name: 'Attacks through Malicious mobile Apps' },
+  { id: 16, roman: 'xvi', name: 'Fake mobile Apps' },
+  { id: 17, roman: 'xvii', name: 'Unauthorised access to social media accounts' },
+  { id: 18, roman: 'xviii', name: 'Attacks or malicious/suspicious activities affecting Cloud computing systems/servers/software/applications' },
+  { id: 19, roman: 'xix', name: 'Attacks or malicious/suspicious activities affecting systems/servers/networks/software/applications related to Big Data, Block chain, virtual assets, virtual asset exchanges, custodian wallets, Robotics, 3D and 4D Printing, additive manufacturing, Drones' },
+  { id: 20, roman: 'xx', name: 'Attacks or malicious/suspicious activities affecting systems/servers/software/applications related to Artificial Intelligence and Machine Learning' }
 ];
+
+/** SHA-256 of zero bytes: shown when an empty file is hashed. */
+const EMPTY_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 
 export default function CERTInIncidentCalculator() {
   const [activeTab, setActiveTab] = useState<'incident' | 'retention' | 'evidence'>('incident');
@@ -125,14 +130,15 @@ export default function CERTInIncidentCalculator() {
   }, [selectedIncidentId]);
 
   const incidentReportText = useMemo(() => {
-    const detectedStr = incidentCalculation.isValid ? incidentCalculation.detected.toUTCString() + ' (' + incidentCalculation.detected.toLocaleString('en-IN') + ' IST)' : '';
-    const deadlineStr = incidentCalculation.isValid ? incidentCalculation.deadline.toUTCString() + ' (' + incidentCalculation.deadline.toLocaleString('en-IN') + ' IST)' : '';
+    const detectedStr = incidentCalculation.isValid ? incidentCalculation.detected.toUTCString() + ' (' + incidentCalculation.detected.toLocaleString('en-IN') + ' local time)' : '';
+    const deadlineStr = incidentCalculation.isValid ? incidentCalculation.deadline.toUTCString() + ' (' + incidentCalculation.deadline.toLocaleString('en-IN') + ' local time)' : '';
 
     return `To: incident@cert-in.org.in
-Subject: [STATUTORY INCIDENT REPORT - 6 HOUR MANDATE] ${orgName} - ${selectedIncident.name}
+Subject: Cyber security incident report - ${orgName} - Annexure I (${selectedIncident.roman})
 
-INCIDENT REPORT UNDER SECTION 70B OF INFORMATION TECHNOLOGY ACT, 2000
-READ WITH DIRECTION 20(3)/2022-CERT-IN DATED 28TH APRIL 2022
+DRAFT INCIDENT REPORT - DIRECTIONS No. 20(3)/2022-CERT-In DATED 28 APRIL 2022
+(issued under section 70B(6) of the Information Technology Act, 2000)
+Use the incident reporting form / format published on www.cert-in.org.in.
 
 1. REPORTING ENTITY DETAILS:
    - Organization: ${orgName}
@@ -140,13 +146,11 @@ READ WITH DIRECTION 20(3)/2022-CERT-IN DATED 28TH APRIL 2022
    - Contact / 24x7 Hotline: ${pocContact}
 
 2. INCIDENT CLASSIFICATION:
-   - Annexure-I Category #${selectedIncident.id}: ${selectedIncident.name}
-   - Threat Taxonomy: ${selectedIncident.category}
-   - Statutory Severity: ${selectedIncident.severity}
+   - Annexure I item (${selectedIncident.roman}): ${selectedIncident.name}
 
 3. TIMELINE & STATUTORY DEADLINE:
-   - Incident Detected At: ${detectedStr}
-   - Mandatory 6-Hour Reporting Deadline: ${deadlineStr}
+   - Incident Noticed At: ${detectedStr}
+   - 6-Hour Reporting Deadline (direction (ii)): ${deadlineStr}
    - Time Elapsed: ${incidentCalculation.isValid ? Math.floor(incidentCalculation.elapsedMs / 60000) : 0} minutes
 
 4. AFFECTED INFRASTRUCTURE & ASSETS:
@@ -155,9 +159,9 @@ READ WITH DIRECTION 20(3)/2022-CERT-IN DATED 28TH APRIL 2022
 5. MITIGATION / IMMEDIATE CONTAINMENT ACTIONS:
    - ${remediationSteps}
 
-6. EVIDENCE RETENTION & TIME SYNCHRONIZATION AFFIRMATION:
-   - System logs are preserved in accordance with the mandatory 180-day retention directive.
-   - All server clocks are synchronized with National Physical Laboratory (NPL-India) NTP stratum.
+6. LOGS & TIME SYNCHRONISATION:
+   - Logs of all ICT systems are maintained for a rolling 180 days within India (direction (iv)): [confirm]
+   - ICT system clocks are synchronised to NIC / NPL NTP servers or sources traceable to them (direction (i)): [confirm]
 
 Reported by:
 ${pocName}
@@ -165,19 +169,15 @@ ${orgName}`;
   }, [orgName, pocName, pocContact, selectedIncident, incidentCalculation, affectedSystems, remediationSteps]);
 
   // ===================== TAB 2: 180-DAY LOG RETENTION =====================
-  const [logStartDate, setLogStartDate] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 30);
-    return d.toISOString().split('T')[0];
-  });
+  const [logStartDate, setLogStartDate] = useState<string>(() => formatISODate(addDays(todayInTimeZone(), -30)));
   const [dailyLogSizeGB, setDailyLogSizeGB] = useState<number>(25);
-  const [ntpServerChoice, setNtpServerChoice] = useState<'npl' | 'iucaa' | 'nic'>('npl');
+  const [ntpServerChoice, setNtpServerChoice] = useState<'npl' | 'nic'>('npl');
 
   const logRetentionCalc = useMemo(() => {
-    const start = new Date(logStartDate);
-    if (isNaN(start.getTime())) return null;
-
-    const expiry = new Date(start.getTime() + 180 * 24 * 60 * 60 * 1000);
+    const startDate = parseISODate(logStartDate);
+    if (!startDate) return null;
+    const start = logStartDate;
+    const expiry = formatISODate(addDays(startDate, 180));
     const totalStorageGB = dailyLogSizeGB * 180;
     const totalStorageTB = (totalStorageGB / 1024).toFixed(2);
     const recommendedBudgetTB = (parseFloat(totalStorageTB) * 1.3).toFixed(2); // 30% overhead for indexes
@@ -191,9 +191,9 @@ ${orgName}`;
     };
   }, [logStartDate, dailyLogSizeGB]);
 
-  // ===================== TAB 3: SECTION 65B EVIDENCE CERTIFICATE =====================
+  // ===================== TAB 3: BSA SECTION 63 CERTIFICATE =====================
   const [evidenceName, setEvidenceName] = useState<string>('audit_access_logs_20261014.tar.gz');
-  const [evidenceHash, setEvidenceHash] = useState<string>('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+  const [evidenceHash, setEvidenceHash] = useState<string>('');
   const [isHashing, setIsHashing] = useState<boolean>(false);
   const [deviceHostname, setDeviceHostname] = useState<string>('prod-app-cluster-01.internal');
   const [deviceIp, setDeviceIp] = useState<string>('10.14.0.128');
@@ -205,6 +205,9 @@ ${orgName}`;
   const handleFileHash = async (file: File) => {
     setIsHashing(true);
     setEvidenceName(file.name);
+    if (file.size === 0) {
+      alert('This file is empty (0 bytes). Its SHA-256 would be the empty-input hash, which identifies no evidence. Choose the actual evidence file.');
+    }
     try {
       const arrayBuffer = await file.arrayBuffer();
       const hashBuffer = await crypto.subtle.digest('SHA-256', arrayBuffer);
@@ -218,66 +221,65 @@ ${orgName}`;
     }
   };
 
-  const certificate65BText = useMemo(() => {
+  const certificateText = useMemo(() => {
     const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-    return `CERTIFICATE UNDER SECTION 65B OF THE INDIAN EVIDENCE ACT, 1872
-[AND CORRESPONDING SECTION 63 OF THE BHARATIYA SAKSHYA ADHINIYAM (BSA), 2023]
-FOR ADMISSIBILITY OF ELECTRONIC RECORDS
+    const hashLine = !evidenceHash.trim()
+      ? '[SHA-256 not computed - hash the evidence file above]'
+      : evidenceHash.trim().toLowerCase() === EMPTY_SHA256
+      ? `${evidenceHash.trim()} [WARNING: this is the hash of an EMPTY input]`
+      : evidenceHash.trim();
+    return `DRAFT CERTIFICATE - SECTION 63(4), BHARATIYA SAKSHYA ADHINIYAM, 2023
+(in force from 1 July 2024; replaced section 65B of the Indian Evidence Act, 1872)
+Use the certificate form in the Schedule to the BSA: Part A is signed by the party / person in charge of the device, and Part B by an expert. This draft only collects Part A details.
 
-I, ${certifierName}, aged about mature years, presently serving as ${certifierDesignation} at ${orgName}, do hereby solemnly state, affirm, and certify as follows:
+PART A (to be filled by the party)
+I, ${certifierName}, ${certifierDesignation} at ${orgName}, state as follows:
 
-1. LAWFUL CONTROL & POSSESSION:
-   During the material period, I have been and continue to be in lawful and operational control of the computer systems, servers, and digital devices deployed at ${orgName}, including specifically:
-   - Device Hostname / Identifier: ${deviceHostname}
-   - Internal IP / Network Address: ${deviceIp}
+1. The electronic record described below was produced from the following computer / digital device, which was in my lawful control during the relevant period:
+   - Device hostname / identifier: ${deviceHostname}
+   - Network address: ${deviceIp}
+   - Make / model / serial number: [fill in]
 
-2. REGULAR PRODUCTION IN ORDINARY COURSE OF BUSINESS:
-   The electronic record described below was produced, received, and stored by the said computer systems during the period over which the computer was used regularly to store or process information for the purposes of regular activities carried on by ${orgName}.
+2. The device was used regularly to create, store or process information for the activities of ${orgName}, and information of this kind was regularly fed into it in the ordinary course of those activities.
 
-3. UNCOMPROMISED OPERATIONAL INTEGRITY:
-   Throughout the material period, the said computer systems were operating properly. There have been no operational defects, system crashes, or unapproved tampering that would affect the accuracy, integrity, or authenticity of the digital records or the statements contained therein.
+3. Throughout the relevant period the device was operating properly or, if not, any malfunction did not affect the electronic record or its accuracy: [state any exceptions].
 
-4. SPECIFICATION OF EVIDENCE & CRYPTOGRAPHIC VERIFICATION:
-   The digital evidence artifact to which this certificate pertains is detailed hereunder:
-   - Artifact Name: ${evidenceName}
-   - Cryptographic Hash Algorithm: SHA-256 (NIST FIPS 180-4 compliant)
-   - SHA-256 Digest: ${evidenceHash}
-   - Time Synchronization Standard: National Physical Laboratory (NPL) - IST Stratum-1
+4. Details of the electronic record:
+   - File / record name: ${evidenceName}
+   - Hash algorithm: SHA-256
+   - Hash value: ${hashLine}
 
-5. AUTHENTICITY CONFIRMATION:
-   I certify that the electronic record produced herewith is a true and uncorrupted reproduction of the digital data generated and retained in the regular course of business. To the best of my knowledge and belief, the contents are authentic and tamper-free.
-
-Executed on this ${today} at India.
+Place: [place]          Date: ${today}
 
 _______________________________
-SIGNATURE OF CERTIFYING AUTHORITY
-Name: ${certifierName}
-Designation: ${certifierDesignation}
-Organization: ${orgName}`;
+Signature: ${certifierName}
+
+PART B (to be filled by the expert): [to be completed separately by the expert]`;
   }, [certifierName, certifierDesignation, orgName, deviceHostname, deviceIp, evidenceName, evidenceHash]);
 
   const copyToClipboard = (text: string, setCopied: (v: boolean) => void) => {
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
     <div className="space-y-6">
+      <ComplianceDisclaimer sources="CERT-In Directions No. 20(3)/2022-CERT-In dated 28 April 2022 under s.70B(6) IT Act, 2000 and s.63 of the Bharatiya Sakshya Adhiniyam, 2023" />
       {/* Statutory Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-gradient-to-r from-red-500/10 via-amber-500/10 to-blue-500/10 border border-red-500/20 dark:border-red-500/30 rounded-2xl shadow-xs">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-500/20 flex items-center gap-1.5">
             <ShieldAlert className="w-3.5 h-3.5" />
-            <span>IT Act Sec 70B (6-Hour Window) &amp; BSA Sec 63</span>
+            <span>CERT-In 6-Hour Reporting &amp; BSA Sec 63</span>
           </span>
           <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-            180-Day NPL NTP Log Verification
+            180-Day Logs &bull; NIC / NPL Clock Sync
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-mono">
-            IST: {currentTime.toLocaleTimeString('en-IN')}
+            IST: {currentTime.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' })}
           </span>
         </div>
       </div>
@@ -315,7 +317,7 @@ Organization: ${orgName}`;
           }`}
         >
           <FileCheck className="w-4 h-4" />
-          Sec 65B / BSA 63 Evidence Certificate
+          BSA Sec 63 Evidence Certificate
         </button>
       </div>
 
@@ -381,7 +383,7 @@ Organization: ${orgName}`;
             {/* Status 2: Detection & Deadline Times */}
             <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Statutory Timestamps (IST)
+                Timestamps (your local time)
               </span>
               <div className="space-y-3 mt-3">
                 <div>
@@ -404,10 +406,10 @@ Organization: ${orgName}`;
               <div>
                 <div className="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-wider">
                   <AlertTriangle className="w-4 h-4" />
-                  Section 70B(7) IT Act Liability
+                  Section 70B(7) IT Act
                 </div>
                 <div className="text-sm text-slate-300 mt-2">
-                  Failure to serve notice of cybersecurity incidents to CERT-In within 6 hours carries up to <strong>1 year imprisonment</strong> and/or fine up to <strong>₹1,00,000</strong> for key personnel.
+                  Failure to provide information called for or to comply with directions under s.70B(6) is punishable with imprisonment up to <strong>1 year</strong>, or fine up to <strong>₹1,00,000</strong>, or both (verify with the current text).
                 </div>
               </div>
               <div className="text-xs text-slate-400 mt-3 pt-3 border-t border-slate-800 flex items-center justify-between">
@@ -440,7 +442,7 @@ Organization: ${orgName}`;
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Statutory Incident Type (CERT-In Annexure I)
+                  Incident Type (CERT-In Annexure I - all reportable within 6 hours)
                 </label>
                 <select
                   value={selectedIncidentId}
@@ -449,12 +451,12 @@ Organization: ${orgName}`;
                 >
                   {CERT_IN_INCIDENTS.map((inc) => (
                     <option key={inc.id} value={inc.id}>
-                      #{inc.id}: {inc.name} ({inc.severity})
+                      ({inc.roman}) {inc.name}
                     </option>
                   ))}
                 </select>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 italic">
-                  {selectedIncident.description}
+                  Annexure I, item ({selectedIncident.roman}) of CERT-In Directions No. 20(3)/2022-CERT-In: report within 6 hours of noticing it or being told about it.
                 </p>
               </div>
 
@@ -526,7 +528,7 @@ Organization: ${orgName}`;
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <FileText className="w-5 h-5 text-blue-600" />
-                    CERT-In Statutory Report Template
+                    CERT-In Report Draft
                   </h3>
                   <button
                     onClick={() => copyToClipboard(incidentReportText, setCopiedDraft)}
@@ -595,15 +597,14 @@ Organization: ${orgName}`;
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Authorised India NTP Stratum Target
+                  NTP Source (NIC or NPL, direction (i))
                 </label>
                 <select
                   value={ntpServerChoice}
-                  onChange={(e) => setNtpServerChoice(e.target.value as any)}
+                  onChange={(e) => setNtpServerChoice(e.target.value as typeof ntpServerChoice)}
                   className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 >
                   <option value="npl">National Physical Laboratory (time.nplindia.org)</option>
-                  <option value="iucaa">IUCAA Pune (time.iucaa.in)</option>
                   <option value="nic">National Informatics Centre (samay.nic.in)</option>
                 </select>
               </div>
@@ -613,7 +614,7 @@ Organization: ${orgName}`;
             <div className="md:col-span-2 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <HardDrive className="w-5 h-5 text-blue-600" />
-                Statutory 180-Day Capacity & Retention Timetable
+                180-Day Rolling Log Retention (direction (iv))
               </h3>
 
               {logRetentionCalc && (
@@ -622,7 +623,7 @@ Organization: ${orgName}`;
                     <span className="text-xs text-slate-500 dark:text-slate-400">Mandatory Retention</span>
                     <div className="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1">180 Days</div>
                     <div className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                      Until: <strong>{logRetentionCalc.expiry.toLocaleDateString('en-IN')}</strong>
+                      Until: <strong>{logRetentionCalc.expiry}</strong>
                     </div>
                   </div>
 
@@ -656,7 +657,7 @@ Organization: ${orgName}`;
                     Mandatory Indian NTP Sync Configuration (Chrony / NTPD)
                   </span>
                   <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
-                    CERT-In Directive 2022 Compliant
+                    Example only - adapt to your environment
                   </span>
                 </div>
 
@@ -665,11 +666,10 @@ Organization: ${orgName}`;
                   <div className="text-amber-400 mt-1">
                     {ntpServerChoice === 'npl'
                       ? 'server time.nplindia.org iburst prefer'
-                      : ntpServerChoice === 'iucaa'
-                      ? 'server time.iucaa.in iburst prefer'
-                      : 'server samay.nic.in iburst prefer'}
+                      : 'server samay1.nic.in iburst prefer'}
                   </div>
-                  <div className="text-slate-400">server pool.ntp.org iburst</div>
+                  <div className="text-slate-400">{ntpServerChoice === 'npl' ? 'server samay1.nic.in iburst' : 'server time.nplindia.org iburst'}</div>
+                  <div className="text-slate-500"># Do not add sources that are not traceable to NIC / NPL</div>
                   <div className="text-slate-500 mt-2"># Enable rolling local drift compensation</div>
                   <div className="text-slate-400">driftfile /var/lib/chrony/drift</div>
                   <div className="text-slate-400">makestep 1.0 3</div>
@@ -681,7 +681,7 @@ Organization: ${orgName}`;
         </div>
       )}
 
-      {/* TAB 3: SECTION 65B EVIDENCE CERTIFICATE */}
+      {/* TAB 3: BSA SECTION 63 EVIDENCE CERTIFICATE */}
       {activeTab === 'evidence' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -725,11 +725,12 @@ Organization: ${orgName}`;
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  SHA-256 Checksum Hash (NIST FIPS 180-4)
+                  SHA-256 Hash of the Evidence File
                 </label>
                 <input
                   type="text"
                   value={evidenceHash}
+                  placeholder="Compute from the file above or paste a SHA-256 hash"
                   onChange={(e) => setEvidenceHash(e.target.value)}
                   className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none font-mono"
                 />
@@ -792,10 +793,10 @@ Organization: ${orgName}`;
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <FileText className="w-5 h-5 text-emerald-600" />
-                    Statutory Certificate Draft
+                    Certificate Draft (Part A)
                   </h3>
                   <button
-                    onClick={() => copyToClipboard(certificate65BText, setCertCopied)}
+                    onClick={() => copyToClipboard(certificateText, setCertCopied)}
                     className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
                   >
                     {certCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
@@ -803,13 +804,13 @@ Organization: ${orgName}`;
                   </button>
                 </div>
                 <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 font-serif text-xs text-slate-800 dark:text-slate-200 overflow-y-auto max-h-[400px] border border-slate-200 dark:border-slate-800 leading-relaxed whitespace-pre-wrap shadow-inner">
-                  {certificate65BText}
+                  {certificateText}
                 </div>
               </div>
 
               <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
-                <span>Recognized by Indian High Courts & Tribunals</span>
-                <span className="font-semibold text-emerald-600 dark:text-emerald-400">Section 65B(4) Admissible</span>
+                <span>Admissibility is decided by the court</span>
+                <span className="font-semibold text-amber-600 dark:text-amber-400">BSA s.63(4): Part B expert certificate also required</span>
               </div>
             </div>
           </div>
@@ -820,12 +821,13 @@ Organization: ${orgName}`;
       <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 space-y-2">
         <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
           <Info className="w-4 h-4 text-blue-500" />
-          Statutory Framework Notes:
+          Notes:
         </div>
         <ul className="list-disc list-inside space-y-1">
-          <li><strong>CERT-In Directions 2022:</strong> Applicable to all service providers, intermediaries, data centers, body corporates, and government organizations in India.</li>
-          <li><strong>Mandatory 6-Hour Clock:</strong> Begins from the moment the organization first notices or receives confirmation of the incident. Partial reports must be submitted if complete forensic analysis is still underway.</li>
-          <li><strong>Bharatiya Sakshya Adhiniyam, 2023 (BSA):</strong> Section 63 replaces Section 65B of the repealed Indian Evidence Act, 1872, maintaining the requirement for electronic evidence custody certification with cryptographic integrity.</li>
+          <li><strong>CERT-In Directions (28 Apr 2022, effective 60 days later):</strong> apply to service providers, intermediaries, data centres, body corporate and Government organisations.</li>
+          <li><strong>6-hour clock:</strong> runs from noticing the incident or it being brought to notice (direction (ii)); every Annexure I type has the same 6-hour deadline. CERT-In's FAQs allow initial reports with available details, followed by updates.</li>
+          <li><strong>Logs &amp; clocks:</strong> logs of all ICT systems for a rolling 180 days within India (direction (iv)); clocks synchronised to NIC / NPL NTP or traceable sources (direction (i)).</li>
+          <li><strong>Bharatiya Sakshya Adhiniyam, 2023:</strong> s.63 (in force 1 July 2024) replaced s.65B of the Indian Evidence Act, 1872; the s.63(4) certificate in the Schedule includes the hash of the electronic record and has Part A (party) and Part B (expert).</li>
         </ul>
       </div>
     </div>

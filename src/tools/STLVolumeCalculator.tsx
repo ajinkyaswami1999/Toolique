@@ -16,6 +16,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { downloadPdfReport } from '../utils/pdf';
+import { detectStlFormat, signedTetraVolume, analyzeMeshTopology } from '../utils/threeDCalc';
 import CopyButton from '../components/common/CopyButton';
 import ShareWhatsApp from '../components/common/ShareWhatsApp';
 import FileDropzone from '../components/common/FileDropzone';
@@ -53,6 +54,10 @@ interface StlMeshStats {
   packingDensityPct: number;
   centroid: { x: number; y: number; z: number };
   isWatertightEstimate: boolean;
+  topologyChecked: boolean;
+  openEdges: number;
+  nonManifoldEdges: number;
+  inconsistentEdges: number;
   degenerateTriangles: number;
   trianglesPreview?: Float32Array; // Subsampled (x1,y1,z1, x2,y2,z2, x3,y3,z3)
 }
@@ -296,13 +301,13 @@ export default function STLVolumeCalculator() {
   const parseSTLArrayBuffer = useCallback((buffer: ArrayBuffer, fileName: string, fileSizeBytes: number) => {
     const startTime = performance.now();
     try {
-      if (buffer.byteLength < 84) {
-        throw new Error('File is too small to be a valid STL file.');
+      // Check if ASCII or Binary (size check 84 + 50·n, not just the "solid" prefix,
+      // because many binary exporters also start their header with "solid")
+      const detected = detectStlFormat(buffer);
+      if (detected === 'invalid') {
+        throw new Error('File is not a valid binary or ASCII STL file.');
       }
-
-      // Check if ASCII or Binary
-      const headerText = new TextDecoder('ascii').decode(new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 512)));
-      const isAsciiCandidate = headerText.trim().startsWith('solid') && headerText.includes('facet normal');
+      const isAsciiCandidate = detected === 'ascii';
 
       let triangleCount = 0;
       let totalVolume = 0;
@@ -317,6 +322,9 @@ export default function STLVolumeCalculator() {
       // Array for 3D viewport preview (subsampled up to 8,000 triangles)
       const previewTrianglesList: number[] = [];
       const MAX_PREVIEW_TRIANGLES = 8000;
+      // Full triangle list for the edge-manifold check (skipped for huge meshes)
+      const MAX_TOPOLOGY_TRIANGLES = 3_000_000;
+      let allTris: Float32Array | null = null;
 
       if (isAsciiCandidate) {
         // --- ASCII STL Parser ---
@@ -335,6 +343,10 @@ export default function STLVolumeCalculator() {
         }
 
         triangleCount = Math.floor(vertices.length / 3);
+        if (triangleCount === 0) {
+          throw new Error('No triangles found in ASCII STL file.');
+        }
+        allTris = triangleCount <= MAX_TOPOLOGY_TRIANGLES ? new Float32Array(triangleCount * 9) : null;
         const step = Math.max(1, Math.floor(triangleCount / MAX_PREVIEW_TRIANGLES));
 
         for (let i = 0; i < triangleCount; i++) {
@@ -349,9 +361,9 @@ export default function STLVolumeCalculator() {
           minZ = Math.min(minZ, v1.z, v2.z, v3.z);
           maxZ = Math.max(maxZ, v1.z, v2.z, v3.z);
 
-          // Signed tetrahedral volume
-          const vol = (v3.x * v2.y * v1.z - v2.x * v3.y * v1.z - v3.x * v1.y * v2.z + v1.x * v3.y * v2.z + v2.x * v1.y * v3.z - v1.x * v2.y * v3.z) / 6.0;
-          totalVolume += vol;
+          // Signed tetrahedral volume (summed with sign; abs taken of the total only)
+          totalVolume += signedTetraVolume(v1.x, v1.y, v1.z, v2.x, v2.y, v2.z, v3.x, v3.y, v3.z);
+          if (allTris) allTris.set([v1.x, v1.y, v1.z, v2.x, v2.y, v2.z, v3.x, v3.y, v3.z], i * 9);
 
           // Surface Area
           const ax = v2.x - v1.x, ay = v2.y - v1.y, az = v2.z - v1.z;
@@ -383,6 +395,10 @@ export default function STLVolumeCalculator() {
         if (triangleCount === 0 || triangleCount > 10000000) {
           throw new Error('Invalid triangle count in binary STL header.');
         }
+        if (84 + 50 * triangleCount > dv.byteLength) {
+          throw new Error('Binary STL is truncated: the header declares more triangles than the file contains.');
+        }
+        allTris = triangleCount <= MAX_TOPOLOGY_TRIANGLES ? new Float32Array(triangleCount * 9) : null;
 
         const step = Math.max(1, Math.floor(triangleCount / MAX_PREVIEW_TRIANGLES));
         let offset = 84;
@@ -407,9 +423,14 @@ export default function STLVolumeCalculator() {
           minZ = Math.min(minZ, z1, z2, z3);
           maxZ = Math.max(maxZ, z1, z2, z3);
 
-          // Signed tetrahedral volume
-          const vol = (x3 * y2 * z1 - x2 * y3 * z1 - x3 * y1 * z2 + x1 * y3 * z2 + x2 * y1 * z3 - x1 * y2 * z3) / 6.0;
-          totalVolume += vol;
+          // Signed tetrahedral volume (summed with sign; abs taken of the total only)
+          totalVolume += signedTetraVolume(x1, y1, z1, x2, y2, z2, x3, y3, z3);
+          if (allTris) {
+            const o = i * 9;
+            allTris[o] = x1; allTris[o + 1] = y1; allTris[o + 2] = z1;
+            allTris[o + 3] = x2; allTris[o + 4] = y2; allTris[o + 5] = z2;
+            allTris[o + 6] = x3; allTris[o + 7] = y3; allTris[o + 8] = z3;
+          }
 
           // Surface Area
           const ax = x2 - x1, ay = y2 - y1, az = z2 - z1;
@@ -450,7 +471,12 @@ export default function STLVolumeCalculator() {
         z: triangleCount > 0 ? sumCz / triangleCount : 0
       };
 
-      const isWatertightEstimate = volumeCm3 > 0.001 && degenerateCount < (triangleCount * 0.05);
+      // Edge-manifold check: the signed-volume method is only exact for closed,
+      // consistently oriented meshes. Open/non-manifold meshes get a warning.
+      const topology = allTris ? analyzeMeshTopology(allTris, MAX_TOPOLOGY_TRIANGLES) : null;
+      const isWatertightEstimate = topology && topology.checked
+        ? topology.watertight && volumeCm3 > 0
+        : volumeCm3 > 0.001 && degenerateCount < (triangleCount * 0.05);
       const parseTimeMs = Math.round(performance.now() - startTime);
 
       const parsed: StlMeshStats = {
@@ -474,6 +500,10 @@ export default function STLVolumeCalculator() {
         packingDensityPct,
         centroid,
         isWatertightEstimate,
+        topologyChecked: !!topology?.checked,
+        openEdges: topology?.openEdges ?? 0,
+        nonManifoldEdges: topology?.nonManifoldEdges ?? 0,
+        inconsistentEdges: topology?.inconsistentEdges ?? 0,
         degenerateTriangles: degenerateCount,
         trianglesPreview: new Float32Array(previewTrianglesList)
       };
@@ -589,15 +619,15 @@ export default function STLVolumeCalculator() {
           dv.setFloat32(offset + 36, x2, true); dv.setFloat32(offset + 40, y2, true); dv.setFloat32(offset + 44, h, true);
           offset += 50;
 
-          // Side Quad 2
+          // Side Quad 2 (bottom-1, top-2, top-1) — closes the quad with outward winding
           dv.setFloat32(offset + 12, x1, true); dv.setFloat32(offset + 16, y1, true); dv.setFloat32(offset + 20, 0, true);
-          dv.setFloat32(offset + 24, x2, true); dv.setFloat32(offset + 28, y2, true); dv.setFloat32(offset + 32, 0, true);
+          dv.setFloat32(offset + 24, x2, true); dv.setFloat32(offset + 28, y2, true); dv.setFloat32(offset + 32, h, true);
           dv.setFloat32(offset + 36, x1, true); dv.setFloat32(offset + 40, y1, true); dv.setFloat32(offset + 44, h, true);
           offset += 50;
         }
       } else {
         name = 'Diamond_Polyhedron_Gem.stl';
-        const numTri = 24;
+        const numTri = 32; // 8 segments × (crown + top quad + pavilion + table)
         buffer = new ArrayBuffer(84 + numTri * 50);
         const dv = new DataView(buffer);
         dv.setUint32(80, numTri, true);
@@ -630,6 +660,12 @@ export default function STLVolumeCalculator() {
           dv.setFloat32(offset + 12, 0, true); dv.setFloat32(offset + 16, 0, true); dv.setFloat32(offset + 20, zBot, true);
           dv.setFloat32(offset + 24, xm2, true); dv.setFloat32(offset + 28, ym2, true); dv.setFloat32(offset + 32, zMid, true);
           dv.setFloat32(offset + 36, xm1, true); dv.setFloat32(offset + 40, ym1, true); dv.setFloat32(offset + 44, zMid, true);
+          offset += 50;
+
+          // Table (flat top facet) — closes the mesh so the volume is valid
+          dv.setFloat32(offset + 12, 0, true); dv.setFloat32(offset + 16, 0, true); dv.setFloat32(offset + 20, zTop, true);
+          dv.setFloat32(offset + 24, xt1, true); dv.setFloat32(offset + 28, yt1, true); dv.setFloat32(offset + 32, zTop, true);
+          dv.setFloat32(offset + 36, xt2, true); dv.setFloat32(offset + 40, yt2, true); dv.setFloat32(offset + 44, zTop, true);
           offset += 50;
         }
       }
@@ -987,6 +1023,7 @@ export default function STLVolumeCalculator() {
             { prop: 'Triangle Count', val: meshStats.triangleCount.toLocaleString() },
             { prop: 'Watertight Manifold Check', val: meshStats.isWatertightEstimate ? 'Valid Manifold' : 'Potential Non-Manifold' },
             { prop: 'Degenerate Triangles', val: meshStats.degenerateTriangles.toString() },
+            { prop: 'Open / Non-manifold / Flipped Edges', val: meshStats.topologyChecked ? `${meshStats.openEdges} / ${meshStats.nonManifoldEdges} / ${meshStats.inconsistentEdges}` : 'Not checked (mesh too large)' },
             { prop: 'Parse Benchmark Time', val: `${meshStats.parseTimeMs} ms` },
           ],
         },
@@ -1240,6 +1277,13 @@ export default function STLVolumeCalculator() {
                     {meshStats.parseTimeMs} ms
                   </span>
                 </div>
+              </div>
+            )}
+            {meshStats && !meshStats.isWatertightEstimate && (
+              <div className="mt-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px] font-semibold">
+                {meshStats.topologyChecked
+                  ? `Mesh is not a closed manifold (${meshStats.openEdges} open edges, ${meshStats.nonManifoldEdges} non-manifold edges, ${meshStats.inconsistentEdges} edges with flipped normals). The computed volume may be wrong — repair the mesh (e.g. in your slicer or Meshmixer) before trusting volume, weight and cost.`
+                  : 'Mesh could not be verified as watertight. Volume, weight and cost may be inaccurate for open meshes.'}
               </div>
             )}
           </div>

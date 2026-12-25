@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react';
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
+import { compareDob } from './dobMatch';
 import {
   Users,
   ShieldCheck,
@@ -118,37 +120,21 @@ export default function KYCNameDOBMatchAnalyzer() {
     // Combined Name Score (Weighted: 60% Token Sort + 40% Jaro-Winkler)
     const combinedNameScore = Math.round(tsScore * 0.6 + jwScore * 0.4);
 
-    // 2. DOB Match Engine
-    let dobScore = 0;
-    let dobDiagnosis = 'DOB Mismatch';
+    // 2. DOB Match Engine (DD-MM-YYYY, YYYY-MM-DD or YYYY)
+    const dob = doc1Dob.trim() && doc2Dob.trim()
+      ? compareDob(doc1Dob, doc2Dob)
+      : { kind: 'invalid' as const, score: 0, diagnosis: 'Enter both dates of birth' };
+    const dobScore = dob.score;
+    const dobDiagnosis = dob.diagnosis;
 
-    if (doc1Dob && doc2Dob) {
-      if (doc1Dob === doc2Dob) {
-        dobScore = 100;
-        dobDiagnosis = 'Exact Date Match (100%)';
-      } else {
-        const [y1, m1, d1] = doc1Dob.split('-');
-        const [y2, m2, d2] = doc2Dob.split('-');
-
-        if (y1 === y2 && m1 === d2 && d1 === m2) {
-          dobScore = 90;
-          dobDiagnosis = 'Day/Month Format Swap Inversion Detected (e.g., DD/MM vs MM/DD)';
-        } else if (y1 === y2) {
-          dobScore = 70;
-          dobDiagnosis = 'Birth Year Matches (Common in Legacy Aadhaar YOB Only Cards)';
-        } else {
-          dobScore = 0;
-          dobDiagnosis = 'Year and Date Discrepancy';
-        }
-      }
-    }
-
-    // 3. Composite KYC Decision Score (70% Name + 30% DOB)
+    // 3. Composite score (70% Name + 30% DOB). A DOB that is not an exact match
+    // can never produce a "likely match": partial / swapped dates go to review.
     const compositeScore = Math.round(combinedNameScore * 0.7 + dobScore * 0.3);
 
-    let decision: 'AUTO_APPROVED' | 'MANUAL_REVIEW' | 'REJECTED' = 'AUTO_APPROVED';
-    if (compositeScore >= 85) decision = 'AUTO_APPROVED';
-    else if (compositeScore >= 65) decision = 'MANUAL_REVIEW';
+    let decision: 'AUTO_APPROVED' | 'MANUAL_REVIEW' | 'REJECTED';
+    if (dob.kind === 'mismatch' || dob.kind === 'invalid') decision = compositeScore >= 65 ? 'MANUAL_REVIEW' : 'REJECTED';
+    else if (compositeScore >= 85 && dob.kind === 'match') decision = 'AUTO_APPROVED';
+    else if (compositeScore >= 65 || dob.kind === 'partial' || dob.kind === 'possible_swap') decision = 'MANUAL_REVIEW';
     else decision = 'REJECTED';
 
     return {
@@ -177,7 +163,7 @@ export default function KYCNameDOBMatchAnalyzer() {
     } else if (type === 'yob_only') {
       setDoc1Name('Sunita Rani');
       setDoc2Name('Sunita Rani');
-      setDoc1Dob('1975-01-01');
+      setDoc1Dob('1975');
       setDoc2Dob('1975-06-18');
     } else if (type === 'typo') {
       setDoc1Name('Mohammad Rizwan');
@@ -185,6 +171,12 @@ export default function KYCNameDOBMatchAnalyzer() {
       setDoc1Dob('1996-03-05');
       setDoc2Dob('1996-05-03');
     }
+  };
+
+  const decisionLabel: Record<typeof matchResult.decision, string> = {
+    AUTO_APPROVED: 'LIKELY MATCH',
+    MANUAL_REVIEW: 'MANUAL REVIEW',
+    REJECTED: 'LIKELY MISMATCH',
   };
 
   const handleCopyAudit = () => {
@@ -203,19 +195,20 @@ MATCHING METRICS:
 - DOB Verification Score: ${matchResult.dobScore}% (${matchResult.dobDiagnosis})
 - Weighted Composite Score: ${matchResult.compositeScore}%
 
-FINAL ONBOARDING DECISION:
-[${matchResult.decision.replace('_', ' ')}]
-- Straight-Through Processing (STP) Threshold: >= 85%
-- Manual Compliance Review Threshold: 65% - 84%
+INDICATIVE OUTCOME (your own policy and RBI KYC Master Direction apply):
+[${decisionLabel[matchResult.decision]}]
+- Likely match: composite >= 85% AND exact DOB match
+- Manual review: 65% - 84%, or partial / swapped DOB
 =====================================================`;
 
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="fuzzy string matching heuristics. Thresholds are illustrative, not regulatory; KYC decisions must follow your policy and the RBI KYC Master Direction" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-amber-500/5 dark:bg-amber-500/10 border-amber-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
@@ -292,7 +285,8 @@ FINAL ONBOARDING DECISION:
                     Date of Birth
                   </label>
                   <input
-                    type="date"
+                    type="text"
+                    placeholder="DD-MM-YYYY, YYYY-MM-DD or YYYY"
                     value={doc1Dob}
                     onChange={e => setDoc1Dob(e.target.value)}
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-amber-500 outline-hidden"
@@ -325,7 +319,8 @@ FINAL ONBOARDING DECISION:
                     Date of Birth
                   </label>
                   <input
-                    type="date"
+                    type="text"
+                    placeholder="DD-MM-YYYY, YYYY-MM-DD or YYYY"
                     value={doc2Dob}
                     onChange={e => setDoc2Dob(e.target.value)}
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-amber-500 outline-hidden"
@@ -356,7 +351,7 @@ FINAL ONBOARDING DECISION:
               </div>
               <div className="flex justify-between py-1">
                 <span className="text-slate-600 dark:text-slate-400">DOB Tolerance Result:</span>
-                <span className="font-bold text-emerald-600">{matchResult.dobDiagnosis} ({matchResult.dobScore}%)</span>
+                <span className={`font-bold ${matchResult.dobScore === 100 ? 'text-emerald-600' : matchResult.dobScore > 0 ? 'text-amber-600' : 'text-rose-600'}`}>{matchResult.dobDiagnosis} ({matchResult.dobScore}%)</span>
               </div>
             </div>
           </div>
@@ -375,7 +370,7 @@ FINAL ONBOARDING DECISION:
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                KYC Decision Engine
+                Indicative Match Outcome
               </span>
               <span
                 className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
@@ -386,7 +381,7 @@ FINAL ONBOARDING DECISION:
                     : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
                 }`}
               >
-                {matchResult.decision.replace('_', ' ')}
+                {decisionLabel[matchResult.decision]}
               </span>
             </div>
 
@@ -420,10 +415,10 @@ FINAL ONBOARDING DECISION:
                 )}
                 <span className="text-slate-700 dark:text-slate-300">
                   {matchResult.decision === 'AUTO_APPROVED'
-                    ? 'Straight-Through Processing (STP) Approved: High confidence match.'
+                    ? 'High similarity with an exact DOB match. Apply your own KYC policy before approving.'
                     : matchResult.decision === 'MANUAL_REVIEW'
-                    ? 'Route to Compliance Queue: Minor naming inversion or DOB format variation.'
-                    : 'KYC Onboarding Blocked: Substantial discrepancy between documents.'}
+                    ? 'Needs manual review: name variation, partial (year-only) DOB or possible day/month swap.'
+                    : 'Substantial discrepancy between the records.'}
                 </span>
               </div>
             </div>

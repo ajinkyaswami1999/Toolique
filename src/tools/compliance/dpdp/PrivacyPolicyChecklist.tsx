@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import {
   FileText,
   CheckCircle2,
@@ -21,15 +22,15 @@ const POLICY_CLAUSES: PolicyClauseCheck[] = [
     id: 'fiduciary_identity',
     category: 'General Information',
     title: 'Data Fiduciary Identity & Legal Address',
-    statutoryRef: 'Section 5(1)',
-    mandatoryRequirement: 'Explicitly identifies the legal corporate entity, registered corporate office in India, and CIN.',
+    statutoryRef: 'Good practice',
+    mandatoryRequirement: 'Identifies the legal entity acting as Data Fiduciary and its contact address (recommended; Rule 3 notices must be understandable independently).',
     draftSnippet: 'This Privacy Policy is published by [Company Name], a company incorporated under the Companies Act, 2013, having its registered office at [Registered Indian Address] (referred to as "Data Fiduciary").'
   },
   {
     id: 'data_categories',
     category: 'Data Inventory',
     title: 'Itemized Categories of Personal Data Collected',
-    statutoryRef: 'Section 5(1)(a)',
+    statutoryRef: 'Section 5(1)(i), Rule 3',
     mandatoryRequirement: 'Clear categorization of personal data (Identity, KYC, contact, transaction, device metadata).',
     draftSnippet: 'We collect and process the following specific categories of digital personal data: (a) Identity & KYC Data (Full Name, Date of Birth, PAN, Masked Aadhaar), (b) Contact Data (Email address, mobile number, postal billing address), (c) Transaction & Payment Data.'
   },
@@ -37,33 +38,33 @@ const POLICY_CLAUSES: PolicyClauseCheck[] = [
     id: 'specified_purposes',
     category: 'Purpose Limitation',
     title: 'Specified & Unbundled Processing Purposes',
-    statutoryRef: 'Section 5(1)(b) & Section 6(1)',
+    statutoryRef: 'Section 5(1)(i), 6(1), Rule 3',
     mandatoryRequirement: 'Purposes must be clear, specific, and unbundled. No open-ended "for other related services" language.',
     draftSnippet: 'Your personal data is processed strictly for the following itemized purposes: (i) Provision and execution of requested services, (ii) Verification of identity pursuant to statutory regulatory mandates, (iii) Sending mandatory transaction notifications.'
   },
   {
     id: 'consent_withdrawal',
     category: 'Consent Management',
-    title: 'Consent Withdrawal Mechanism with Equal Ease',
-    statutoryRef: 'Section 6(4)',
-    mandatoryRequirement: 'Data Principals must be informed how they can withdraw consent as easily as it was given.',
-    draftSnippet: 'You have the statutory right to withdraw your consent at any time with equal ease. You may withdraw consent by navigating to Account Settings > Privacy & Consents on our web portal or mobile application, or by emailing [Consent Email]. Upon withdrawal, processing will cease immediately.'
+    title: 'Consent Withdrawal Mechanism with Comparable Ease',
+    statutoryRef: 'Section 5(1)(ii), 6(4)',
+    mandatoryRequirement: 'Data Principals must be informed how they can withdraw consent, with ease comparable to giving it.',
+    draftSnippet: 'You may withdraw your consent at any time, as easily as you gave it, by navigating to Account Settings > Privacy & Consents on our web portal or mobile application, or by emailing [Consent Email]. After withdrawal we will stop processing within a reasonable time, unless processing without consent is permitted under the Act or other law. Withdrawal does not affect processing carried out before it.'
   },
   {
     id: 'principal_rights',
     category: 'Citizen Rights',
-    title: 'Right to Access, Correction & Erasure',
-    statutoryRef: 'Sections 11 & 12',
-    mandatoryRequirement: 'Discloses rights to obtain summary of data, correct inaccuracies, and request erasure upon purpose fulfillment.',
-    draftSnippet: 'As a Data Principal, you hold statutory rights under the DPDP Act, 2023: (a) Right to Access: Request a summary of personal data processed and identities of third-party fiduciaries with whom data has been shared, (b) Right to Correction & Updating: Request correction of misleading or incomplete data, (c) Right to Erasure: Request erasure of data once the processing purpose is fulfilled.'
+    title: 'Right to Access, Correction, Erasure & Nomination',
+    statutoryRef: 'Sections 11, 12 & 14, Rule 14',
+    mandatoryRequirement: 'Discloses rights to obtain a summary of data, correct, complete, update or erase it, and nominate another individual, and the means of making such requests (Rule 14(1)).',
+    draftSnippet: 'Under the DPDP Act, 2023 you have: (a) Right to Access: a summary of personal data processed, the processing activities, and the identities of other Data Fiduciaries and Data Processors with whom it has been shared (Section 11), (b) Right to Correction, Completion and Updating (Section 12(2)), (c) Right to Erasure, unless retention is necessary for the specified purpose or to comply with law (Section 12(3)), (d) Right to Nominate another individual to exercise your rights in the event of death or incapacity (Section 14). To exercise these rights, [describe the means and identifiers required].'
   },
   {
     id: 'grievance_officer',
     category: 'Grievance Redressal',
-    title: 'Designated Grievance Redressal Officer Contact',
-    statutoryRef: 'Section 13',
-    mandatoryRequirement: 'Publishes name, designation, email, and Indian correspondence address of the Grievance Officer with an SLA.',
-    draftSnippet: 'In accordance with Section 13 of the DPDP Act, 2023, the details of our Grievance Redressal Officer are as follows: Name: [Officer Name], Designation: Grievance Officer, Email: [grievance@company.in], Office Address: [Indian Address]. All grievances will be acknowledged within 24 hours and resolved within statutory timeframes.'
+    title: 'Grievance Redressal Contact & Response Period',
+    statutoryRef: 'Sections 8(9), 8(10), 13, Rule 14(3)',
+    mandatoryRequirement: 'Publishes business contact information of the DPO (if any) or a person able to answer queries, and the period for responding to grievances (not exceeding 90 days under Rule 14(3)).',
+    draftSnippet: 'For questions or grievances about the processing of your personal data, contact: Name: [Officer Name], Designation: [Designation], Email: [grievance@company.in], Address: [Address]. We will respond to grievances within [N] days (not more than 90 days).'
   },
   {
     id: 'dpbi_complaint',
@@ -71,21 +72,21 @@ const POLICY_CLAUSES: PolicyClauseCheck[] = [
     title: 'Right to Approach Data Protection Board of India (DPBI)',
     statutoryRef: 'Section 13(3)',
     mandatoryRequirement: 'Informs Data Principals of their right to escalate unresolved grievances to the DPBI.',
-    draftSnippet: 'If your grievance is not resolved satisfactorily by our Grievance Redressal Officer within the prescribed timeframe, you are entitled to lodge a complaint directly with the Data Protection Board of India (DPBI) through its official digital portal.'
+    draftSnippet: 'After exhausting our grievance redressal mechanism, you may make a complaint to the Data Protection Board of India in the manner specified by the Board (Sections 5(1)(iii) and 13(3)).'
   },
   {
     id: 'children_data',
     category: 'Special Protections',
     title: 'Children’s Data & Parental Consent Safeguards',
     statutoryRef: 'Section 9',
-    mandatoryRequirement: 'Prohibits behavioral tracking of minors and affirms verifiable parental consent (VPC) mechanisms.',
+    mandatoryRequirement: 'Describes verifiable parental consent (s.9(1), Rule 10) and the bar on tracking, behavioural monitoring and targeted advertising directed at children (s.9(3)), subject to notified exemptions.',
     draftSnippet: 'Our services are not directed to individuals under 18 years of age without verifiable parental consent. We do not engage in behavioral monitoring, tracking, or targeted advertising directed at children.'
   },
   {
     id: 'data_retention',
     category: 'Data Governance',
     title: 'Data Retention & Purpose Fulfillment Erasure',
-    statutoryRef: 'Section 8(7)',
+    statutoryRef: 'Section 8(7)-(8), Rule 8',
     mandatoryRequirement: 'Explains retention schedules and affirms data erasure when no longer serving specified purpose.',
     draftSnippet: 'We retain your digital personal data only for as long as necessary to fulfill the specified purposes for which it was collected, or as mandated by applicable statutory laws (such as tax and accounting regulations). Upon expiration of the retention timeline, data is securely erased or anonymized.'
   },
@@ -95,7 +96,7 @@ const POLICY_CLAUSES: PolicyClauseCheck[] = [
     title: 'Reasonable Technical & Security Safeguards',
     statutoryRef: 'Section 8(5)',
     mandatoryRequirement: 'Affirms implementation of technical encryption, access controls, and breach prevention safeguards.',
-    draftSnippet: 'We deploy robust technical and organizational measures to prevent personal data breaches, including AES-256 encryption at rest, TLS 1.3 encryption in transit, role-based access control, and continuous vulnerability monitoring.'
+    draftSnippet: 'We take reasonable security safeguards to prevent personal data breaches, including [describe: encryption / masking / tokenisation, access controls, logging and monitoring, backups]. Describe only measures you actually implement.'
   },
   {
     id: 'cross_border',
@@ -103,14 +104,14 @@ const POLICY_CLAUSES: PolicyClauseCheck[] = [
     title: 'Cross-Border Data Transfer Disclosures',
     statutoryRef: 'Section 16',
     mandatoryRequirement: 'Discloses international data transfers in compliance with Central Government notifications.',
-    draftSnippet: 'Your personal data is stored and processed primarily within secure sovereign data centers located in India. Any cross-border data transfer complies strictly with Section 16 of the DPDP Act and Central Government negative list notifications.'
+    draftSnippet: 'Your personal data is stored and processed in [locations]. We do not transfer personal data to any country or territory restricted by the Central Government under Section 16 of the DPDP Act, 2023.'
   },
   {
     id: 'dpo_appointment',
     category: 'SDF Governance',
-    title: 'India-Resident Data Protection Officer (DPO)',
+    title: 'India-Based Data Protection Officer (SDFs only)',
     statutoryRef: 'Section 10(2)(a)',
-    mandatoryRequirement: 'For Significant Data Fiduciaries: DPO appointment details and Indian residence affirmation.',
+    mandatoryRequirement: 'Only for entities notified as Significant Data Fiduciaries: DPO based in India and responsible to the Board of Directors. Not applicable otherwise.',
     draftSnippet: 'Our designated Data Protection Officer (DPO) is based in India and represents the organization for statutory communications with the Data Protection Board of India: Contact: [dpo@company.in].'
   }
 ];
@@ -139,7 +140,7 @@ export default function PrivacyPolicyChecklist() {
     let badgeClass = 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 border-red-300';
 
     if (percent === 100) {
-      status = 'Fully DPDP Compliant';
+      status = 'All listed clauses present';
       statusClass = 'text-emerald-600 dark:text-emerald-400';
       badgeClass = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-300';
     } else if (percent >= 70) {
@@ -153,20 +154,21 @@ export default function PrivacyPolicyChecklist() {
 
   const copyClause = (text: string, id: string) => {
     const customized = text.replaceAll('[Company Name]', companyName);
-    navigator.clipboard.writeText(customized);
+    void navigator.clipboard.writeText(customized);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };
 
   return (
     <div className="space-y-6">
+      <ComplianceDisclaimer sources="the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025. Sample clauses are drafting aids and must be adapted to your actual practices" />
       {/* Top Action Toolbar */}
       <div className="bg-gradient-to-r from-blue-500/10 via-teal-500/10 to-indigo-500/10 border border-blue-500/20 dark:border-blue-500/30 rounded-2xl p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-500/20 flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5" />
-              <span>DPDP Act 2023 Mandatory Disclosures (12 Statutory Clauses)</span>
+              <span>DPDP Act 2023 Privacy Notice Checklist (12 clauses)</span>
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -246,7 +248,7 @@ export default function PrivacyPolicyChecklist() {
                 <div className="lg:w-96 shrink-0 space-y-1.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      Standard Statutory Draft Clause
+                      Sample Draft Clause
                     </span>
                     <button
                       onClick={() => copyClause(clause.draftSnippet, clause.id)}

@@ -1,55 +1,110 @@
-import { useState } from 'react';
-import { Copy, Check } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Compass } from 'lucide-react';
+import { ToolLayout, Card, NumField, SelectField, CopyButton, BigResult, ResultRow, ErrorBox, HowItWorks, Notice } from './architecture/ArchUI';
+import { angleFromDegrees, angleToDegrees, fmt, parseNum, type AngleInputMode } from '../utils/architectureCalc';
+
+const MODES: { value: AngleInputMode; label: string }[] = [
+  { value: 'deg', label: 'Decimal degrees (°)' },
+  { value: 'dms', label: 'Degrees, minutes, seconds (DMS)' },
+  { value: 'rad', label: 'Radians (rad)' },
+  { value: 'grad', label: 'Gradians (gon)' },
+  { value: 'slopePct', label: 'Slope / gradient (%)' },
+  { value: 'ratio', label: 'Slope ratio 1 : N (rise : run)' },
+  { value: 'pitch', label: 'Roof pitch (x in 12)' },
+];
 
 export default function AngleCalculator() {
-  const [val1, setVal1] = useState<number>(100);
-  const [val2, setVal2] = useState<number>(10);
-  const [copied, setCopied] = useState(false);
+  const [mode, setMode] = useState<AngleInputMode>('deg');
+  const [value, setValue] = useState('30');
+  const [d, setD] = useState('30');
+  const [m, setM] = useState('0');
+  const [s, setS] = useState('0');
 
-  const result = Math.round(val1 * val2 * 10) / 10;
+  const { deg, error } = useMemo(() => {
+    const v = parseNum(value);
+    const result = angleToDegrees(mode, v, { d: parseNum(d), m: parseNum(m), s: parseNum(s) });
+    let err = '';
+    if (!Number.isFinite(result)) {
+      if (mode === 'dms') err = 'Enter whole degrees, minutes 0–59 and seconds 0–59.99.';
+      else if (mode === 'ratio') err = 'Enter N greater than 0 (e.g. 12 for a 1:12 ramp).';
+      else if (mode === 'slopePct' || mode === 'pitch') err = 'Enter a number of 0 or more.';
+      else err = 'Enter a valid number.';
+    }
+    return { deg: result, error: err };
+  }, [mode, value, d, m, s]);
 
-  const copyReport = () => {
-    const text = `Angle Calculator Report\nParameter 1: ${val1}\nParameter 2: ${val2}\nCalculated Result: ${result}`;
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  const r = Number.isFinite(deg) ? angleFromDegrees(deg) : null;
+  const dmsText = r ? `${r.dms.negative ? '-' : ''}${r.dms.d}° ${r.dms.m}′ ${fmt(r.dms.s, 2)}″` : '—';
+
+  const report = r
+    ? [
+        'Angle Conversion (Toolique)',
+        `Degrees      : ${fmt(r.degrees, 6)}°`,
+        `DMS          : ${dmsText}`,
+        `Radians      : ${fmt(r.radians, 6)} rad`,
+        `Gradians     : ${fmt(r.gradians, 6)} gon`,
+        `Slope        : ${r.slopePercent === null ? 'n/a' : fmt(r.slopePercent, 3) + ' %'}`,
+        `Ratio        : ${r.ratioN === null ? 'n/a' : '1 : ' + fmt(r.ratioN, 3)}`,
+        `Roof pitch   : ${r.pitchIn12 === null ? 'n/a' : fmt(r.pitchIn12, 3) + ' in 12'}`,
+      ].join('\n')
+    : '';
 
   return (
-    <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 text-left">
-      <div className="md:col-span-7 p-6 saas-card space-y-4">
-        <h3 className="font-bold text-sm">Design Parameters</h3>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-zinc-450 dark:text-zinc-500 mb-1.5">Value 1 (Input)</label>
-            <input type="number" value={val1} onChange={e => setVal1(parseFloat(e.target.value) || 0)} className="saas-input" />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-zinc-455 dark:text-zinc-500 mb-1.5">Value 2 (Multiplier)</label>
-            <input type="number" value={val2} onChange={e => setVal2(parseFloat(e.target.value) || 0)} className="saas-input" />
-          </div>
-        </div>
-      </div>
-      <div className="md:col-span-5 p-6 saas-card flex flex-col justify-between">
-        <div>
-          <div className="flex justify-between items-center mb-4">
-            <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-widest">Results</span>
-            <button onClick={copyReport} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">
-              {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-              <span>{copied ? 'Copied' : 'Copy'}</span>
-            </button>
-          </div>
-          <div className="space-y-4">
-            <div>
-              <span className="text-xs text-zinc-450">Total Calculated output</span>
-              <div className="text-2xl font-black mt-1 font-mono text-zinc-950 dark:text-white">{result.toLocaleString()}</div>
+    <ToolLayout
+      inputs={
+        <>
+          <Card title="Angle input" icon={<Compass className="w-4 h-4" />}>
+            <SelectField label="Input format" value={mode} onChange={setMode} options={MODES} />
+            {mode === 'dms' ? (
+              <div className="grid grid-cols-3 gap-3">
+                <NumField label="Degrees" value={d} onChange={setD} step="1" />
+                <NumField label="Minutes" value={m} onChange={setM} step="1" />
+                <NumField label="Seconds" value={s} onChange={setS} />
+              </div>
+            ) : (
+              <NumField
+                label={MODES.find((x) => x.value === mode)?.label ?? 'Value'}
+                value={value}
+                onChange={setValue}
+                hint={mode === 'ratio' ? 'For a 1:12 ramp enter 12.' : mode === 'pitch' ? 'For a 6-in-12 roof enter 6.' : undefined}
+              />
+            )}
+            <ErrorBox messages={error ? [error] : []} />
+          </Card>
+          <HowItWorks
+            items={[
+              'Radians = degrees × π / 180; gradians = degrees / 0.9 (400 gon in a full turn).',
+              'DMS: minutes = fractional degrees × 60, seconds = fractional minutes × 60.',
+              'Slope % = tan(θ) × 100; ratio 1 : N means N = 1 / tan(θ) (run per unit rise); roof pitch x-in-12 = 12 × tan(θ).',
+              'Slope, ratio and pitch are shown only for 0° ≤ θ < 90°, where they are defined.',
+            ]}
+          />
+        </>
+      }
+      results={
+        <Card title="Results" actions={<CopyButton text={report} disabled={!r} />}>
+          {r ? (
+            <div className="space-y-4">
+              <BigResult label="Angle" value={`${fmt(r.degrees, 4)}°`} sub={dmsText} />
+              <div>
+                <ResultRow label="Radians" value={`${fmt(r.radians, 6)} rad`} />
+                <ResultRow label="Gradians" value={`${fmt(r.gradians, 4)} gon`} />
+                <ResultRow label="Turns" value={fmt(r.turns, 6)} />
+                <ResultRow label="Slope / gradient" value={r.slopePercent === null ? 'n/a' : `${fmt(r.slopePercent, 3)} %`} />
+                <ResultRow label="Slope ratio (rise : run)" value={r.ratioN === null ? 'n/a' : `1 : ${fmt(r.ratioN, 3)}`} />
+                <ResultRow label="Roof pitch" value={r.pitchIn12 === null ? 'n/a' : `${fmt(r.pitchIn12, 3)} in 12`} />
+                <ResultRow label="Complement (90° − θ)" value={r.complement === null ? 'n/a' : `${fmt(r.complement, 4)}°`} />
+                <ResultRow label="Supplement (180° − θ)" value={r.supplement === null ? 'n/a' : `${fmt(r.supplement, 4)}°`} />
+                <ResultRow label="sin θ" value={fmt(r.sin, 6)} />
+                <ResultRow label="cos θ" value={fmt(r.cos, 6)} />
+                <ResultRow label="tan θ" value={r.tan === null ? 'undefined' : fmt(r.tan, 6)} />
+              </div>
             </div>
-            <div className="mt-4 pt-4 border-t border-zinc-100 dark:border-zinc-800 text-[10px] text-zinc-400 leading-relaxed">
-              <p>Calculations conform to standard architectural formulas for Angle Calculator under subcategory Geometry.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+          ) : (
+            <Notice>Enter a valid angle to see conversions.</Notice>
+          )}
+        </Card>
+      }
+    />
   );
 }

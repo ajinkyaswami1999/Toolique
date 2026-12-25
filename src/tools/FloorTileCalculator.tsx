@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Compass, Copy, Check, RotateCcw } from 'lucide-react';
 import { getStoredArchRates, saveStoredArchRates, DEFAULT_ARCH_RATES } from '../data/civilRatesData';
 import MaterialTrendGraph from '../components/MaterialTrendGraph';
+import { SQFT_PER_SQM } from '../utils/civilMath';
 
 export default function FloorTileCalculator() {
   const [unit, setUnit] = useState<'imperial' | 'metric'>('imperial');
@@ -15,17 +16,6 @@ export default function FloorTileCalculator() {
   const [copied, setCopied] = useState<boolean>(false);
   const [prices, setPrices] = useState(getStoredArchRates());
 
-  const [results, setResults] = useState({
-    floorArea: 0,
-    tileArea: 0,
-    netTiles: 0,
-    wastageTiles: 0,
-    totalTiles: 0,
-    totalBoxes: 0,
-    materialCost: 0,
-    laborCost: 0,
-    totalCost: 0,
-  });
 
   // Sync rates via storage events
   useEffect(() => {
@@ -36,70 +26,50 @@ export default function FloorTileCalculator() {
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
-  // Handle preset tile sizes
-  useEffect(() => {
-    if (unit === 'imperial') {
-      if (tileSizePreset === '1x1') {
-        setTileLength(12);
-        setTileWidth(12);
-      } else if (tileSizePreset === '2x1') {
-        setTileLength(24);
-        setTileWidth(12);
-      } else if (tileSizePreset === '2x2') {
-        setTileLength(24);
-        setTileWidth(24);
-      } else if (tileSizePreset === '4x2') {
-        setTileLength(48);
-        setTileWidth(24);
-      }
-    } else {
-      // Metric (cm)
-      if (tileSizePreset === '1x1') {
-        setTileLength(30);
-        setTileWidth(30);
-      } else if (tileSizePreset === '2x1') {
-        setTileLength(60);
-        setTileWidth(30);
-      } else if (tileSizePreset === '2x2') {
-        setTileLength(60);
-        setTileWidth(60);
-      } else if (tileSizePreset === '4x2') {
-        setTileLength(120);
-        setTileWidth(60);
-      }
+  // Preset tile sizes (applied from event handlers, not an effect)
+  const PRESET_SIZES: Record<string, { imperial: [number, number]; metric: [number, number] }> = {
+    '1x1': { imperial: [12, 12], metric: [30, 30] },
+    '2x1': { imperial: [24, 12], metric: [60, 30] },
+    '2x2': { imperial: [24, 24], metric: [60, 60] },
+    '4x2': { imperial: [48, 24], metric: [120, 60] },
+  };
+  const applyTilePreset = (preset: string, forUnit: 'imperial' | 'metric' = unit) => {
+    setTileSizePreset(preset);
+    const size = PRESET_SIZES[preset];
+    if (size) {
+      setTileLength(size[forUnit][0]);
+      setTileWidth(size[forUnit][1]);
     }
-  }, [tileSizePreset, unit]);
+  };
 
-  useEffect(() => {
+  const results = useMemo(() => {
     const floorArea = floorLength * floorWidth; // sq ft or sq m
-    let tileArea = 0; // sq ft or sq m
+    // imperial: tile dims in inches → sq ft; metric: tile dims in cm → sq m
+    const tileArea = unit === 'imperial' ? (tileLength * tileWidth) / 144 : (tileLength * tileWidth) / 10000;
 
-    if (unit === 'imperial') {
-      // tileLength and tileWidth are in inches
-      tileArea = (tileLength * tileWidth) / 144; // sq ft
-    } else {
-      // tileLength and tileWidth are in cm
-      tileArea = (tileLength * tileWidth) / 10000; // sq m
+    if (!(tileArea > 0) || !(floorArea > 0) || !Number.isFinite(tileArea) || !Number.isFinite(floorArea)) {
+      return { floorArea: 0, tileArea: 0, netTiles: 0, wastageTiles: 0, totalTiles: 0, totalBoxes: 0, materialCost: 0, laborCost: 0, totalCost: 0 };
     }
-
-    if (tileArea <= 0 || floorArea <= 0) return;
+    const safeWastage = Math.max(0, wastage || 0);
 
     const netTiles = Math.ceil(floorArea / tileArea);
-    const wastageTiles = Math.ceil(netTiles * (wastage / 100));
+    const wastageTiles = Math.ceil(netTiles * (safeWastage / 100));
     const totalTiles = netTiles + wastageTiles;
-    const totalBoxes = Math.ceil(totalTiles / (boxSize || 1));
+    const totalBoxes = Math.ceil(totalTiles / (boxSize > 0 ? boxSize : 1));
 
-    // Calculate material cost using the shared tiles price per sq ft
-    const tilesRateSqUnit = prices.tiles || DEFAULT_ARCH_RATES.tiles;
+    // Shared rates are stored per SQ FT (civilRatesData). In metric mode the areas are
+    // in m², so convert the rate: ₹/m² = ₹/sq ft × 10.7639.
+    const toRatePerAreaUnit = unit === 'imperial' ? 1 : SQFT_PER_SQM;
+    const tilesRateSqUnit = (prices.tiles || DEFAULT_ARCH_RATES.tiles) * toRatePerAreaUnit;
     const tilePricePerUnit = tileArea * tilesRateSqUnit;
     const materialCost = totalTiles * tilePricePerUnit;
 
     // Calculate labor cost: floor area * labor rate
-    const laborRateSqUnit = prices.tileLabor || DEFAULT_ARCH_RATES.tileLabor;
+    const laborRateSqUnit = (prices.tileLabor || DEFAULT_ARCH_RATES.tileLabor) * toRatePerAreaUnit;
     const laborCost = floorArea * laborRateSqUnit;
     const totalCost = materialCost + laborCost;
 
-    setResults({
+    return {
       floorArea: Number(floorArea.toFixed(2)),
       tileArea: Number(tileArea.toFixed(4)),
       netTiles,
@@ -109,7 +79,7 @@ export default function FloorTileCalculator() {
       materialCost: Math.round(materialCost),
       laborCost: Math.round(laborCost),
       totalCost: Math.round(totalCost),
-    });
+    };
   }, [floorLength, floorWidth, tileLength, tileWidth, wastage, boxSize, prices, unit]);
 
   const handlePriceChange = (key: keyof typeof DEFAULT_ARCH_RATES, val: number) => {
@@ -135,8 +105,8 @@ Wastage Tiles     : ${results.wastageTiles}
 Total Tiles Req   : ${results.totalTiles}
 Total Boxes Req   : ${results.totalBoxes}
 ----------------------------------------
-Material Cost     : ₹${results.materialCost.toLocaleString('en-IN')} (at ₹${prices.tiles}/${areaUnit})
-Labor Cost        : ₹${results.laborCost.toLocaleString('en-IN')} (at ₹${prices.tileLabor}/${areaUnit})
+Material Cost     : ₹${results.materialCost.toLocaleString('en-IN')} (at ₹${prices.tiles}/sq ft)
+Labor Cost        : ₹${results.laborCost.toLocaleString('en-IN')} (at ₹${prices.tileLabor}/sq ft)
 Total Flooring    : ₹${results.totalCost.toLocaleString('en-IN')}
 ----------------------------------------
 Calculated u/s layout tiles optimization algorithms.`;
@@ -148,7 +118,7 @@ Calculated u/s layout tiles optimization algorithms.`;
   const handleReset = () => {
     setFloorLength(15);
     setFloorWidth(12);
-    setTileSizePreset('2x2');
+    applyTilePreset('2x2');
     setWastage(8);
     setBoxSize(4);
     const defaults = DEFAULT_ARCH_RATES;
@@ -183,7 +153,7 @@ Calculated u/s layout tiles optimization algorithms.`;
                 <button
                   onClick={() => {
                     setUnit('imperial');
-                    setTileSizePreset('2x2');
+                    applyTilePreset('2x2', 'imperial');
                   }}
                   className={`px-2 py-1 rounded-md transition-all duration-200 ${unit === 'imperial' ? 'bg-white dark:bg-zinc-700 text-indigo-650 dark:text-indigo-400 shadow-sm' : 'text-zinc-400 hover:text-zinc-650'}`}
                 >
@@ -192,7 +162,7 @@ Calculated u/s layout tiles optimization algorithms.`;
                 <button
                   onClick={() => {
                     setUnit('metric');
-                    setTileSizePreset('2x2');
+                    applyTilePreset('2x2', 'metric');
                   }}
                   className={`px-2 py-1 rounded-md transition-all duration-200 ${unit === 'metric' ? 'bg-white dark:bg-zinc-700 text-indigo-655 dark:text-indigo-405 shadow-sm' : 'text-zinc-400 hover:text-zinc-650'}`}
                 >
@@ -244,7 +214,7 @@ Calculated u/s layout tiles optimization algorithms.`;
               {['1x1', '2x1', '2x2', '4x2'].map((preset) => (
                 <button
                   key={preset}
-                  onClick={() => setTileSizePreset(preset)}
+                  onClick={() => applyTilePreset(preset)}
                   className={`px-2 py-1.5 rounded-lg text-xs font-bold border transition-all duration-200 ${
                     tileSizePreset === preset
                       ? 'border-indigo-500 bg-indigo-500/5 text-indigo-600 dark:text-indigo-400'
@@ -340,7 +310,7 @@ Calculated u/s layout tiles optimization algorithms.`;
             <h4 className="text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-2">Edit Unit Rates (₹)</h4>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] font-semibold text-zinc-455 dark:text-zinc-550 mb-1">Tile Price (₹ / {areaUnit})</label>
+                <label className="block text-[10px] font-semibold text-zinc-455 dark:text-zinc-550 mb-1">Tile Price (₹ / sq ft)</label>
                 <input
                   type="number"
                   value={prices.tiles}
@@ -349,7 +319,7 @@ Calculated u/s layout tiles optimization algorithms.`;
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-semibold text-zinc-455 dark:text-zinc-550 mb-1">Laying Labor (₹ / {areaUnit})</label>
+                <label className="block text-[10px] font-semibold text-zinc-455 dark:text-zinc-550 mb-1">Laying Labor (₹ / sq ft)</label>
                 <input
                   type="number"
                   value={prices.tileLabor}
@@ -399,7 +369,7 @@ Calculated u/s layout tiles optimization algorithms.`;
                 <div className="flex justify-between items-center text-xs border-t border-zinc-50 dark:border-zinc-850 pt-2">
                   <div>
                     <span className="text-zinc-450 font-medium block">Installation Labor</span>
-                    <span className="text-[10px] text-zinc-450 font-mono">{results.floorArea} {areaUnit} @ ₹{prices.tileLabor}/{areaUnit}</span>
+                    <span className="text-[10px] text-zinc-450 font-mono">{results.floorArea} {areaUnit} @ ₹{prices.tileLabor}/sq ft{unit === 'metric' ? ` (₹${(prices.tileLabor * SQFT_PER_SQM).toFixed(0)}/sq m)` : ''}</span>
                   </div>
                   <span className="font-bold text-zinc-800 dark:text-zinc-300 font-mono">
                     ₹{results.laborCost.toLocaleString('en-IN')}

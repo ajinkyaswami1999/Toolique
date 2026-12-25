@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { escapeHtml } from '../utils/escapeHtml';
 import {
   Check,
   Copy,
@@ -764,7 +765,7 @@ function synthesizeTestCases(featureName: string, description: string): TestCase
       `Inject script tag payloads \`<img src=x onerror=alert(1)>\` into text inputs.`,
       `Submit request and inspect response headers and sanitized output.`
     ],
-    testData: `Payloads: <script>alert(1)</script>, \' OR 1=1 --, Unauthorized JWT`,
+    testData: `Payloads: <script>alert(1)</script>, ' OR 1=1 --, Unauthorized JWT`,
     expectedResult: `Unauthorized calls return HTTP 401/403. Injected characters are HTML-escaped and stored safely without script execution.`,
     executionStatus: 'Untested',
     notes: 'Zero Trust security audit.',
@@ -1200,14 +1201,21 @@ export default function TestCaseGenerator() {
 
   const handleDownloadHTMLReport = () => {
     const suiteTitle = suiteKey === 'custom' ? (customFeature || 'Custom Suite') : PRESET_SUITES[suiteKey]?.name || 'Test Suite';
-    const casesJson = JSON.stringify(testCases);
+    // Embed JSON safely inside <script>: neutralise "<", ">", "&" and line separators.
+    const casesJson = JSON.stringify(testCases)
+      .replace(/</g, '\\u003c')
+      .replace(/>/g, '\\u003e')
+      .replace(/&/g, '\\u0026')
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
+    const safeSuiteTitle = escapeHtml(suiteTitle);
 
     const htmlContent = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QA Test Run Report - ${suiteTitle}</title>
+  <title>QA Test Run Report - ${safeSuiteTitle}</title>
   <style>
     :root { --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --border: #e2e8f0; --primary: #4f46e5; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); padding: 32px 16px; margin: 0; }
@@ -1239,8 +1247,8 @@ export default function TestCaseGenerator() {
 <body>
   <div class="container">
     <div class="header">
-      <h1 class="title">📋 QA Test Run Report: ${suiteTitle}</h1>
-      <p class="subtitle">Generated on ${new Date().toLocaleString()} via Toolique QA Studio. Fully executable offline test suite.</p>
+      <h1 class="title">📋 QA Test Run Report: ${safeSuiteTitle}</h1>
+      <p class="subtitle">Generated on ${escapeHtml(new Date().toLocaleString())} via Toolique QA Studio. Fully executable offline test suite.</p>
       <div class="metrics" id="metrics-bar">
         <span class="badge badge-pass" id="cnt-pass">Passed: ${stats.passed}</span>
         <span class="badge badge-fail" id="cnt-fail">Failed: ${stats.failed}</span>
@@ -1255,38 +1263,44 @@ export default function TestCaseGenerator() {
   <script>
     let cases = ${casesJson};
 
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+      });
+    }
+
     function render() {
       const root = document.getElementById('test-cases-root');
       root.innerHTML = cases.map(tc => \`
-        <div class="card" id="card-\${tc.id}">
+        <div class="card" id="card-\${esc(tc.id)}">
           <div class="card-head">
             <div>
-              <span class="tc-id">\${tc.id}</span>
-              <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; margin-left: 8px; color: #64748b;">\${tc.type} • \${tc.priority} Priority</span>
-              <div class="tc-title">\${tc.title}</div>
+              <span class="tc-id">\${esc(tc.id)}</span>
+              <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; margin-left: 8px; color: #64748b;">\${esc(tc.type)} • \${esc(tc.priority)} Priority</span>
+              <div class="tc-title">\${esc(tc.title)}</div>
             </div>
             <div>
-              <button class="status-btn \${tc.executionStatus === 'Pass' ? 'active-Pass' : ''}" onclick="setStatus('\${tc.id}', 'Pass')">Pass</button>
-              <button class="status-btn \${tc.executionStatus === 'Fail' ? 'active-Fail' : ''}" onclick="setStatus('\${tc.id}', 'Fail')">Fail</button>
-              <button class="status-btn \${tc.executionStatus === 'Blocked' ? 'active-Blocked' : ''}" onclick="setStatus('\${tc.id}', 'Blocked')">Blocked</button>
-              <button class="status-btn \${tc.executionStatus === 'Untested' ? 'badge-untested' : ''}" onclick="setStatus('\${tc.id}', 'Untested')">Reset</button>
+              <button class="status-btn \${tc.executionStatus === 'Pass' ? 'active-Pass' : ''}" data-id="\${esc(tc.id)}" data-status="Pass">Pass</button>
+              <button class="status-btn \${tc.executionStatus === 'Fail' ? 'active-Fail' : ''}" data-id="\${esc(tc.id)}" data-status="Fail">Fail</button>
+              <button class="status-btn \${tc.executionStatus === 'Blocked' ? 'active-Blocked' : ''}" data-id="\${esc(tc.id)}" data-status="Blocked">Blocked</button>
+              <button class="status-btn \${tc.executionStatus === 'Untested' ? 'badge-untested' : ''}" data-id="\${esc(tc.id)}" data-status="Untested">Reset</button>
             </div>
           </div>
           <div class="grid">
             <div class="box">
               <div class="box-title">Preconditions</div>
-              <div>\${tc.preconditions}</div>
+              <div>\${esc(tc.preconditions)}</div>
               <div class="box-title" style="margin-top: 8px;">Test Data</div>
-              <div style="font-family: monospace; color: #4338ca;">\${tc.testData || 'None'}</div>
+              <div style="font-family: monospace; color: #4338ca;">\${esc(tc.testData || 'None')}</div>
             </div>
             <div class="box">
               <div class="box-title">Expected Result</div>
-              <div>\${tc.expectedResult}</div>
+              <div>\${esc(tc.expectedResult)}</div>
             </div>
           </div>
           <div class="box-title">Test Steps</div>
           <ol>
-            \${tc.steps.map(s => \`<li>\${s}</li>\`).join('')}
+            \${(tc.steps || []).map(s => \`<li>\${esc(s)}</li>\`).join('')}
           </ol>
         </div>
       \`).join('');
@@ -1317,6 +1331,11 @@ export default function TestCaseGenerator() {
       document.getElementById('cnt-untested').innerText = 'Untested: ' + u;
       document.getElementById('cnt-rate').innerText = 'Pass Rate: ' + rate + '%';
     }
+
+    document.getElementById('test-cases-root').addEventListener('click', function (e) {
+      const btn = e.target.closest('button[data-status]');
+      if (btn) setStatus(btn.getAttribute('data-id'), btn.getAttribute('data-status'));
+    });
 
     render();
   </script>

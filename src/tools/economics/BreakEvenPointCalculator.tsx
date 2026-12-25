@@ -233,19 +233,24 @@ export default function BreakEvenPointCalculator() {
     const dol = plannedOperatingProfit > 0 ? plannedTotalCM / plannedOperatingProfit : 0;
 
     // Strategic BEP Health Diagnosis
-    let healthTitle = '';
-    let healthDescription = '';
-    let verdictClass = '';
-    let badgeClass = '';
+    let healthTitle: string;
+    let healthDescription: string;
+    let verdictClass: string;
+    let badgeClass: string;
 
-    if (plannedOperatingProfit > 500) {
+    if (cm <= 0) {
+      healthTitle = 'No Break-Even Point';
+      healthDescription = `Price per unit does not exceed variable cost per unit (contribution margin ${currency}${cm.toFixed(2)}), so each extra unit increases the loss. Raise the price or reduce variable cost.`;
+      verdictClass = 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800';
+      badgeClass = 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20';
+    } else if (plannedOperatingProfit > 500) {
       healthTitle = 'Profitable Safety Cushion (Above BEP)';
       healthDescription = `Planned volume exceeds the Break-Even Point by ${Math.ceil(mosUnits).toLocaleString()} units (${mosPct.toFixed(1)}% Margin of Safety). Sales can decline by up to ${currency}${Math.abs(mosRevenue).toLocaleString(undefined, { maximumFractionDigits: 0 })} before the business incurs an operating loss.`;
       verdictClass = 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800';
       badgeClass = 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
     } else if (Math.abs(plannedOperatingProfit) <= 500) {
       healthTitle = 'Exact Break-Even Point (Zero Operating Income)';
-      healthDescription = `Planned output exactly covers all fixed and variable overhead ($0 Operating Profit). The business is in exact operational equilibrium with zero margin of safety.`;
+      healthDescription = `Planned output exactly covers all fixed and variable overhead (zero operating profit). The business is in exact operational equilibrium with zero margin of safety.`;
       verdictClass = 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800';
       badgeClass = 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20';
     } else {
@@ -256,6 +261,7 @@ export default function BreakEvenPointCalculator() {
     }
 
     return {
+      hasBreakEven: cm > 0,
       fixedCost: effectiveFC,
       price: effectiveP,
       variableCost: effectiveVC,
@@ -368,7 +374,7 @@ CONTRIBUTION MARGIN METRICS:
 • Contribution Margin Ratio (CMR = CM/P): ${calc.cmr.toFixed(2)}%
 
 BREAK-EVEN RESULTS:
-• Break-Even Volume (Q_BEP = TFC / CM): ${calc.bepUnits.toLocaleString()} units
+• Break-Even Volume (Q_BEP = TFC / CM): ${calc.hasBreakEven ? `${calc.bepUnits.toLocaleString()} units` : 'no break-even (price ≤ variable cost)'}
 • Break-Even Revenue (TR_BEP = Q_BEP × P): ${currency}${calc.bepRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
 
 TARGET PROFIT REQUIREMENTS:
@@ -945,13 +951,13 @@ Generated via Toolique Economics Suite (https://www.toolique.in/economics/break-
 
             <div className="flex items-baseline gap-2 my-2">
               <span className="text-4xl sm:text-5xl font-black font-mono tracking-tight text-white">
-                {calc.bepUnits.toLocaleString()}
+                {calc.hasBreakEven ? calc.bepUnits.toLocaleString() : 'None'}
               </span>
-              <span className="text-sm font-medium text-violet-200">units to break even</span>
+              <span className="text-sm font-medium text-violet-200">{calc.hasBreakEven ? 'units to break even' : 'no break-even (price ≤ variable cost)'}</span>
             </div>
 
             <p className="text-xs text-violet-200/90 leading-relaxed mb-4">
-              Required Break-Even Sales Revenue: <strong className="text-white font-mono">{currency}{calc.bepRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+              Required Break-Even Sales Revenue: <strong className="text-white font-mono">{calc.hasBreakEven ? `${currency}${calc.bepRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'not reachable'}</strong>
             </p>
 
             {/* KPI Grid */}

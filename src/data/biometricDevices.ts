@@ -341,42 +341,42 @@ export const defaultDiagnosticChecks: DiagnosticCheck[] = [
   {
     id: 'browser_compatibility',
     title: '1. Browser Security Sandbox & Environment',
-    description: 'Verifies browser transport capabilities, Private Network Access (PNA) permissions, and loopback communication rules on Windows 10/11.',
+    description: 'Reads the browser, operating system and local network access permission, which decide whether this page can reach an RD Service on your computer.',
     status: 'idle',
     logs: ['Waiting to initialize environment audit...']
   },
   {
     id: 'loopback_reachability',
     title: '2. Local Loopback Socket Reachability',
-    description: 'Scans vendor RD Service loopback ports (11100 through 11105 on 127.0.0.1) to confirm local daemon binding.',
+    description: 'Probes the RD Service ports (11100–11105 and any custom ports) on 127.0.0.1 and localhost over HTTPS and HTTP.',
     status: 'idle',
     logs: ['Ready to ping localhost socket ports...']
   },
   {
     id: 'rd_service_discovery',
     title: '3. RD Service Discovery Handshake',
-    description: 'Executes standard RDSERVICE discovery verb on detected active loopback port to obtain driver runtime metadata.',
+    description: 'Sends the RDSERVICE discovery request and reads the service status and its capture and info paths.',
     status: 'idle',
     logs: ['Waiting for loopback handshake trigger...']
   },
   {
     id: 'device_detection',
     title: '4. Physical Hardware & USB Enumeration',
-    description: 'Verifies USB biometric device attachment, Vendor ID (VID), Product ID (PID), and serial number registration.',
+    description: 'Confirms the RD Service sees a connected scanner and that the model it reports (mi) matches the selected device.',
     status: 'idle',
     logs: ['Waiting for device enumeration check...']
   },
   {
     id: 'service_readiness',
     title: '5. Service Readiness & Registration State',
-    description: 'Checks whether RD Service reports status="READY", validating Device Provider ID (dpId) and Management Client (mc).',
+    description: 'Reads DeviceInfo and checks that the device reports its provider (dpId), RD Service ID and version, and a device certificate (mc).',
     status: 'idle',
     logs: ['Waiting for readiness verification...']
   },
   {
     id: 'l1_certificate_validation',
-    title: '6. UIDAI Security & Certificate Attestation',
-    description: 'Confirms cryptographic signing keys, hardware root-of-trust, and L0/L1 compliance per UIDAI security mandates.',
+    title: '6. Device Certificate Validity',
+    description: 'Reads the validity dates of the device certificate (mc). UIDAI verifies the certificate chain itself during authentication.',
     status: 'idle',
     logs: ['Waiting for compliance verification...']
   }

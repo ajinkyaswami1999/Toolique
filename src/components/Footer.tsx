@@ -9,6 +9,7 @@ import { footerConfig } from '../data/footerConfig';
 import { TooliqueLogo } from './Logo';
 import ChristmasFooterScene from './christmas/ChristmasFooterScene';
 import { useChristmasTheme } from '../utils/festiveTheme';
+import { openConsentPreferences } from '../utils/analyticsConsent';
 
 // Custom Inline SVGs for brand logos to prevent compilation issues with lucide-react brand icons
 const GithubIcon = ({ className = "w-4 h-4" }) => (
@@ -480,6 +481,13 @@ export default function Footer() {
               </Link>
             )
           ))}
+          <button
+            type="button"
+            onClick={openConsentPreferences}
+            className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+          >
+            Cookie preferences
+          </button>
           <Link to="/status" className="flex items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-400 hover:underline">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
             <span>Operational</span>

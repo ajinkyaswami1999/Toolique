@@ -166,7 +166,7 @@ export const threedTools: Tool[] = [
     name: 'Print Profit Calculator',
     category: '3d-printing',
     shortDescription: "Determine net earnings, margins, and platform transaction fees for 3D printed sales.",
-    metaTitle: "3D Print Profit Calculator | Net Margin & Marketplace Fee Engine",
+    metaTitle: "3D Print Profit Calculator",
     metaDescription: "Calculate exact net profit, profit margins, ROI, and e-commerce platform fees (Etsy, Shopify, Amazon, eBay) for commercial 3D printing and print farms.",
     keywords: [
       "3d print profit calculator",
@@ -420,7 +420,7 @@ export const threedTools: Tool[] = [
     category: '3d-printing',
     shortDescription: "Calculate the leftover filament on a spool using tare spool weights.",
     metaTitle: "Remaining Filament Calculator | Weigh Leftover Spool Tool",
-    metaDescription: "Calculate how much filament is left on a used spool by weighing it on a kitchen scale. Includes empty spool tare weights for Bambu, Hatchbox, Sunlu, and Overture.",
+    metaDescription: "Calculate how much filament is left on a used spool by weighing it on a kitchen scale. Includes empty spool tare weights for Bambu, Hatchbox, Sunlu.",
     keywords: [
       "remaining filament calculator",
       "how much filament is left on my spool",
@@ -475,7 +475,7 @@ export const threedTools: Tool[] = [
     name: 'Material Cost Comparison',
     category: '3d-printing',
     shortDescription: "Compare running costs per gram across PLA, PETG, ABS, and Nylon.",
-    metaTitle: "3D Printer Material Cost Comparison | PLA vs PETG vs ABS vs Resin",
+    metaTitle: "3D Printer Material Cost Comparison",
     metaDescription: "Compare running costs, density, price per gram, and material properties across PLA, PETG, ABS, TPU, ASA, Nylon, and UV Resin for 3D printing.",
     keywords: [
       "material cost comparison 3d printing",
@@ -586,7 +586,7 @@ export const threedTools: Tool[] = [
     name: 'Layer Height Calculator',
     category: '3d-printing',
     shortDescription: "Calculate optimal layer heights for vertical detail quality.",
-    metaTitle: "3D Printer Layer Height Calculator | Optimal Quality & Speeds",
+    metaTitle: "3D Printer Layer Height Calculator",
     metaDescription: "Calculate optimal 3D printing layer heights, vertical resolution, magic steps, and nozzle compatibility ratios. Free quality optimization calculator.",
     keywords: [
       "layer height calculator",
@@ -744,7 +744,7 @@ export const threedTools: Tool[] = [
     name: 'Volumetric Flow Calculator',
     category: '3d-printing',
     shortDescription: "Determine your hotend volumetric flow limit (mm\u00b3/s) based on max feedrate.",
-    metaTitle: "Volumetric Flow Rate Calculator | 3D Hotend Melt Zone Benchmark",
+    metaTitle: "Volumetric Flow Rate Calculator",
     metaDescription: "Calculate maximum volumetric flow rate (mm\u00b3/s) for Bambu Lab, E3D V6, Volcano, Revo, and Dragon hotends. Prevent under-extrusion at high speeds.",
     keywords: [
       "volumetric flow calculator",
@@ -795,7 +795,7 @@ export const threedTools: Tool[] = [
     name: 'Cooling Fan Recommendation',
     category: '3d-printing',
     shortDescription: "Calculate optimal fan percentages for layer adhesion and overhang bridges.",
-    metaTitle: "3D Printer Part Cooling Fan Calculator | PLA, PETG, ABS & TPU",
+    metaTitle: "3D Printer Part Cooling Fan Calculator",
     metaDescription: "Calculate optimal part cooling fan speeds and layer time cooling thresholds across PLA, PETG, ABS, ASA, TPU, and Nylon 3D printing materials.",
     keywords: [
       "3d printer cooling fan calculator",
@@ -851,7 +851,7 @@ export const threedTools: Tool[] = [
     name: 'Nozzle Size Comparison',
     category: '3d-printing',
     shortDescription: "Compare print speeds, structural strengths, and resolution details across nozzles.",
-    metaTitle: "3D Printer Nozzle Size Comparison | 0.2mm vs 0.4mm vs 0.6mm vs 0.8mm",
+    metaTitle: "3D Printer Nozzle Size Comparison",
     metaDescription: "Compare print speed, mechanical strength, layer resolution, and material output across 0.2mm, 0.4mm, 0.6mm, 0.8mm, and 1.0mm 3D printer nozzles.",
     keywords: [
       "nozzle size comparison 3d printing",
@@ -906,7 +906,7 @@ export const threedTools: Tool[] = [
     name: 'Line Width Calculator',
     category: '3d-printing',
     shortDescription: "Calculate optimal extrusion line widths for solid layer bonding.",
-    metaTitle: "3D Print Line Width Calculator | Optimal Extrusion Width Tool",
+    metaTitle: "3D Print Line Width Calculator",
     metaDescription: "Calculate optimal extrusion line widths for perimeters, infill, and solid top layers. Improves layer squish, surface finish, and part strength.",
     keywords: [
       "line width calculator",
@@ -1172,8 +1172,8 @@ export const threedTools: Tool[] = [
     name: 'Model Weight Calculator',
     category: '3d-printing',
     shortDescription: "Find model weights using cubic volumes and material densities.",
-    metaTitle: "3D Model Weight Calculator: STL Volume to Grams & Filament Cost",
-    metaDescription: "Free 3D Model Weight Calculator. Calculate print weight in grams from STL volume (cm³) & infill % for PLA, PETG, ABS, TPU, ASA, Nylon & Resin materials with cost estimation.",
+    metaTitle: "3D Model Weight Calculator",
+    metaDescription: "Free 3D Model Weight Calculator. Calculate print weight in grams from STL volume (cm³) & infill % for PLA, PETG, ABS, TPU, ASA.",
     keywords: [
       "3d model weight calculator",
       "stl file weight calculator",
@@ -1293,7 +1293,7 @@ export const threedTools: Tool[] = [
     name: 'Resin Volume Calculator',
     category: '3d-printing',
     shortDescription: "Convert resin volume (ml) to mass weight based on liquid densities.",
-    metaTitle: "Resin Volume to Weight Calculator | Milliliters to Grams Tool",
+    metaTitle: "Resin Volume to Weight Calculator",
     metaDescription: "Convert UV photopolymer resin volume (ml) directly to weight (grams) and vice versa using liquid resin density formulas.",
     keywords: [
       "resin volume calculator",
@@ -1394,7 +1394,7 @@ export const threedTools: Tool[] = [
     name: 'Electricity Cost Calculator',
     category: '3d-printing',
     shortDescription: "Calculate operational power consumption utility costs for your printers.",
-    metaTitle: "3D Printer Electricity Cost Calculator | Energy Consumption Tool",
+    metaTitle: "3D Printer Electricity Cost Calculator",
     metaDescription: "Calculate 3D printer electricity power consumption in kilowatt-hours (kWh) and utility costs. Compare heated bed and hotend energy usage.",
     keywords: [
       "3d printer electricity cost calculator",
@@ -1446,7 +1446,7 @@ export const threedTools: Tool[] = [
     category: '3d-printing',
     shortDescription: "Calculate boxes, bubble wraps, and logo labels packaging material costs.",
     metaTitle: "3D Print Packaging Cost & Fulfillment BOM Calculator",
-    metaDescription: "Calculate exact packaging material costs (corrugated boxes, bubble wrap, custom stickers, thank you cards, desiccants, packing labor) and volumetric courier weights for e-commerce.",
+    metaDescription: "Calculate exact packaging material costs (corrugated boxes, bubble wrap, custom stickers, thank you cards, desiccants) per 3D printed order.",
     keywords: [
       "packaging cost calculator 3d print",
       "3d printing shipping box cost",
@@ -1513,7 +1513,7 @@ export const threedTools: Tool[] = [
     name: 'Shipping Cost Calculator',
     category: '3d-printing',
     shortDescription: "Estimate shipping margins and final delivery pricing splits.",
-    metaTitle: "3D Print Shipping Cost Calculator | Weight, Zones & Courier Rates",
+    metaTitle: "3D Print Shipping Cost Calculator",
     metaDescription: "Estimate courier shipping rates, dimensional weight, and carrier delivery margins for domestic and international 3D print customer orders.",
     keywords: [
       "3d print shipping cost calculator",
@@ -1564,7 +1564,7 @@ export const threedTools: Tool[] = [
     name: 'Machine Utilization Calculator',
     category: '3d-printing',
     shortDescription: "Track active machine setups and calculate farm uptime percentages.",
-    metaTitle: "3D Printer Machine Utilization Calculator | OEE & Uptime Tool",
+    metaTitle: "3D Printer Machine Utilization Calculator",
     metaDescription: "Calculate 3D printer overall equipment effectiveness (OEE), uptime percentage, and idle downtime across single machines or commercial print farms.",
     keywords: [
       "machine utilization calculator",
@@ -1615,7 +1615,7 @@ export const threedTools: Tool[] = [
     name: 'Monthly Production Calculator',
     category: '3d-printing',
     shortDescription: "Estimate total monthly unit production capacities and yield values.",
-    metaTitle: "Monthly 3D Print Production Calculator | Output & Yield Estimator",
+    metaTitle: "Monthly 3D Print Production Calculator",
     metaDescription: "Estimate total monthly unit production capacities, filament throughput, and yield numbers for single printers or scaling fleets.",
     keywords: [
       "monthly production calculator",
@@ -1717,7 +1717,7 @@ export const threedTools: Tool[] = [
     name: 'HueForge Filament Calculator',
     category: '3d-printing',
     shortDescription: "Calculate layer boundaries and transmission distances for HueForge painting layers.",
-    metaTitle: "HueForge Filament Calculator | Layer Height & Transmission Distance",
+    metaTitle: "HueForge Filament Calculator",
     metaDescription: "Calculate HueForge filament layer blending, transmission distance (TD), color luminance transitions, and material thicknesses for 3D filament art.",
     keywords: [
       "hueforge filament calculator",
@@ -1975,8 +1975,8 @@ export const threedTools: Tool[] = [
     name: 'Purge Waste Calculator',
     category: '3d-printing',
     shortDescription: "Calculate plastic mass waste in purge towers and poop chutes across Bambu Lab AMS, Prusa MMU3, Anycubic ACE, and Voron ERCF multi-color prints.",
-    metaTitle: "3D Print Purge Waste Calculator | Bambu AMS Poop & Prime Tower Cost",
-    metaDescription: "Calculate exact filament purge waste mass, poop chute discharge, prime tower volume, and monetary cost in multi-color 3D printing. Optimize flush multipliers and batch plate savings.",
+    metaTitle: "3D Print Purge Waste Calculator",
+    metaDescription: "Calculate exact filament purge waste mass, poop chute discharge, prime tower volume, and monetary cost in multi-color 3D printing.",
     keywords: [
       "purge waste calculator",
       "3d print poop calculator",
@@ -2144,7 +2144,7 @@ export const threedTools: Tool[] = [
     name: 'Build Plate Utilization Calculator',
     category: '3d-printing',
     shortDescription: "Check nesting limits for model sizes relative to Bambu 256x256mm build plates.",
-    metaTitle: "Build Plate Utilization Calculator | 3D Bed Packing & Nesting",
+    metaTitle: "Build Plate Utilization Calculator",
     metaDescription: "Calculate 3D printer build plate surface coverage (%), part nesting density, and spacing margins to maximize batch print bed capacity.",
     keywords: [
       "build plate utilization calculator",
@@ -2196,8 +2196,8 @@ export const threedTools: Tool[] = [
     name: 'Filament Art Maker',
     category: '3d-printing',
     shortDescription: "Turn any image into layered 3D printable filament art — free, private, and directly in your browser.",
-    metaTitle: "Free HueForge Alternative Online – Image to 3D Filament Art STL Maker",
-    metaDescription: "Free HueForge alternative online. Turn any photo into 3D printable layered filament art with Bambu Lab AMS color swap heights & instant binary STL export. 100% private in-browser.",
+    metaTitle: "Free HueForge Alternative Online",
+    metaDescription: "Free HueForge alternative online. Turn any photo into 3D printable layered filament art with Bambu Lab AMS color swap heights & instant binary STL export.",
     keywords: [
       "image to hueforge free",
       "hueforge maker free",

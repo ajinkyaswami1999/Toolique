@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { adaRequiredAccessibleSpaces, adaVanAccessibleSpaces } from '../utils/accessibilityCodes';
 import { 
   Copy, 
   Check, 
@@ -137,7 +138,7 @@ const STANDARDS: Record<StandardCode, StandardCodeSpec> = {
     adaWidthM: 3.6,
     bikeWidthM: 1.0,
     bikeDepthM: 2.0,
-    description: 'Complies with National Building Code of India 2016 & Indian Roads Congress (IRC) vehicular parking guidelines.'
+    description: 'Typical Indian bay dimensions (2.5 × 5.0 m ECS) used in NBC 2016 / IRC practice — indicative; the local DCR governs.'
   },
   ibc_us: {
     name: 'IBC / ADA / US Standards',
@@ -148,7 +149,7 @@ const STANDARDS: Record<StandardCode, StandardCodeSpec> = {
     adaWidthM: 3.96, // 13.0 ft (8ft bay + 5ft access aisle)
     bikeWidthM: 0.91,
     bikeDepthM: 1.83,
-    description: 'International Building Code (IBC) and Americans with Disabilities Act (ADA) Table 1106.1 requirements.'
+    description: 'Typical US bay dimensions; accessible-space counts per ADA 2010 Table 208.2 / IBC 2021 Table 1106.1. Stall sizes are set by local zoning.'
   },
   euro_uk: {
     name: 'BS 8300 / IStructE (UK & Europe)',
@@ -272,7 +273,7 @@ export default function ParkingSpaceCalculator() {
     if (angle === '0') stallProjectionFt = stallWidthFt;
 
     // Number of regular bays along length per row
-    let spotsPerRow = 0;
+    let spotsPerRow: number;
     if (angle === '90' || angle === '0') {
       spotsPerRow = Math.max(0, Math.floor(lengthFt / curbLengthFt));
     } else {
@@ -284,13 +285,10 @@ export default function ParkingSpaceCalculator() {
     const rowMultiplier = layoutType === 'double' ? 2 : 1;
     const totalCarCapacity = spotsPerRow * rowMultiplier;
 
-    // ADA / Accessible Bays Calculation (NBC 2016 & ADA Table 1106.1)
-    let adaBays = 0;
-    if (totalCarCapacity >= 1 && totalCarCapacity <= 25) adaBays = 1;
-    else if (totalCarCapacity >= 26 && totalCarCapacity <= 50) adaBays = 2;
-    else if (totalCarCapacity >= 51 && totalCarCapacity <= 75) adaBays = 3;
-    else if (totalCarCapacity >= 76 && totalCarCapacity <= 100) adaBays = 4;
-    else if (totalCarCapacity > 100) adaBays = Math.ceil(totalCarCapacity * 0.02) + 2;
+    // Accessible bays per ADA 2010 Standards Table 208.2 (same table as IBC 2021 Table 1106.1);
+    // van-accessible per ADA §208.2.4 (1 of every 6 accessible spaces, or fraction).
+    const adaBays = adaRequiredAccessibleSpaces(totalCarCapacity);
+    const adaVanBays = adaVanAccessibleSpaces(adaBays);
 
     // EV Charging Bays
     const evBays = Math.max(0, Math.min(totalCarCapacity - adaBays, Math.round((totalCarCapacity * evRatio) / 100)));
@@ -321,7 +319,7 @@ export default function ParkingSpaceCalculator() {
     const minInnerRadiusFt = 9.8;
     const min90TurnAisleFt = 20.0;
     
-    let turnManeuverStatus: 'optimal' | 'moderate' | 'tight' = 'optimal';
+    let turnManeuverStatus: 'optimal' | 'moderate' | 'tight';
     if (angle === '90') {
       if (aisleWidthFt >= min90TurnAisleFt) turnManeuverStatus = 'optimal';
       else if (aisleWidthFt >= 16.0) turnManeuverStatus = 'moderate';
@@ -344,6 +342,7 @@ export default function ParkingSpaceCalculator() {
       totalCarCapacity,
       standardCarBays,
       adaBays,
+      adaVanBays,
       evBays,
       twoWheelerSpots,
       spotsPerRow,
@@ -377,7 +376,7 @@ Parking Stall Angle   : ${ANGLE_GEOMETRY[angle].label}
 TOTAL VEHICULAR CAPACITY : ${results.totalCarCapacity} Cars + ${results.twoWheelerSpots} Two-Wheelers
 • Standard Car Bays    : ${results.standardCarBays} Bays
 • Dedicated EV Chargers: ${results.evBays} Bays (${evRatio}%)
-• Accessible (ADA)     : ${results.adaBays} Bays
+• Accessible (ADA)     : ${results.adaBays} Bays (${results.adaVanBays} van-accessible) — ADA 2010 Table 208.2
 • Equivalent Car Space : ${results.totalEcs} ECS
 --------------------------------------------------
 DIMENSIONAL CLEARANCES:

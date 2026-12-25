@@ -1,202 +1,170 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Clipboard, Check } from 'lucide-react';
+import {
+  computeIncomeTax,
+  getStandardDeduction,
+  getSlabs,
+  describeSlabs,
+  TAX_CONFIGS,
+  FINANCIAL_YEARS,
+  DEFAULT_FY,
+  type FinancialYear,
+  type AgeGroup,
+  type IncomeTaxResult,
+} from '../utils/tax/incomeTax';
+
+const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+const num = (v: string) => Math.max(0, Number(v) || 0);
+
+function NumberField({
+  label,
+  value,
+  onChange,
+  small,
+}: {
+  label: string;
+  value: number;
+  onChange: (n: number) => void;
+  small?: boolean;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label className={`${small ? 'text-[9.5px]' : 'text-[10px]'} font-black uppercase text-zinc-400`}>{label}</label>
+      <input
+        type="number"
+        min={0}
+        value={value}
+        onChange={(e) => onChange(num(e.target.value))}
+        className={`saas-input ${small ? 'text-xs' : ''}`}
+      />
+    </div>
+  );
+}
+
+function Breakdown({ r }: { r: IncomeTaxResult }) {
+  return (
+    <dl className="text-[10.5px] text-zinc-500 dark:text-zinc-400 space-y-0.5 pt-1">
+      <div className="flex justify-between"><dt>Tax on slabs</dt><dd>{inr(r.slabTax)}</dd></div>
+      {r.rebate > 0 && <div className="flex justify-between"><dt>Rebate (s.87A)</dt><dd>−{inr(r.rebate)}</dd></div>}
+      {r.surcharge > 0 && (
+        <div className="flex justify-between"><dt>Surcharge ({r.surchargeRate}%, after marginal relief)</dt><dd>{inr(r.surcharge)}</dd></div>
+      )}
+      <div className="flex justify-between"><dt>Health &amp; Education Cess (4%)</dt><dd>{inr(r.cess)}</dd></div>
+      <div className="flex justify-between"><dt>Effective rate</dt><dd>{r.effectiveRate}%</dd></div>
+    </dl>
+  );
+}
 
 export default function IncomeTaxCalculator() {
-  const [salary, setSalary] = useState<number>(1000000); // 10 Lakhs
+  const [fy, setFy] = useState<FinancialYear>(DEFAULT_FY);
+  const [age, setAge] = useState<AgeGroup>('below60');
+  const [salary, setSalary] = useState<number>(1000000);
   const [otherIncome, setOtherIncome] = useState<number>(50000);
-  const [ded80c, setDed80c] = useState<number>(150000); // max 1.5L in old regime
-  const [ded80d, setDed80d] = useState<number>(250000 / 10); // max 25k in old
+  const [ded80c, setDed80c] = useState<number>(150000);
+  const [ded80d, setDed80d] = useState<number>(25000);
   const [hra, setHra] = useState<number>(50000);
-
-  // Outputs
-  const [oldTaxable, setOldTaxable] = useState(0);
-  const [newTaxable, setNewTaxable] = useState(0);
-  const [oldTax, setOldTax] = useState(0);
-  const [newTax, setNewTax] = useState(0);
+  const [homeLoanInterest, setHomeLoanInterest] = useState<number>(0);
+  const [nps80ccd1b, setNps80ccd1b] = useState<number>(0);
+  const [employerNps, setEmployerNps] = useState<number>(0);
   const [copied, setCopied] = useState(false);
 
-  // Calculation function
-  const calculateTaxOld = (taxableIncome: number) => {
-    if (taxableIncome <= 250000) return 0;
-    
-    let tax = 0;
-    let temp = taxableIncome;
+  const cfg = TAX_CONFIGS[fy];
 
-    // Slabs for Old Regime (General category < 60 years)
-    // Up to 2.5L: Nil
-    // 2.5L to 5L: 5%
-    // 5L to 10L: 20%
-    // Above 10L: 30%
-    if (temp > 1000000) {
-      tax += (temp - 1000000) * 0.30;
-      temp = 1000000;
-    }
-    if (temp > 50000) {
-      // wait, next slab is 5L to 10L (diff 5L)
-      if (temp > 500000) {
-        tax += (temp - 500000) * 0.20;
-        temp = 500000;
-      }
-    }
-    if (temp > 250000) {
-      tax += (temp - 250000) * 0.05;
-    }
+  const result = useMemo(() => {
+    const isSalaried = salary > 0;
+    const salaryIncome = salary;
 
-    // Rebate u/s 87A: If taxable income <= 5 Lakhs, rebate up to 12,500 (fully offset tax)
-    if (taxableIncome <= 500000) {
-      tax = 0;
-    }
+    // Old regime: standard deduction (salary only) + Chapter VI-A deductions, HRA, s.24(b)
+    const oldSd = isSalaried ? Math.min(salaryIncome, getStandardDeduction(fy, 'old')) : 0;
+    const old80c = Math.min(ded80c, 150000);
+    const old80dCap = age === 'below60' ? 25000 : 50000; // self/family only
+    const old80d = Math.min(ded80d, old80dCap);
+    const oldHomeLoan = Math.min(homeLoanInterest, 200000);
+    const old1b = Math.min(nps80ccd1b, 50000);
+    const oldDeductions = oldSd + old80c + old80d + hra + oldHomeLoan + old1b + employerNps;
+    const oldTaxable = Math.max(0, salaryIncome + otherIncome - oldDeductions);
 
-    return tax;
-  };
+    // New regime: standard deduction + employer NPS u/s 80CCD(2) only
+    const newSd = isSalaried ? Math.min(salaryIncome, getStandardDeduction(fy, 'new')) : 0;
+    const newTaxable = Math.max(0, salaryIncome + otherIncome - newSd - employerNps);
 
-  const calculateTaxNew = (taxableIncome: number) => {
-    // Slabs for New Regime (FY 2024-25 / AY 2025-26)
-    // Up to 3L: Nil
-    // 3L to 6L: 5%
-    // 6L to 9L: 10%
-    // 9L to 12L: 15%
-    // 12L to 15L: 20%
-    // Above 15L: 30%
-    if (taxableIncome <= 300000) return 0;
+    return {
+      oldDeductions,
+      newDeductions: newSd + employerNps,
+      oldSd,
+      newSd,
+      old: computeIncomeTax({ fy, regime: 'old', taxableIncome: oldTaxable, age }),
+      new: computeIncomeTax({ fy, regime: 'new', taxableIncome: newTaxable, age }),
+    };
+  }, [fy, age, salary, otherIncome, ded80c, ded80d, hra, homeLoanInterest, nps80ccd1b, employerNps]);
 
-    let tax = 0;
-    let temp = taxableIncome;
-
-    if (temp > 1500000) {
-      tax += (temp - 1500000) * 0.30;
-      temp = 1500000;
-    }
-    if (temp > 1200000) {
-      tax += (temp - 1200000) * 0.20;
-      temp = 1200000;
-    }
-    if (temp > 900000) {
-      tax += (temp - 900000) * 0.15;
-      temp = 900000;
-    }
-    if (temp > 600000) {
-      tax += (temp - 600000) * 0.10;
-      temp = 600000;
-    }
-    if (temp > 300000) {
-      tax += (temp - 300000) * 0.05;
-    }
-
-    // Rebate u/s 87A (New Regime): If taxable income <= 7 Lakhs, rebate up to 25,000 (fully offset tax)
-    if (taxableIncome <= 700000) {
-      tax = 0;
-    }
-
-    return tax;
-  };
-
-  useEffect(() => {
-    const grossIncome = salary + otherIncome;
-
-    // 1. Old Regime
-    // Standard Deduction: 50,000
-    // Max 80C deduction limit: 1,500,000 max -> capped to 150,000
-    const oldC = Math.min(ded80c, 150000);
-    // Max 80D limit: 25,000
-    const oldD = Math.min(ded80d, 25000);
-    const oldTotalDeductions = 50000 + oldC + oldD + hra;
-    const oldTaxableVal = Math.max(grossIncome - oldTotalDeductions, 0);
-    const oldBaseTax = calculateTaxOld(oldTaxableVal);
-    // Add Health & Education Cess @ 4%
-    const oldFinalTax = Math.round(oldBaseTax * 1.04);
-
-    // 2. New Regime
-    // Standard Deduction: 50,000 (other deductions like 80C, 80D, HRA are NOT allowed)
-    const newTaxableVal = Math.max(grossIncome - 50000, 0);
-    const newBaseTax = calculateTaxNew(newTaxableVal);
-    const newFinalTax = Math.round(newBaseTax * 1.04);
-
-    setOldTaxable(oldTaxableVal);
-    setNewTaxable(newTaxableVal);
-    setOldTax(oldFinalTax);
-    setNewTax(newFinalTax);
-  }, [salary, otherIncome, ded80c, ded80d, hra]);
+  const oldTax = result.old.totalTax;
+  const newTax = result.new.totalTax;
+  const preferred = oldTax < newTax ? 'Old Regime' : 'New Regime';
 
   const handleCopy = () => {
-    let text = `Indian Income Tax Estimate (FY 2024-25)\n`;
-    text += `Old Regime Tax: ₹${oldTax.toLocaleString('en-IN')}\n`;
-    text += `New Regime Tax: ₹${newTax.toLocaleString('en-IN')}\n`;
-    text += `Preferred Regime: ${oldTax < newTax ? 'Old Regime' : 'New Regime'} (Saves ₹${Math.abs(oldTax - newTax).toLocaleString('en-IN')})\n`;
-
+    let text = `Indian Income Tax Estimate (${cfg.label})\n`;
+    text += `Old Regime Tax: ${inr(oldTax)} (taxable ${inr(result.old.taxableIncome)})\n`;
+    text += `New Regime Tax: ${inr(newTax)} (taxable ${inr(result.new.taxableIncome)})\n`;
+    text += `Lower-tax Regime: ${preferred} (Saves ${inr(Math.abs(oldTax - newTax))})\n`;
+    text += 'Estimate only — Toolique.in';
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const newSlabs = describeSlabs(getSlabs(fy, 'new'));
+  const oldSlabs = describeSlabs(getSlabs(fy, 'old', age));
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
         {/* Left Inputs */}
         <div className="lg:col-span-5 space-y-4">
           <div className="saas-card p-5 space-y-4 text-left">
-            <h3 className="text-sm font-black text-zinc-900 dark:text-white">
-              Income Details & Deductions
-            </h3>
+            <h3 className="text-sm font-black text-zinc-900 dark:text-white">Income Details &amp; Deductions</h3>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black uppercase text-zinc-400">Financial Year</label>
+                <select value={fy} onChange={(e) => setFy(e.target.value as FinancialYear)} className="saas-input">
+                  {FINANCIAL_YEARS.map((y) => (
+                    <option key={y} value={y}>
+                      {TAX_CONFIGS[y].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black uppercase text-zinc-400">Age</label>
+                <select value={age} onChange={(e) => setAge(e.target.value as AgeGroup)} className="saas-input">
+                  <option value="below60">Below 60</option>
+                  <option value="senior">60 – 79 (Senior)</option>
+                  <option value="superSenior">80+ (Super Senior)</option>
+                </select>
+              </div>
+            </div>
+            <p className="text-[10px] text-zinc-450 dark:text-zinc-500 leading-relaxed">{cfg.note}</p>
 
             <div className="space-y-3.5">
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase text-zinc-400">Gross Annual Salary (₹)</label>
-                <input
-                  type="number"
-                  value={salary}
-                  onChange={(e) => setSalary(Number(e.target.value))}
-                  className="saas-input"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase text-zinc-400">Other Sources Income (e.g. Interest, Rent)</label>
-                <input
-                  type="number"
-                  value={otherIncome}
-                  onChange={(e) => setOtherIncome(Number(e.target.value))}
-                  className="saas-input"
-                />
-              </div>
+              <NumberField label="Gross Annual Salary (₹)" value={salary} onChange={setSalary} />
+              <NumberField label="Other Income (interest, rent etc.) (₹)" value={otherIncome} onChange={setOtherIncome} />
+              <NumberField label="Employer NPS Contribution – 80CCD(2) (₹, both regimes)" value={employerNps} onChange={setEmployerNps} small />
 
               <div className="border-t border-zinc-200/20 pt-3.5 space-y-3">
-                <h4 className="text-[10.5px] font-black uppercase text-zinc-450 tracking-wider">
-                  Old Regime Deductions
-                </h4>
-                
+                <h4 className="text-[10.5px] font-black uppercase text-zinc-450 tracking-wider">Old Regime Deductions</h4>
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-[9.5px] font-black uppercase text-zinc-400">Section 80C (Max 1.5L)</label>
-                    <input
-                      type="number"
-                      value={ded80c}
-                      onChange={(e) => setDed80c(Number(e.target.value))}
-                      className="saas-input text-xs"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[9.5px] font-black uppercase text-zinc-400">Section 80D (Max 25k)</label>
-                    <input
-                      type="number"
-                      value={ded80d}
-                      onChange={(e) => setDed80d(Number(e.target.value))}
-                      className="saas-input text-xs"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-[9.5px] font-black uppercase text-zinc-400">HRA / Other Exemptions (₹)</label>
-                  <input
-                    type="number"
-                    value={hra}
-                    onChange={(e) => setHra(Number(e.target.value))}
-                    className="saas-input"
+                  <NumberField label="Section 80C (Max 1.5L)" value={ded80c} onChange={setDed80c} small />
+                  <NumberField
+                    label={`Section 80D (Max ${age === 'below60' ? '25k' : '50k'}, self)`}
+                    value={ded80d}
+                    onChange={setDed80d}
+                    small
                   />
+                  <NumberField label="80CCD(1B) NPS (Max 50k)" value={nps80ccd1b} onChange={setNps80ccd1b} small />
+                  <NumberField label="Home Loan Interest 24(b) (Max 2L)" value={homeLoanInterest} onChange={setHomeLoanInterest} small />
                 </div>
+                <NumberField label="HRA / Other Exemptions (₹)" value={hra} onChange={setHra} />
               </div>
             </div>
           </div>
@@ -206,9 +174,7 @@ export default function IncomeTaxCalculator() {
         <div className="lg:col-span-7 space-y-4">
           <div className="saas-card p-6 space-y-5 text-left font-semibold">
             <div className="flex justify-between items-center pb-2 border-b border-zinc-200/40 dark:border-zinc-800/40">
-              <h3 className="text-sm font-black text-zinc-900 dark:text-white">
-                Regime Comparison (FY 2024-25)
-              </h3>
+              <h3 className="text-sm font-black text-zinc-900 dark:text-white">Regime Comparison ({cfg.label})</h3>
               <button
                 type="button"
                 onClick={handleCopy}
@@ -220,39 +186,58 @@ export default function IncomeTaxCalculator() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Old Regime Card */}
               <div className="p-4 rounded-xl border border-zinc-200/50 dark:border-zinc-800/60 bg-zinc-50/20 dark:bg-zinc-950/20 space-y-2">
                 <div className="text-[10px] font-black uppercase text-zinc-400 tracking-wider">Old Tax Regime</div>
-                <div className="text-xs text-zinc-450 dark:text-zinc-500">Taxable Income: ₹{oldTaxable.toLocaleString('en-IN')}</div>
-                <div className="text-2xl font-black text-zinc-900 dark:text-white mt-2">
-                  ₹{oldTax.toLocaleString('en-IN')}
+                <div className="text-xs text-zinc-450 dark:text-zinc-500">
+                  Deductions: {inr(result.oldDeductions)} · Taxable: {inr(result.old.taxableIncome)}
                 </div>
-                <span className="text-[9px] font-bold text-zinc-450 dark:text-zinc-500 block">Includes 4% Health & Education Cess</span>
+                <div className="text-2xl font-black text-zinc-900 dark:text-white mt-2">{inr(oldTax)}</div>
+                <Breakdown r={result.old} />
               </div>
 
-              {/* New Regime Card */}
-              <div className="p-4 rounded-xl border border-zinc-200/50 dark:border-zinc-800/60 bg-zinc-50/20 dark:bg-zinc-950/20 space-y-2 relative overflow-hidden">
+              <div className="p-4 rounded-xl border border-zinc-200/50 dark:border-zinc-800/60 bg-zinc-50/20 dark:bg-zinc-950/20 space-y-2">
                 <div className="text-[10px] font-black uppercase text-zinc-400 tracking-wider">New Tax Regime</div>
-                <div className="text-xs text-zinc-450 dark:text-zinc-500">Taxable Income: ₹{newTaxable.toLocaleString('en-IN')}</div>
-                <div className="text-2xl font-black text-indigo-650 dark:text-indigo-400 mt-2">
-                  ₹{newTax.toLocaleString('en-IN')}
+                <div className="text-xs text-zinc-450 dark:text-zinc-500">
+                  Deductions: {inr(result.newDeductions)} · Taxable: {inr(result.new.taxableIncome)}
                 </div>
-                <span className="text-[9px] font-bold text-zinc-450 dark:text-zinc-500 block">Includes 4% Health & Education Cess</span>
+                <div className="text-2xl font-black text-indigo-650 dark:text-indigo-400 mt-2">{inr(newTax)}</div>
+                <Breakdown r={result.new} />
               </div>
             </div>
 
-            {/* Recommendation Alert */}
             <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 text-xs text-emerald-800 dark:text-emerald-400 font-semibold flex items-center justify-between">
               <div>
-                💡 Recommended Regime: <strong className="uppercase">{oldTax < newTax ? 'Old Regime' : 'New Regime'}</strong>
+                Lower tax: <strong className="uppercase">{oldTax === newTax ? 'Either regime' : preferred}</strong>
               </div>
-              <div>
-                Saves ₹{Math.abs(oldTax - newTax).toLocaleString('en-IN')}
-              </div>
+              <div>Saves {inr(Math.abs(oldTax - newTax))}</div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[10.5px]">
+              {[
+                { title: `New regime slabs (${cfg.label})`, rows: newSlabs },
+                { title: `Old regime slabs (${age === 'below60' ? 'below 60' : age === 'senior' ? '60–79' : '80+'})`, rows: oldSlabs },
+              ].map((t) => (
+                <table key={t.title} className="w-full">
+                  <caption className="text-left font-black uppercase text-zinc-400 pb-1">{t.title}</caption>
+                  <tbody>
+                    {t.rows.map((row) => (
+                      <tr key={row.range} className="border-t border-zinc-200/30 dark:border-zinc-800/40">
+                        <td className="py-0.5 text-zinc-500">{row.range}</td>
+                        <td className="py-0.5 text-right text-zinc-700 dark:text-zinc-300">{row.rate}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ))}
             </div>
 
             <p className="text-[10px] text-zinc-450 dark:text-zinc-500 font-semibold leading-relaxed border-t border-zinc-200/20 pt-3">
-              📌 <strong>Note:</strong> Standard Deduction of ₹50,000 is automatically applied to both regimes. Section 87A rebate offers complete tax relief for taxable incomes up to ₹5L in the Old Regime and ₹7L in the New Regime.
+              <strong>Note:</strong> Standard deduction on salary: {inr(cfg.newRegime.standardDeduction)} (new) /{' '}
+              {inr(cfg.oldRegime.standardDeduction)} (old). Rebate u/s 87A: up to {inr(cfg.newRegime.rebate.maxRebate)} if
+              taxable income ≤ {inr(cfg.newRegime.rebate.incomeLimit)} in the new regime (with marginal relief just above),
+              and up to {inr(cfg.oldRegime.rebate.maxRebate)} if ≤ {inr(cfg.oldRegime.rebate.incomeLimit)} in the old regime.
+              Surcharge applies above ₹50 lakh (capped at 25% in the new regime) with marginal relief; 4% cess on top.
+              Capital gains taxed at special rates are not included. This is an estimate, not tax advice.
             </p>
           </div>
         </div>

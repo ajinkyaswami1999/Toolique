@@ -1,5 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   FileCode,
   Sparkles,
@@ -18,6 +17,7 @@ import {
   Palette,
   TrendingDown
 } from 'lucide-react';
+import { beautifyCss, checkCssBalance, minifyCss } from '../utils/devformat/css';
 
 // --- Preset CSS Templates ---
 interface CssPreset {
@@ -243,12 +243,7 @@ const PRESETS: CssPreset[] = [
 // --- Minification Options ---
 export interface CssMinifyOptions {
   mode: 'safe' | 'aggressive' | 'beautify';
-  stripComments: 'all' | 'keep_license' | 'keep_all';
-  shortenHexColors: boolean;
-  stripZeroUnits: boolean;
-  compressDecimals: boolean;
-  collapseShorthands: boolean;
-  removeTrailingSemicolons: boolean;
+  keepLicenseComments: boolean;
   indentSpaces: number;
 }
 
@@ -261,12 +256,7 @@ export default function CssMinifier() {
   // Options State
   const [options, setOptions] = useState<CssMinifyOptions>({
     mode: 'safe',
-    stripComments: 'keep_license',
-    shortenHexColors: true,
-    stripZeroUnits: true,
-    compressDecimals: true,
-    collapseShorthands: true,
-    removeTrailingSemicolons: true,
+    keepLicenseComments: true,
     indentSpaces: 2
   });
 
@@ -274,242 +264,59 @@ export default function CssMinifier() {
     setOptions((prev) => ({ ...prev, [key]: value }));
   };
 
-  // --- Smart CSS Lexer, Minifier & Formatter Engine ---
+  // --- CSS engine: csso for minification (string/url/comment-safe), tokenizer-based beautifier ---
+  const [engineResult, setEngineResult] = useState<{ code: string; error: string | null; source: string; key: string }>({
+    code: '',
+    error: null,
+    source: '',
+    key: ''
+  });
+  const optionsKey = `${options.mode}|${options.keepLicenseComments}|${options.indentSpaces}`;
+
+  useEffect(() => {
+    let cancelled = false;
+    const source = rawCode;
+    const key = optionsKey;
+    const run = async () => {
+      if (!source.trim()) {
+        if (!cancelled) setEngineResult({ code: '', error: null, source, key });
+        return;
+      }
+      try {
+        const code =
+          options.mode === 'beautify'
+            ? beautifyCss(source, { indent: options.indentSpaces, keepComments: true })
+            : await minifyCss(source, { restructure: options.mode === 'aggressive', keepLicense: options.keepLicenseComments });
+        if (!cancelled) setEngineResult({ code, error: null, source, key });
+      } catch (err) {
+        if (!cancelled) {
+          setEngineResult({ code: '', error: err instanceof Error ? err.message : 'CSS could not be processed', source, key });
+        }
+      }
+    };
+    const t = setTimeout(run, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [rawCode, optionsKey, options.mode, options.indentSpaces, options.keepLicenseComments]);
+
+  const isProcessing = engineResult.source !== rawCode || engineResult.key !== optionsKey;
+
   const { processedCode, parseErrors, stats } = useMemo(() => {
-    if (!rawCode.trim()) {
-      return {
-        processedCode: '',
-        parseErrors: [] as string[],
-        stats: {
-          rawBytes: 0,
-          processedBytes: 0,
-          savingsPct: 0,
-          rawLines: 0,
-          processedLines: 0,
-          gzipEstBytes: 0,
-          brotliEstBytes: 0,
-          download3gMs: 0,
-          download4gMs: 0
-        }
-      };
-    }
-
-    const errors: string[] = [];
-
-    // Basic syntax balance checks
-    let openBraces = 0;
-    let openParens = 0;
-    let inSingleQuote = false;
-    let inDoubleQuote = false;
-
-    for (let i = 0; i < rawCode.length; i++) {
-      const char = rawCode[i];
-      const prev = i > 0 ? rawCode[i - 1] : '';
-
-      if (char === "'" && prev !== '\\' && !inDoubleQuote) inSingleQuote = !inSingleQuote;
-      else if (char === '"' && prev !== '\\' && !inSingleQuote) inDoubleQuote = !inDoubleQuote;
-
-      if (!inSingleQuote && !inDoubleQuote) {
-        if (char === '{') openBraces++;
-        else if (char === '}') openBraces--;
-        else if (char === '(') openParens++;
-        else if (char === ')') openParens--;
-      }
-    }
-
-    if (openBraces !== 0) errors.push(`Unbalanced braces { } (net: ${openBraces > 0 ? '+' : ''}${openBraces})`);
-    if (openParens !== 0) errors.push(`Unbalanced parentheses ( ) in calc/url/rgba (net: ${openParens > 0 ? '+' : ''}${openParens})`);
-    if (inSingleQuote || inDoubleQuote) errors.push('Unterminated string quotation mark detected in CSS selector or content property');
-
-    let output = rawCode;
-
-    if (options.mode === 'beautify') {
-      // --- Beautify Mode ---
-      let result = '';
-      let indent = 0;
-      const indentStr = ' '.repeat(options.indentSpaces);
-      
-      // Clean comments first
-      let cleanInput = output;
-      if (options.stripComments === 'all') {
-        cleanInput = cleanInput.replace(/\/\*[\s\S]*?\*\//g, '');
-      }
-
-      // Format CSS rules
-      const lines = cleanInput
-        .replace(/\s*\{\s*/g, ' {\n')
-        .replace(/\s*;\s*/g, ';\n')
-        .replace(/\s*\}\s*/g, '\n}\n')
-        .split('\n');
-
-      const formattedLines: string[] = [];
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed) continue;
-
-        if (trimmed.startsWith('}')) {
-          indent = Math.max(0, indent - 1);
-        }
-
-        // Add space after colon for property: value
-        let formattedLine = trimmed;
-        if (formattedLine.includes(':') && !formattedLine.startsWith('@') && !formattedLine.startsWith('--') && !formattedLine.includes('::')) {
-          const colonIdx = formattedLine.indexOf(':');
-          if (colonIdx !== -1 && formattedLine[colonIdx + 1] !== ' ') {
-            formattedLine = formattedLine.substring(0, colonIdx) + ': ' + formattedLine.substring(colonIdx + 1).trim();
-          }
-        }
-
-        formattedLines.push(indentStr.repeat(indent) + formattedLine);
-
-        if (trimmed.endsWith('{')) {
-          indent++;
-        }
-      }
-      result = formattedLines.join('\n');
-      output = result;
-    } else {
-      // --- Minify Mode ---
-      let result = '';
-      let i = 0;
-      const len = output.length;
-      let lastChar = '';
-
-      while (i < len) {
-        const c = output[i];
-        const next = i + 1 < len ? output[i + 1] : '';
-
-        // Comments Handling (/* ... */ and /*! ... */)
-        if (c === '/' && next === '*') {
-          const isLicense = output.substr(i, 3) === '/*!';
-          const endIdx = output.indexOf('*/', i + 2);
-          if (endIdx === -1) {
-            i = len;
-          } else {
-            const commentText = output.substring(i, endIdx + 2);
-            if (options.stripComments === 'keep_all' || (options.stripComments === 'keep_license' && isLicense)) {
-              result += commentText + '\n';
-            }
-            i = endIdx + 2;
-          }
-          continue;
-        }
-
-        // String literals ('...' or "...")
-        if (c === "'" || c === '"') {
-          const quote = c;
-          let str = quote;
-          i++;
-          while (i < len) {
-            const sc = output[i];
-            str += sc;
-            if (sc === '\\') {
-              i++;
-              if (i < len) str += output[i];
-            } else if (sc === quote) {
-              break;
-            }
-            i++;
-          }
-          result += str;
-          lastChar = quote;
-          i++;
-          continue;
-        }
-
-        // URL blocks (url(...))
-        if (c === 'u' && output.substr(i, 4).toLowerCase() === 'url(') {
-          const urlEnd = output.indexOf(')', i + 4);
-          if (urlEnd !== -1) {
-            const urlContent = output.substring(i, urlEnd + 1);
-            result += urlContent.replace(/\s+/g, '');
-            i = urlEnd + 1;
-            lastChar = ')';
-            continue;
-          }
-        }
-
-        // Space Collapsing
-        if (/\s/.test(c)) {
-          // Check if space is needed between selectors or words (e.g. `body div`, `10px solid`)
-          let nextNonWs = '';
-          let k = i + 1;
-          while (k < len && /\s/.test(output[k])) {
-            k++;
-          }
-          if (k < len) nextNonWs = output[k];
-
-          // Space required between alphanumeric words and not after punctuation
-          const isWordPrev = /[a-zA-Z0-9_%#\.\-\)]/.test(lastChar);
-          const isWordNext = /[a-zA-Z0-9_%#\.\-\(]/.test(nextNonWs);
-          const isPunctuation = /[{}|:;,>+~]/.test(lastChar) || /[{}|:;,>+~]/.test(nextNonWs);
-
-          if (isWordPrev && isWordNext && !isPunctuation) {
-            result += ' ';
-            lastChar = ' ';
-          }
-          i = k;
-          continue;
-        }
-
-        // Normal Character
-        result += c;
-        lastChar = c;
-        i++;
-      }
-
-      output = result;
-
-      // 1. Remove space around CSS operators and punctuation
-      output = output.replace(/\s*([{}|:;,>+~])\s*/g, '$1');
-
-      // 2. Safe Hex Color Shortening (#ffffff -> #fff, #000000 -> #000)
-      if (options.shortenHexColors || options.mode === 'aggressive') {
-        output = output.replace(/#([0-9a-fA-F])\1([0-9a-fA-F])\2([0-9a-fA-F])\3\b/g, '#$1$2$3');
-      }
-
-      // 3. Strip redundant zero units (0px, 0em, 0rem, 0%, 0pt -> 0)
-      // Note: Keep 0s and 0deg as they may be required for animation-duration or transform-rotate
-      if (options.stripZeroUnits || options.mode === 'aggressive') {
-        output = output.replace(/(:|\s)0(?:px|em|rem|%|pt|vw|vh|cm|mm|in)\b/g, '$10');
-      }
-
-      // 4. Compress leading floating decimal zeros (0.5rem -> .5rem, 0.75 -> .75)
-      if (options.compressDecimals || options.mode === 'aggressive') {
-        output = output.replace(/(:|\s|,)0\.(\d+)/g, '$1.$2');
-      }
-
-      // 5. Margin/Padding Shorthand 4-value Collapsing (10px 10px 10px 10px -> 10px)
-      if (options.collapseShorthands || options.mode === 'aggressive') {
-        output = output.replace(
-          /(margin|padding|border-radius|border-width):([^\s;]+)\s+\2\s+\2\s+\2(;|\})/gi,
-          '$1:$2$3'
-        );
-        output = output.replace(
-          /(margin|padding):([^\s;]+)\s+([^\s;]+)\s+\2\s+\3(;|\})/gi,
-          '$1:$2 $3$4'
-        );
-      }
-
-      // 6. Remove trailing semicolons before closing brace (;})
-      if (options.removeTrailingSemicolons || options.mode === 'aggressive') {
-        output = output.replace(/;}/g, '}');
-      }
-
-      // Final trim
-      output = output.trim();
-    }
+    const output = engineResult.code;
+    const errors = checkCssBalance(rawCode);
+    if (engineResult.error) errors.unshift(`Minifier error: ${engineResult.error}`);
 
     // Performance & Wire Metrics
     const rawBytes = new Blob([rawCode]).size;
     const processedBytes = new Blob([output]).size;
-    const savingsPct = rawBytes > 0 ? ((rawBytes - processedBytes) / rawBytes) * 100 : 0;
-    const rawLines = rawCode.split('\n').length;
-    const processedLines = output.split('\n').length;
+    const savingsPct = rawBytes > 0 && output ? ((rawBytes - processedBytes) / rawBytes) * 100 : 0;
+    const rawLines = rawCode ? rawCode.split('\n').length : 0;
+    const processedLines = output ? output.split('\n').length : 0;
 
-    // Gzip estimation (~70% reduction on minified CSS)
+    // Rough estimates only (typical gzip ~70%, brotli ~75% reduction on minified CSS)
     const gzipEstBytes = Math.round(processedBytes * 0.30);
-    // Brotli estimation (~75% reduction on minified CSS)
     const brotliEstBytes = Math.round(processedBytes * 0.25);
 
     // Mobile latency estimates (3G at 1.6 Mbps / 200 KB/s, 4G at 20 Mbps / 2.5 MB/s)
@@ -531,7 +338,7 @@ export default function CssMinifier() {
         download4gMs
       }
     };
-  }, [rawCode, options]);
+  }, [rawCode, engineResult]);
 
   // Copy Handlers
   const handleCopy = (type: string, textToCopy: string) => {
@@ -593,7 +400,7 @@ export default function CssMinifier() {
                 <Palette className="w-3.5 h-3.5" /> CSS Compression & Optimization Studio
               </span>
               <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
-                Hex Compaction • Zero-Unit Stripping • Gzip Telemetry
+                csso Engine • Safe Value Compaction • Gzip Estimates
               </span>
             </div>
             <div className="text-sm font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-2 flex-wrap">
@@ -686,7 +493,7 @@ export default function CssMinifier() {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => setActiveTab(tab.id as typeof activeTab)}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition whitespace-nowrap cursor-pointer ${
                 isActive
                   ? 'bg-indigo-600 text-white shadow-xs'
@@ -756,7 +563,7 @@ export default function CssMinifier() {
                     <span>🛡️ Safe Mode</span>
                     {options.mode === 'safe' && <Check className="w-3 h-3 text-indigo-600" />}
                   </div>
-                  <p className="text-[10px] font-normal opacity-80 mt-0.5">Whitespace & Comments</p>
+                  <p className="text-[10px] font-normal opacity-80 mt-0.5">Minify, keep rule order</p>
                 </button>
 
                 <button
@@ -771,7 +578,7 @@ export default function CssMinifier() {
                     <span>⚡ Aggressive</span>
                     {options.mode === 'aggressive' && <Check className="w-3 h-3 text-indigo-600" />}
                   </div>
-                  <p className="text-[10px] font-normal opacity-80 mt-0.5">Hex & 0-Unit Compaction</p>
+                  <p className="text-[10px] font-normal opacity-80 mt-0.5">Also merge &amp; restructure rules</p>
                 </button>
 
                 <button
@@ -790,47 +597,23 @@ export default function CssMinifier() {
                 </button>
               </div>
 
-              {/* Checkbox Optimizations */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800 text-xs">
+              {/* Comment handling + engine note */}
+              <div className="space-y-2 pt-2 border-t border-zinc-100 dark:border-zinc-800 text-xs">
                 <label className="flex items-center gap-2 cursor-pointer text-zinc-700 dark:text-zinc-300">
                   <input
                     type="checkbox"
-                    checked={options.shortenHexColors}
-                    onChange={(e) => updateOption('shortenHexColors', e.target.checked)}
+                    checked={options.keepLicenseComments}
+                    onChange={(e) => updateOption('keepLicenseComments', e.target.checked)}
                     className="rounded-sm text-indigo-600 accent-indigo-600"
                   />
-                  <span>Shorten Hex Colors (#ffffff &rarr; #fff)</span>
+                  <span>Keep /*! license */ comments</span>
                 </label>
-
-                <label className="flex items-center gap-2 cursor-pointer text-zinc-700 dark:text-zinc-300">
-                  <input
-                    type="checkbox"
-                    checked={options.stripZeroUnits}
-                    onChange={(e) => updateOption('stripZeroUnits', e.target.checked)}
-                    className="rounded-sm text-indigo-600 accent-indigo-600"
-                  />
-                  <span>Strip zero units (0px &rarr; 0)</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer text-zinc-700 dark:text-zinc-300">
-                  <input
-                    type="checkbox"
-                    checked={options.compressDecimals}
-                    onChange={(e) => updateOption('compressDecimals', e.target.checked)}
-                    className="rounded-sm text-indigo-600 accent-indigo-600"
-                  />
-                  <span>Compress decimal zeros (0.5 &rarr; .5)</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer text-zinc-700 dark:text-zinc-300">
-                  <input
-                    type="checkbox"
-                    checked={options.removeTrailingSemicolons}
-                    onChange={(e) => updateOption('removeTrailingSemicolons', e.target.checked)}
-                    className="rounded-sm text-indigo-600 accent-indigo-600"
-                  />
-                  <span>Remove trailing semicolons (;&rbrace;)</span>
-                </label>
+                <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                  Minification uses the csso engine, which parses the stylesheet so strings, url() values and
+                  comments-inside-strings are never broken. It always applies safe value compaction (#ffffff &rarr; #fff,
+                  0px &rarr; 0, 0.5 &rarr; .5, trailing semicolons). Aggressive mode also merges duplicate rules and
+                  may reorder declarations, so test the result.
+                </p>
               </div>
             </div>
           </div>
@@ -843,6 +626,7 @@ export default function CssMinifier() {
                   <FileCheck className="w-4 h-4 text-emerald-500" />
                   <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
                     {options.mode === 'beautify' ? 'Formatted Stylesheet' : 'Minified Production Payload'}
+                    {isProcessing && <span className="ml-2 text-[10px] font-normal text-zinc-400">Processing…</span>}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-[11px] text-zinc-400 font-mono">

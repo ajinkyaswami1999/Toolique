@@ -7,7 +7,7 @@ export const devTools: Tool[] = [
     name: 'SQL Formatter',
     category: 'developer',
     shortDescription: 'Beautify, format, indent, and align SQL queries online across MySQL, Postgres, SQL Server, and Oracle.',
-    metaDescription: 'Free online SQL Formatter. Beautify and indent complex SQL queries for MySQL, PostgreSQL, T-SQL, Oracle, SQLite, and BigQuery. 100% private in-browser formatting.',
+    metaDescription: 'Free online SQL formatter. Beautify and indent SQL for MySQL, PostgreSQL, T-SQL, Oracle, SQLite and BigQuery. Runs entirely in your browser.',
     keywords: [
       'SQL Formatter',
       'Format SQL Online',
@@ -66,7 +66,7 @@ export const devTools: Tool[] = [
     name: 'JSON Formatter & Validator',
     category: 'developer',
     shortDescription: 'Validate, format, parse, and beautify JSON strings with interactive tree hierarchy and error locator.',
-    metaDescription: 'Free online JSON Formatter & Validator. Prettify, validate, and inspect JSON payloads with 2/4 space indentation, instant syntax error markers, and minify tools. 100% private in-browser execution.',
+    metaDescription: 'Free online JSON formatter and validator. Prettify or minify JSON with 2/4-space indentation and clear syntax error messages. Runs in your browser.',
     keywords: [
       'JSON Formatter',
       'JSON Validator',
@@ -124,7 +124,7 @@ export const devTools: Tool[] = [
     name: 'UPI QR Code Generator',
     category: 'security',
     shortDescription: 'Create standard Indian UPI payment QR codes for fast mobile scans and transfers.',
-    metaDescription: 'Generate NPCI-compliant dynamic & static UPI QR codes for Google Pay, PhonePe, Paytm, BHIM, and bank apps. Customize themes, export crisp vector SVG or high-res PNG, and print counter standees.',
+    metaDescription: 'Generate static and dynamic UPI QR codes for GPay, PhonePe, Paytm and BHIM. Customize the design and export SVG or high-res PNG for print.',
     keywords: [
       'UPI QR Generator',
       'Paytm QR maker',
@@ -183,7 +183,7 @@ export const devTools: Tool[] = [
     name: 'Base64 Encoder/Decoder',
     category: 'developer',
     shortDescription: 'Encode and decode UTF-8 text, files, and hex to standard and URL-safe Base64 with bitstream inspector.',
-    metaDescription: 'Online Base64 studio: encode and decode UTF-8 strings, convert files to Data URIs, reconstruct binary files (PDF, PNG, ZIP), convert Hex, and inspect 6-bit bitstreams with 100% browser privacy.',
+    metaDescription: 'Encode and decode Base64 text (UTF-8), convert files to Data URIs, rebuild files from Base64 and convert to Hex. Runs entirely in your browser.',
     keywords: ['Base64 Encoder', 'Base64 Decoder', 'Base64 to file', 'File to Base64', 'URL-Safe Base64', 'Data URI generator', 'Base64 Hex converter', 'UTF-8 Base64 online', 'RFC 4648 Base64'],
     icon: 'Binary',
     howToUse: [
@@ -227,8 +227,8 @@ export const devTools: Tool[] = [
     name: 'JWT Decoder & Debugger',
     category: 'developer',
     shortDescription: 'Decode, inspect, validate and debug JWT tokens instantly — directly in your browser.',
-    metaTitle: 'JWT Decoder & Debugger Online – Decode, Validate & Inspect JWT | Toolique',
-    metaDescription: 'Decode JWT tokens instantly. Inspect headers, payloads, claims, expiration, signatures and security issues with Toolique\'s free client-side JWT decoder and debugger.',
+    metaTitle: 'JWT Decoder & Debugger Online | Toolique',
+    metaDescription: 'Decode JWT tokens instantly. Inspect header, payload, claims and expiry, and flag common security issues. Free, client-side JWT decoder.',
     keywords: [
       'JWT Decoder',
       'JWT Decoder Online',
@@ -320,8 +320,8 @@ export const devTools: Tool[] = [
     name: 'Website SEO Audit & Technical SEO Analyzer',
     category: 'developer',
     shortDescription: 'Audit your website technical and on-page SEO parameters client-side instantly.',
-    metaTitle: 'Free Website SEO Audit Tool — Technical SEO, On-Page SEO, Performance, Security & Schema Checker | Toolique',
-    metaDescription: 'Audit your website technical and on-page SEO parameters client-side instantly. Audit headings, sitemaps, structured schemas, meta tags, redirects, and robots.txt.',
+    metaTitle: 'Free Website SEO Audit Tool | Toolique',
+    metaDescription: 'Audit a page\'s on-page and technical SEO in your browser: titles, meta tags, headings, structured data, robots.txt and security headers.',
     keywords: [
       'website seo audit',
       'free seo audit',
@@ -389,8 +389,8 @@ export const devTools: Tool[] = [
     name: "What's My IP Address",
     category: 'developer',
     shortDescription: 'Instantly check your public IPv4 and IPv6 address, network ISP, ASN organization, approximate geolocation, and connection latency with zero tracking.',
-    metaTitle: "What's My IP Address – Free Public IP, ISP & Geolocation Lookup | Toolique",
-    metaDescription: 'Find your public IPv4 & IPv6 address, Internet Service Provider (ISP), Autonomous System Number (ASN), country, city, timezone, and network latency instantly. 100% private, client-side, and free.',
+    metaTitle: 'What\'s My IP Address? Public IP & ISP Lookup | Toolique',
+    metaDescription: 'Find your public IPv4/IPv6 address, ISP, ASN, approximate location and timezone. Looked up from your browser via public IP lookup services.',
     keywords: [
       "whats my ip",
       "what is my ip",
@@ -453,7 +453,7 @@ export const devTools: Tool[] = [
       },
       {
         question: 'Does Toolique store, log, or track my IP address?',
-        answer: 'No. Toolique is built on a strict privacy-first architecture. All IP queries are performed directly inside your client browser via HTTPS. Toolique servers do not log, persist, or monitor your IP addresses or network activity.'
+        answer: 'Toolique does not store or log it: the lookup runs from your browser over HTTPS. To detect your IP, your browser contacts third-party lookup services (ipwho.is, freeipapi.com, Cloudflare, ipify and Google STUN), which see your IP address as with any website request.'
       }
     ],
     sections: [
@@ -485,8 +485,8 @@ export const devTools: Tool[] = [
     name: 'REST API Client & HTTP Request Studio',
     category: 'developer',
     shortDescription: 'Multi-tab REST API studio to test HTTP endpoints, decode JWT tokens, inspect JSON tables, build assertions, and export polyglot code.',
-    metaTitle: 'Free Online API Tester — REST API Client, HTTP Request Builder & Studio | Toolique',
-    metaDescription: 'Send HTTP requests (GET, POST, PUT, DELETE), inspect JSON tables and decoded JWTs, bypass CORS with relay proxy, run test assertions, and export code snippets.',
+    metaTitle: 'Free Online API Tester & REST Client | Toolique',
+    metaDescription: 'Send GET, POST, PUT and DELETE requests from your browser, inspect JSON responses, run test assertions and export cURL and code snippets.',
     keywords: [
       'api tester',
       'online api tester',
@@ -517,7 +517,7 @@ export const devTools: Tool[] = [
       },
       {
         question: 'How do I bypass CORS blocking when testing public APIs in the browser?',
-        answer: 'Simply check the "CORS Relay Proxy" toggle located right below the URL bar. This routes the request through a secure relay, enabling you to test third-party endpoints that lack browser wildcard CORS headers.'
+        answer: 'Enable the "CORS Proxy Relay" option in the Settings tab. It routes the request through corsproxy.io, a third-party service that sees the full request (including any Authorization headers or API keys), so you are asked to confirm before credentials are relayed. Avoid using it with production secrets.'
       },
       {
         question: 'How does the JWT Token Inspector work?',
@@ -535,7 +535,7 @@ export const devTools: Tool[] = [
       },
       {
         title: 'Browser Security Restrictions & CORS Relay Handling',
-        content: 'Browser-based clients are subject to CORS restrictions. If the target API doesn\'t return the header `Access-Control-Allow-Origin: *` or explicitly permit the origin, the browser will restrict access. Toolique provides an integrated CORS Relay Proxy toggle as well as 1-click cURL export to test any endpoint seamlessly.'
+        content: 'Browser-based clients are subject to CORS restrictions. If the target API doesn\'t return the header `Access-Control-Allow-Origin: *` or explicitly permit the origin, the browser will restrict access. Toolique offers an optional CORS proxy relay (corsproxy.io, a third party that sees the full request) and 1-click cURL export so you can run the request outside the browser.'
       },
       {
         title: 'Automating Verification checks with Assertions Lab',
@@ -553,8 +553,8 @@ export const devTools: Tool[] = [
     name: 'Advanced Data Cleaner & Quality Analyzer',
     category: 'developer',
     shortDescription: 'Upload CSV, JSON, or text datasets to profile cells completeness, run validations, merge duplicates, and export normalized tables.',
-    metaTitle: 'Free Online Data Cleaner & Quality Analyzer — CSV/JSON Profiler & Deduplicator | Toolique',
-    metaDescription: 'Audit dataset completeness, uniqueness, and validity. Normalize spaces and casings, find and merge duplicate record keys, detect outliers with IQR, and mask sensitive variables locally.',
+    metaTitle: 'Data Cleaner & Quality Analyzer (CSV/JSON) | Toolique',
+    metaDescription: 'Profile CSV/JSON data quality, normalize spacing and casing, find duplicates, detect IQR outliers and mask sensitive fields locally in your browser.',
     keywords: [
       'data cleaner',
       'csv cleaner',
@@ -621,7 +621,7 @@ export const devTools: Tool[] = [
     category: 'developer',
     shortDescription: 'Crawl website directories up to 10,000 URLs to analyze HTTP status codes, missing tags, links visibility, and site visual architecture.',
     metaTitle: 'Free Website Crawler — Crawl Up to 10,000 Pages | Toolique',
-    metaDescription: 'Crawl and analyze up to 10,000 URLs from any website with detailed technical, SEO, links, content, HTTP, sitemaps, robots.txt, and security headers.',
+    metaDescription: 'Crawl up to 10,000 URLs from your browser and analyze SEO, links, content, HTTP status and security headers. Works on sites that allow CORS.',
     keywords: [
       'free website crawler',
       'website crawler',
@@ -716,7 +716,7 @@ export const devTools: Tool[] = [
     name: 'Hash Generator',
     category: 'developer',
     shortDescription: 'Calculate MD5, SHA-1, SHA-256, and SHA-512 cryptographic checksums.',
-    metaDescription: 'Calculate MD5, SHA-1, SHA-256, SHA-384, SHA-512, and CRC-32 hashes in real-time. Features file checksum hashing, HMAC secret keys, Base64 SRI encoding, and instant checksum verification.',
+    metaDescription: 'Calculate MD5, SHA-1, SHA-256, SHA-384, SHA-512 and CRC-32 hashes of text or files, generate HMACs and verify checksums in your browser.',
     keywords: [
       'Hash Generator',
       'MD5 generator online',
@@ -807,7 +807,7 @@ export const devTools: Tool[] = [
     name: 'Regex Tester',
     category: 'developer',
     shortDescription: 'Test regular expressions in real-time with visual matching highlights.',
-    metaDescription: 'Interactive online Regular Expression (Regex) tester & debugger. Test patterns with real-time visual highlights, capture group breakdown, substitution & find-replace, ReDoS safety timer, and multi-language code export.',
+    metaDescription: 'Test regular expressions online with live match highlighting, capture groups, find & replace, a backtracking timeout and code export.',
     keywords: [
       'Regex Tester',
       'Test regular expression',
@@ -854,7 +854,7 @@ export const devTools: Tool[] = [
       },
       {
         question: 'What is Catastrophic Backtracking (ReDoS)?',
-        answer: 'Regular Expression Denial of Service (ReDoS) occurs when nested quantifiers (such as `(a+)+$`) cause the regex engine to explore exponentially many permutations when attempting to match non-matching strings. Toolique safeguards your browser by enforcing execution safety limits and tracking execution time in milliseconds.'
+        answer: 'Regular Expression Denial of Service (ReDoS) occurs when nested quantifiers (such as `(a+)+$`) cause the regex engine to explore exponentially many permutations when attempting to match non-matching strings. Toolique runs matching in a Web Worker and stops it after 2 seconds, so a catastrophic pattern cannot freeze your browser tab.'
       },
       {
         question: 'What are standard regular expressions for Indian identification and billing?',
@@ -914,7 +914,7 @@ export const devTools: Tool[] = [
     name: 'Password Generator',
     category: 'developer',
     shortDescription: 'Create secure, highly customizable random passwords with strength indicators.',
-    metaDescription: 'Free online Password Generator. Create cryptographically secure random passwords (CSPRNG), memorable Diceware passphrases, and numeric PINs with Shannon entropy, brute-force crack time estimates, and 100% client-side privacy.',
+    metaDescription: 'Generate secure random passwords, Diceware-style passphrases and PINs with crypto.getRandomValues, plus entropy-based strength estimates.',
     keywords: [
       'Password Generator',
       'Create strong password',
@@ -933,7 +933,7 @@ export const devTools: Tool[] = [
       'Select your generator mode: Random Characters, Memorable Passphrase (Diceware), Numeric PIN, Bulk Batch, or Audit & Strength Test.',
       'Configure password parameters: length slider (4 to 128 chars), word count, character sets (Uppercase, Lowercase, Numbers, Symbols), and ambiguous character filters.',
       'Apply instant security presets such as Indian Banking portal compliant, NIST SP 800-63B standard, 32-character maximum entropy, or Wi-Fi WPA3 pre-shared keys.',
-      'Inspect live Shannon entropy (bits), character distribution breakdown, and brute-force crack times across online throttling, desktop GPUs, and supercomputer clusters.',
+      'Inspect the entropy in bits (log2 of charset size to the power of length for generated passwords, a pattern-aware estimate for typed ones) and rough brute-force crack time estimates.',
       'Click Copy, view recent session generation history, or export batches to TXT/CSV with 100% client-side cryptographic security.'
     ],
     faqs: [
@@ -946,8 +946,8 @@ export const devTools: Tool[] = [
         answer: 'Standard Math.random() is a pseudo-random number generator designed for execution speed, not cryptographic entropy. Its output states are mathematically predictable by attackers. In contrast, the Web Cryptography API CSPRNG samples hardware entropy directly from your operating system kernel, ensuring cryptographic unpredictability and attack resilience.'
       },
       {
-        question: 'What is Shannon entropy and how much do I need?',
-        answer: 'Shannon entropy measures the cryptographic unpredictability of a password in bits. A password with 60+ bits of entropy reliably resists standard brute-force cracking, while 80+ to 128+ bits provides military-grade resistance against massive GPU hashcat clusters and ASIC cracking rigs.'
+        question: 'What is password entropy and how much do I need?',
+        answer: 'Entropy measures unpredictability in bits: a randomly generated password has length × log2(charset size) bits. Around 70+ bits resists offline brute-force by GPU rigs; 100+ bits is a comfortable margin. Human-chosen passwords have far less entropy than their length suggests, so the audit tab discounts words, years, repeats and sequences.'
       },
       {
         question: 'What are the NIST SP 800-63B password guidelines?',
@@ -983,7 +983,7 @@ export const devTools: Tool[] = [
     name: 'Open Graph Preview',
     category: 'web',
     shortDescription: 'Live interactive Open Graph previewer, Twitter Card simulator, and social meta tag generator for Facebook, Twitter/X, LinkedIn, WhatsApp, Discord, and Google SERP.',
-    metaDescription: 'Free online Open Graph Preview and Social Meta Tag Generator. Preview live link cards for Facebook, Twitter/X, LinkedIn, WhatsApp, and Google SERP. Generate production-ready HTML meta tags, Next.js metadata, and JSON-LD schema instantly.',
+    metaDescription: 'Preview link cards for Facebook, X, LinkedIn, WhatsApp and Google, and generate Open Graph meta tags, Next.js metadata and JSON-LD.',
     keywords: [
       'Open Graph Preview',
       'OG preview generator',
@@ -1049,7 +1049,7 @@ export const devTools: Tool[] = [
     category: 'web',
     shortDescription: 'Generate standard robots.txt directives, manage AI web scraping bots, test URL indexability rules, and declare XML sitemaps (RFC 9309).',
     metaTitle: 'Robots.txt Generator | Create & Test SEO & AI Crawler Rules',
-    metaDescription: 'Free online Robots.txt Generator & Validator. Create search engine crawl rules, manage AI bots (GPTBot, ClaudeBot, Gemini), test URL indexability, and generate sitemap directives (RFC 9309).',
+    metaDescription: 'Free robots.txt generator and validator. Create crawl rules, manage AI bots like GPTBot and ClaudeBot, test URLs and add sitemap directives.',
     keywords: [
       'Robots.txt Generator',
       'robots.txt creator',
@@ -1169,7 +1169,7 @@ export const devTools: Tool[] = [
     name: 'Favicon Generator',
     category: 'web',
     shortDescription: 'Generate multi-resolution favicon.ico binaries, Apple Touch icons, Android PWA manifests, and HTML head tags from images, text, or SVG.',
-    metaDescription: 'Free online Favicon Generator and App Icon Studio. Convert images, text, or SVGs into multi-resolution favicon.ico (16px, 32px, 48px), Apple Touch icons (180px), Android PWA assets (192px, 512px), Next.js metadata, and full 1-click ZIP packages.',
+    metaDescription: 'Create favicons from images, text or SVG: multi-size favicon.ico, Apple touch icon, Android/PWA icons and a ready-to-use ZIP package.',
     keywords: [
       'Favicon Generator',
       'create favicon online',
@@ -1261,8 +1261,8 @@ export const devTools: Tool[] = [
     name: 'CSS Minifier',
     category: 'web',
     shortDescription: 'Compress and optimize CSS stylesheets by stripping comments, collapsing whitespace, shortening hex colors, and removing redundant zero units.',
-    metaTitle: 'CSS Minifier | Compress, Format & Optimize Stylesheets Online',
-    metaDescription: 'Free online CSS Minifier & Formatter. Compress stylesheets, strip comments, optimize hex colors, remove redundant zero units, simulate Gzip/Brotli wire sizes, and accelerate Core Web Vitals.',
+    metaTitle: 'CSS Minifier | Compress & Format CSS Online',
+    metaDescription: 'Free CSS minifier and formatter powered by csso. Compress stylesheets safely, keep license comments and see size savings with gzip estimates.',
     keywords: [
       'CSS Minifier',
       'minify css',
@@ -1329,7 +1329,7 @@ export const devTools: Tool[] = [
     category: 'web',
     shortDescription: 'Compress and optimize JavaScript script blocks by safely removing redundant whitespace, stripping debug logs, and minimizing payload sizes.',
     metaTitle: 'JS Minifier | Compress, Format & Optimize JavaScript Online',
-    metaDescription: 'Free online JavaScript Minifier & Formatter. Compress JS code blocks, strip comments & console.log, generate bookmarklets, simulate Gzip/Brotli wire sizes, and optimize web performance.',
+    metaDescription: 'Free JavaScript minifier and formatter powered by terser. Compress JS safely, drop console/debugger, build bookmarklets and see size savings.',
     keywords: [
       'JS Minifier',
       'minify javascript',
@@ -1449,7 +1449,7 @@ export const devTools: Tool[] = [
     name: 'JSON Validator',
     category: 'developer',
     shortDescription: 'Validate, parse, check syntax, and format raw JSON schemas for errors.',
-    metaDescription: 'Free online JSON Validator. Locate syntax errors, identify character position issues, find missing commas/quotes, and validate JSON payloads instantly. 100% private in-browser.',
+    metaDescription: 'Free online JSON validator. Find syntax errors with their position, such as missing commas or quotes, and validate JSON. Runs in your browser.',
     keywords: [
       'JSON Validator',
       'Validate JSON Online',
@@ -1491,7 +1491,7 @@ export const devTools: Tool[] = [
     name: 'JSON Compare',
     category: 'developer',
     shortDescription: 'Compare and diff two JSON strings side-by-side with sorted-key structural matching.',
-    metaDescription: 'Free online JSON Compare & Diff tool. Compare two JSON payloads side-by-side with recursive key sorting, semantic matching, and colored diff highlights. 100% private in-browser.',
+    metaDescription: 'Compare two JSON documents side by side with key sorting and colored diff highlights. Free and private: runs entirely in your browser.',
     keywords: [
       'JSON Compare',
       'JSON Diff Tool',
@@ -1532,7 +1532,7 @@ export const devTools: Tool[] = [
     name: 'SQL Minifier',
     category: 'developer',
     shortDescription: 'Minify and compress SQL queries by removing comments and unnecessary spaces.',
-    metaDescription: 'Free online SQL Minifier. Strip comments, newlines, and tabs from SQL queries to compress database statements for migrations, code embeddings, and ORMs.',
+    metaDescription: 'Free online SQL minifier. Remove comments and extra whitespace from SQL while keeping strings, quoted identifiers and hints intact.',
     keywords: [
       'SQL Minifier',
       'Compress SQL Query',
@@ -1572,7 +1572,7 @@ export const devTools: Tool[] = [
     name: 'XML Formatter',
     category: 'developer',
     shortDescription: 'Validate, format, and minify XML nodes with customizable indent sizes.',
-    metaDescription: 'Free online XML Formatter. Pretty-print messy XML documents, indent child tags, and check XML syntax.',
+    metaDescription: 'Free online XML formatter and validator. Pretty-print or minify XML and check well-formedness; CDATA, comments and entities are preserved.',
     keywords: ['XML Formatter', 'format XML online', 'XML beautifier', 'XML validator', 'minify XML'],
     icon: 'FileCode',
     howToUse: [
@@ -1599,7 +1599,7 @@ export const devTools: Tool[] = [
     name: 'YAML Formatter',
     category: 'developer',
     shortDescription: 'Beautify, validate, and convert YAML configurations into JSON payloads.',
-    metaDescription: 'Free online YAML Formatter, Validator & Converter. Beautify messy YAML, fix indentation spaces, validate multi-document manifests, and convert bidirectionally between YAML and JSON schemas with 100% private in-browser computation.',
+    metaDescription: 'Free online YAML formatter and validator. Beautify YAML, fix indentation, validate multi-document files and convert between YAML and JSON.',
     keywords: [
       'YAML Formatter',
       'YAML beautifier',
@@ -1664,7 +1664,7 @@ export const devTools: Tool[] = [
     name: 'HTML Formatter',
     category: 'developer',
     shortDescription: 'Format, pretty-print, and minify HTML tags and code blocks.',
-    metaDescription: 'Free online HTML Formatter. Pretty-print messy HTML structures, indent tags, and compress web page sources.',
+    metaDescription: 'Free online HTML formatter. Pretty-print or minify HTML while keeping pre, textarea, script and style content and attributes intact.',
     keywords: ['HTML Formatter', 'format HTML online', 'HTML beautifier', 'minify HTML', 'clean tags indent'],
     icon: 'Code',
     howToUse: [
@@ -1690,7 +1690,7 @@ export const devTools: Tool[] = [
     name: 'Timestamp Converter',
     category: 'developer',
     shortDescription: 'Convert Unix Epoch timestamps to local time, UTC, and ISO 8601 calendar dates.',
-    metaDescription: 'Free online Unix Timestamp Converter. Convert seconds, milliseconds, microseconds, and nanoseconds epoch timestamps to UTC, local time, ISO 8601, and relative dates with IANA timezones and batch export.',
+    metaDescription: 'Convert Unix timestamps (s, ms, µs, ns) to UTC, local time, ISO 8601 and relative dates with IANA timezones, and back again.',
     keywords: [
       'Timestamp Converter',
       'Unix Epoch Converter',
@@ -1752,7 +1752,7 @@ export const devTools: Tool[] = [
     name: 'Cron Generator',
     category: 'developer',
     shortDescription: 'Build standard cron scheduling expressions and predict execution intervals.',
-    metaDescription: 'Free online Cron Expression Generator & Schedule Translator. Build crontab expressions for Linux, AWS EventBridge, Kubernetes cronjobs, and view next 5 run times. 100% private in-browser.',
+    metaDescription: 'Build and explain cron expressions for Linux crontab, Kubernetes CronJobs and AWS EventBridge, and preview the next run times.',
     keywords: [
       'Cron Generator',
       'Cron Expression Builder',
@@ -1824,7 +1824,7 @@ export const devTools: Tool[] = [
     "name": "Test Case Generator & QA Studio",
     "category": "qa",
     "shortDescription": "Enterprise QA Test Case & Execution Studio. Synthesize multi-dimension test suites across 8 QA vectors, track live test runs (Pass/Fail/Blocked), and export to Playwright, Cypress, Gherkin, Postman, Jira CSV, and offline HTML reports.",
-    "metaDescription": "Free online Enterprise QA Test Case Generator & Execution Studio. Create structured test suites with BDD Gherkin, Playwright/Cypress automation scripts, live Pass/Fail test run tracker, Postman collections, and Jira/Zephyr CSV exports.",
+    "metaDescription": "Generate structured QA test cases with BDD Gherkin, track pass/fail runs and export to CSV (Jira/Zephyr), feature files or an HTML report.",
     "keywords": [
       "test case generator",
       "qa test cases",
@@ -1880,7 +1880,7 @@ export const devTools: Tool[] = [
     "name": "Bug Report Generator",
     "category": "qa",
     "shortDescription": "Create single or multi-defect test suites (10-20+ bugs) and batch export to Jira/Excel CSV, unified Markdown, Linear, or JSON in one click.",
-    "metaDescription": "Advanced Bug Report Generator & QA Defect Suite Studio. Generate individual bug tickets or batch test runs (10+ defects), auto-detect client hardware diagnostics, and export all-in-one to Jira CSV, Excel, GitHub GFM, Linear, and Slack.",
+    "metaDescription": "Create clear bug reports with steps, environment details and severity, then export to Jira CSV, Excel, GitHub Markdown, Linear or Slack.",
     "keywords": ["bug report generator", "qa bug report", "batch bug report csv", "jira csv bug import", "multi defect suite generator", "markdown bug template", "jira bug ticket generator", "linear bug report", "github issue generator", "defect tracking template", "software testing bug suite"],
     "icon": "ShieldAlert",
     "howToUse": [
@@ -1921,7 +1921,7 @@ export const devTools: Tool[] = [
     "name": "Test Data Generator",
     "category": "qa",
     "shortDescription": "Generate high-entropy mock datasets (UUIDs, Indian PAN, Aadhaar, GSTIN, names, emails, telemetry) in JSON, CSV, SQL, or TypeScript.",
-    "metaDescription": "Advanced Mock & Test Data Generator Studio. Generate synthetic datasets with 45+ Indian and global field types, deterministic seed PRNG, and instant JSON, CSV, SQL DDL, NDJSON, and TypeScript exports.",
+    "metaDescription": "Generate mock test data with 45+ Indian and global field types, seeded randomness, and JSON, CSV, SQL, NDJSON and TypeScript exports.",
     "keywords": ["test data generator", "mock data generator", "dummy json generator", "fake data generator india", "indian test data generator", "sql insert generator", "synthetic test data", "qa mock data studio", "fake user data", "ndjson generator"],
     "icon": "Database",
     "howToUse": [
@@ -1958,7 +1958,7 @@ export const devTools: Tool[] = [
     "name": "Boundary Value Analysis (BVA)",
     "category": "qa",
     "shortDescription": "Enterprise BVA & EP test design studio with multi-variable combinatorial matrices, visual number-line diagrams, and auto-generated unit/E2E test suites in Vitest, Pytest, JUnit, and Playwright.",
-    "metaDescription": "Generate ISTQB 2-Value, 3-Value, and Robust 7/9-Point Boundary Value Analysis (BVA) test suites. Features multi-variable matrices, visual partition line, integer/decimal/date/string/file sizing, and auto unit test code generation.",
+    "metaDescription": "Generate 2-value, 3-value and robust boundary value analysis (BVA) test sets for numbers, dates, strings and file sizes, with test code.",
     "keywords": [
       "boundary value analysis",
       "bva calculator",
@@ -2118,7 +2118,7 @@ export const devTools: Tool[] = [
     "name": "Internet Speed Test",
     "category": "developer",
     "shortDescription": "Test your internet speed for free with Toolique. Check download speed, upload speed, ping, jitter and connection quality instantly. No registration required.",
-    "metaTitle": "Internet Speed Test – Check Download, Upload & Ping Speed | Toolique",
+    "metaTitle": "Internet Speed Test: Download, Upload & Ping | Toolique",
     "metaDescription": "Test your internet speed for free with Toolique. Check download speed, upload speed, ping, jitter and connection quality instantly. No registration required.",
     "keywords": [
       "Internet Speed Test",

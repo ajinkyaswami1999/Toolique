@@ -372,9 +372,17 @@ export default function ConstructionCostCalculator() {
     // Contractor Overhead
     const contractorOverheadAmount = Math.round(subtotalWithFees * (customOverhead / 100));
     
-    // Tax (GST)
+    // Tax (GST) — applied only when the work is executed by a contractor as a works contract
+    // (18% on the contract value: works incl. contractor labour + contractor overhead) and on
+    // professional / design fees (18% services). Contingency and escalation buffers are
+    // allowances, not supplies, so GST is not added to them here (it applies when spent).
+    // When the owner buys materials and hires labour directly, material rates are normally
+    // GST-inclusive and direct labour attracts no GST — select "No Tax" in that case.
+    // NOTE: the 5% / 1% GST on under-construction flats applies to the SALE PRICE paid to a
+    // developer, not to construction cost, and is not modelled here.
     const gstRate = customGST ? 0.18 : 0.0;
-    const gstAmount = Math.round((subtotalWithFees + contractorOverheadAmount) * gstRate);
+    const gstBase = baseSubtotal + contractorOverheadAmount + profFeeAmount;
+    const gstAmount = Math.round(gstBase * gstRate);
 
     // Final Total Construction Cost
     const finalTotalCost = subtotalWithFees + contractorOverheadAmount + gstAmount;
@@ -556,7 +564,7 @@ Project details:
 - Quality Grade   : ${quality.toUpperCase()}
 
 Estimated Budget:
-- Total Cost      : ₹${costResults.total.toLocaleString('en-IN')} (incl. GST & Contingency)
+- Total Cost      : ₹${costResults.total.toLocaleString('en-IN')} (incl. contingency${customGST ? ' & 18% GST on works contract + fees' : '; no GST added — owner-managed build'})
 - Cost / Sq.Ft    : ₹${Math.round(costResults.total / totalBuiltUpArea).toLocaleString('en-IN')} / sq.ft
 - Material Cost   : ₹${costResults.materialCostSplit.toLocaleString('en-IN')}
 - Labor Cost      : ₹${costResults.laborCostSplit.toLocaleString('en-IN')}
@@ -639,7 +647,7 @@ Generated on ToolStack India Construction Calculator.`;
       title: 'Construction Cost Estimate & Schedule Report',
       subtitle: `Professional Quantity Estimate & CPM Schedule | ${cityName}, ${stateName}`,
       category: 'architecture',
-      complianceBadge: 'CPWD & IS NORMS',
+      complianceBadge: 'INDICATIVE ESTIMATE',
       referenceId: `EST-${Date.now().toString().slice(-6)}`,
       theme: 'brand',
       project: {
@@ -1430,7 +1438,7 @@ Generated on ToolStack India Construction Calculator.`;
                   ₹{costResults.total.toLocaleString('en-IN')}
                 </div>
                 <span className="text-[10px] text-zinc-450 dark:text-zinc-500 block">
-                  Incl. GST & contingencies
+                  Incl. contingencies{customGST ? " & GST (works contract)" : ""}
                 </span>
               </div>
 
@@ -1612,7 +1620,7 @@ Generated on ToolStack India Construction Calculator.`;
                       <span className="font-bold text-zinc-800 dark:text-zinc-250 font-mono">₹{costResults.overhead.toLocaleString('en-IN')}</span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-zinc-550">GST/Taxes ({customGST ? '18%' : '0%'})</span>
+                      <span className="text-zinc-550">GST ({customGST ? '18% on works contract + fees' : 'not added'})</span>
                       <span className="font-bold text-zinc-800 dark:text-zinc-250 font-mono">₹{costResults.gst.toLocaleString('en-IN')}</span>
                     </div>
                   </div>
@@ -1956,8 +1964,8 @@ Generated on ToolStack India Construction Calculator.`;
 
                     <div className="flex justify-between items-center pt-2 bg-zinc-50 dark:bg-zinc-850/50 p-3 rounded-xl border border-zinc-150 dark:border-zinc-800">
                       <div className="space-y-0.5">
-                        <span className="text-[11px] font-bold text-zinc-800 dark:text-zinc-200">Include GST Taxes (18%)?</span>
-                        <p className="text-[9px] text-zinc-400">Toggles GST addition to construction materials and contracting works.</p>
+                        <span className="text-[11px] font-bold text-zinc-800 dark:text-zinc-200">Contractor works contract — add GST 18%?</span>
+                        <p className="text-[9px] text-zinc-400">Adds 18% GST on the works + contractor overhead + professional fees (not on contingency/escalation). Choose "No Tax" for an owner-managed build — material rates are usually GST-inclusive and direct labour has no GST. The 5%/1% GST on under-construction flats applies to a developer's sale price, not construction cost.</p>
                       </div>
                       <button
                         onClick={() => setCustomGST(!customGST)}

@@ -31,6 +31,8 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
+import { TOOL_COUNT_LABEL } from '../data/siteStats';
+import { categories } from '../data/categories';
 
 // --- DATA DEFINITIONS ---
 
@@ -43,64 +45,58 @@ interface ComparisonItem {
 
 const COMPARISONS: ComparisonItem[] = [
   {
-    feature: 'Data Privacy & Cryptographic Security',
-    toolique: '100% Client-Side Sandbox (Zero server payload transmission)',
-    competitors: 'Payloads uploaded, logged & cached on remote cloud servers',
+    feature: 'Where Your Data Is Processed',
+    toolique: 'Most tools process inputs in your browser; nothing is uploaded for calculation',
+    competitors: 'Inputs are typically uploaded to a remote server for processing',
     category: 'Privacy'
   },
   {
-    feature: 'Regulatory & Statutory Compliance',
-    toolique: 'DPDP Act 2023 & EU GDPR compliant by design (No PII leaves browser memory)',
-    competitors: 'Third-party tracking cookies, analytics telemetry & cloud compliance liabilities',
+    feature: 'Tracking & Analytics',
+    toolique: 'Google Analytics only after you consent; no ad networks',
+    competitors: 'Often ad networks, tracking cookies and third-party analytics',
     category: 'Privacy'
   },
   {
-    feature: 'Processing Latency & Speed',
-    toolique: 'Sub-millisecond instant execution (0ms network round-trips via local V8 engine)',
-    competitors: '250ms – 2,500ms HTTP round-trips, network queuing & cloud cold starts',
+    feature: 'Responsiveness',
+    toolique: 'Results computed locally, without waiting on a server round-trip',
+    competitors: 'Each action waits for a network round-trip to the server',
     category: 'Performance'
   },
   {
     feature: 'Pricing Model & Usage Caps',
-    toolique: '100% Free Forever (No sign-ups, accounts, credit cards, or daily limits)',
-    competitors: 'Freemium caps, 3-per-day rate limits, forced registrations, and paywalls',
+    toolique: 'Free, with no sign-up, accounts, credit cards, or daily limits',
+    competitors: 'Often freemium caps, rate limits, forced registration or paywalls',
     category: 'Pricing'
   },
   {
-    feature: 'Multi-Tool Engineering Pipelines',
-    toolique: 'Connected multi-step pipelines (e.g. API Tester -> JSON Formatter -> Diff -> JWT)',
-    competitors: 'Isolated standalone single-purpose pages with fragmented user experience',
+    feature: 'Multi-Tool Workflows',
+    toolique: 'Guided multi-step workflows linking related tools (e.g. API Tester -> JSON Formatter -> Diff)',
+    competitors: 'Usually isolated single-purpose pages',
     category: 'Workflows'
   },
   {
-    feature: 'Offline & Air-Gapped Readiness',
-    toolique: 'Full PWA & IndexedDB state (Functions on airplanes, VPNs, and secure intranets)',
-    competitors: 'Completely disabled without persistent, high-speed internet connectivity',
+    feature: 'Offline Use',
+    toolique: 'PWA service worker can keep previously opened pages working offline; network tools still need a connection',
+    competitors: 'Usually require a connection for every action',
     category: 'Workflows'
   },
   {
     feature: 'Document & Code Exporting',
-    toolique: 'Instant 1-click CSV, PDF, Markdown, Playwright, Gherkin, DDL & HTML exports',
-    competitors: 'Export watermarks or format exports locked behind monthly subscriptions',
+    toolique: 'Exports such as CSV, PDF, Markdown, Gherkin, DDL & HTML where a tool supports them, without watermarks',
+    competitors: 'Sometimes watermarked or locked behind subscriptions',
     category: 'UI/UX'
   },
   {
-    feature: 'Indian Statutory Engineering Bye-Laws',
-    toolique: 'NBC 2016, 36 State Codes, 50 City Master Plans & Union Budget Tax Slabs built-in',
-    competitors: 'Generic US-centric calculators with zero Indian statutory compliance',
+    feature: 'Indian Rules & Context',
+    toolique: 'Tools built around Indian references (NBC 2016, state bye-law data, Income Tax regimes, GST) compiled from public sources; indicative, verify with the official source',
+    competitors: 'Often generic, non-India-specific calculators',
     category: 'Domain'
   },
   {
-    feature: 'Interface Quality & Distractions',
-    toolique: 'Clean Pastel SaaS UI, high-contrast dark mode, zero popups and zero banner ads',
-    competitors: 'Cluttered banner ads, intrusive modal overlays, and clickbait redirects',
+    feature: 'Interface & Distractions',
+    toolique: 'Clean interface with dark mode, no banner ads or pop-up ads',
+    competitors: 'Often banner ads, modal overlays and redirects',
     category: 'UI/UX'
-  },
-  {
-    feature: 'Enterprise Security Audit Clearance',
-    toolique: 'Cleared for high-security banking, healthcare, defense, and audit environments',
-    competitors: 'Blocked by corporate firewalls due to data exfiltration and DLP vulnerabilities',
-    category: 'Privacy'
   }
 ];
 
@@ -108,7 +104,7 @@ interface DomainPersona {
   id: string;
   title: string;
   roleBadge: string;
-  icon: React.ComponentType<any>;
+  icon: React.ComponentType<{ className?: string }>;
   color: string;
   description: string;
   highlightBenefit: string;
@@ -123,11 +119,11 @@ const DOMAIN_PERSONAS: DomainPersona[] = [
     icon: Code2,
     color: 'text-indigo-600 dark:text-indigo-400 bg-pastel-indigo/25 border-pastel-indigo/50 dark:bg-indigo-950/40 dark:border-indigo-800/60',
     description: 'Debug API payloads, format multi-megabyte JSON files, decode JWT tokens, validate regex patterns, and parse SQL DDL schemas locally without exposing proprietary source code or private keys.',
-    highlightBenefit: 'Zero risk of leaking production auth tokens or database credentials.',
+    highlightBenefit: 'Tokens and payloads pasted into the formatters and decoders are processed locally, not uploaded (the API tester only sends requests to the endpoint you choose).',
     tools: [
       { name: 'JSON Formatter & Validator', path: '/developer/json-formatter', tag: 'Fast V8 Parser' },
       { name: 'JWT Token Decoder & Verifier', path: '/developer/jwt-decoder', tag: 'No Token Leak' },
-      { name: 'REST API Tester & Debugger', path: '/developer/api-tester', tag: 'Local Sandbox' },
+      { name: 'REST API Tester & Debugger', path: '/developer/api-tester', tag: 'Sends Your Requests' },
       { name: 'Regex Tester & Explainer', path: '/developer/regex-tester', tag: 'Realtime Match' }
     ]
   },
@@ -137,10 +133,10 @@ const DOMAIN_PERSONAS: DomainPersona[] = [
     roleBadge: 'Quality & Automation',
     icon: ShieldCheck,
     color: 'text-emerald-600 dark:text-emerald-400 bg-pastel-emerald/25 border-pastel-emerald/50 dark:bg-emerald-950/40 dark:border-emerald-800/60',
-    description: 'Synthesize comprehensive test matrices, generate mock KYC datasets, compute ISTQB 2/3-value Boundary Value Analysis matrices, and batch export test suites directly to Jira, Gherkin, or Playwright.',
-    highlightBenefit: 'Automates ISTQB boundary calculation with zero synthetic data exfiltration.',
+    description: 'Synthesize comprehensive test matrices, generate mock KYC datasets, compute 2/3-value Boundary Value Analysis matrices (ISTQB techniques), and batch export test suites directly to Jira, Gherkin, or Playwright.',
+    highlightBenefit: 'Boundary values and mock data are generated locally in your browser.',
     tools: [
-      { name: 'Boundary Value Analysis Studio', path: '/qa/boundary-value-analysis', tag: 'ISTQB Certified' },
+      { name: 'Boundary Value Analysis Studio', path: '/qa/boundary-value-analysis', tag: 'ISTQB Techniques' },
       { name: 'Test Case Generator & QA Studio', path: '/qa/test-case-generator', tag: 'Playwright & Jira' },
       { name: 'Bug Report Suite Generator', path: '/qa/bug-report-generator', tag: 'Markdown & HTML' },
       { name: 'Test Data Generator', path: '/qa/test-data-generator', tag: 'Mock KYC Data' }
@@ -152,13 +148,13 @@ const DOMAIN_PERSONAS: DomainPersona[] = [
     roleBadge: 'Planning & Statutory',
     icon: Building,
     color: 'text-amber-600 dark:text-amber-400 bg-pastel-peach/25 border-pastel-peach/50 dark:bg-amber-950/40 dark:border-amber-800/60',
-    description: 'Verify statutory building feasibility across 172+ Indian municipal authorities and 36 state codes. Calculate FAR/FSI allowances, setback buffers, ground coverage, and estimate BOQ construction costs.',
-    highlightBenefit: 'Accurate compliance calculations backed by official gazette statutory rules.',
+    description: 'Check indicative building feasibility using bye-law data compiled from Indian municipal and state sources. Calculate FAR/FSI allowances, setback buffers, ground coverage, and estimate BOQ construction costs.',
+    highlightBenefit: 'Indicative calculations compiled from published bye-laws; always verify with your local authority.',
     tools: [
-      { name: 'Building Feasibility Checker', path: '/architecture/building-feasibility-checker', tag: '172+ Bye-Laws' },
-      { name: 'FAR / FSI Calculator India', path: '/civil/far-fsi-calculator', tag: 'State Slabs' },
+      { name: 'Building Feasibility Checker', path: '/architecture/building-feasibility-checker', tag: 'Bye-Law Data' },
+      { name: 'FAR / FSI Calculator India', path: '/architecture/far-fsi-calculator', tag: 'State Slabs' },
       { name: 'Advanced BOQ Estimator India', path: '/civil/advanced-boq-calculator-india', tag: 'Itemized Schedule' },
-      { name: 'Plot Area & Slope Calculator', path: '/civil/plot-area-calculator', tag: 'Dual Units' }
+      { name: 'Plot Area & Slope Calculator', path: '/architecture/plot-area-calculator', tag: 'Dual Units' }
     ]
   },
   {
@@ -167,13 +163,13 @@ const DOMAIN_PERSONAS: DomainPersona[] = [
     roleBadge: 'Personal & Business Finance',
     icon: Calculator,
     color: 'text-purple-600 dark:text-purple-400 bg-pastel-purple/25 border-pastel-purple/50 dark:bg-purple-950/40 dark:border-purple-800/60',
-    description: 'Compare Old vs. New Tax Regimes under the latest Indian Union Budget. Compute HRA exemptions, NPS pension growth, mutual fund SIP returns, loan EMI amortizations, and generate compliant GST invoices.',
-    highlightBenefit: 'Confidential financial statements and CTC salary numbers remain 100% private.',
+    description: 'Compare Old vs. New Tax Regimes under the latest Indian Union Budget. Compute HRA exemptions, NPS pension growth, mutual fund SIP returns, loan EMI amortizations, and generate GST invoices.',
+    highlightBenefit: 'Salary and financial figures are calculated in your browser and are not uploaded.',
     tools: [
-      { name: 'In-Hand Salary Calculator', path: '/finance/in-hand-salary-calculator', tag: 'Union Budget 2025' },
-      { name: 'GST Invoice Generator', path: '/finance/gst-invoice-generator', tag: 'Print Ready PDF' },
-      { name: 'SIP Wealth Calculator', path: '/finance/sip-calculator', tag: 'Compound Growth' },
-      { name: 'Loan EMI Amortization Schedule', path: '/finance/emi-calculator', tag: 'Prepayment Table' }
+      { name: 'In-Hand Salary Calculator', path: '/calculators/in-hand-salary-calculator', tag: 'Union Budget 2025' },
+      { name: 'GST Invoice Generator', path: '/calculators/gst-invoice-generator', tag: 'Print Ready PDF' },
+      { name: 'SIP Wealth Calculator', path: '/calculators/sip-calculator', tag: 'Compound Growth' },
+      { name: 'Loan EMI Amortization Schedule', path: '/calculators/emi-calculator', tag: 'Prepayment Table' }
     ]
   },
   {
@@ -185,10 +181,10 @@ const DOMAIN_PERSONAS: DomainPersona[] = [
     description: 'Calculate multi-color Bambu Lab AMS filament consumption, optimize resin vat volumes, forecast print farm electricity costs, and plan HueForge filament layer swaps with precision.',
     highlightBenefit: 'Accurate layer time and spool cost estimates without installing heavy slicer plugins.',
     tools: [
-      { name: '3D Printing Cost Calculator', path: '/3d-printing/3d-printing-cost-calculator', tag: 'AMS Multi-Color' },
-      { name: 'Resin Printing Volume Calculator', path: '/3d-printing/resin-printing-calculator', tag: 'Vat Sizing' },
-      { name: 'HueForge Layer Swap Planner', path: '/3d-printing/hueforge-layer-planner', tag: 'Color Transitions' },
-      { name: 'Filament Art Maker', path: '/3d-printing/image-to-filament-art-maker', tag: 'Vector Slicing' }
+      { name: '3D Printing Cost Calculator', path: '/3d-printing-tools/3d-printing-cost-calculator', tag: 'AMS Multi-Color' },
+      { name: 'Resin Volume Calculator', path: '/3d-printing-tools/resin-volume-calculator', tag: 'Vat Sizing' },
+      { name: 'HueForge Color Swap Planner', path: '/3d-printing-tools/hueforge-color-swap-planner', tag: 'Color Transitions' },
+      { name: 'Filament Art Maker', path: '/3d-printing-tools/filament-art-maker', tag: 'Vector Slicing' }
     ]
   },
   {
@@ -200,10 +196,10 @@ const DOMAIN_PERSONAS: DomainPersona[] = [
     description: 'Solve symbolic derivatives with step-by-step calculus proofs, compute matrix inversions, calculate descriptive statistical distributions, and evaluate trigonometric functions instantly.',
     highlightBenefit: 'Step-by-step mathematical breakdowns without subscription paywalls.',
     tools: [
-      { name: 'Symbolic Derivative Calculator', path: '/math/derivative-calculator', tag: 'Step-by-Step Proofs' },
-      { name: 'Matrix Arithmetic Solver', path: '/math/matrix-calculator', tag: 'Eigenvalues & Inv' },
-      { name: 'Statistics & Probability Suite', path: '/math/statistics-calculator', tag: 'Variance & Normal' },
-      { name: 'Unit Converter Studio', path: '/unit/unit-converter', tag: '50+ Unit Types' }
+      { name: 'Symbolic Derivative Calculator', path: '/calculators/derivative-calculator', tag: 'Step-by-Step Proofs' },
+      { name: 'Matrix Arithmetic Solver', path: '/calculators/matrix-calculator', tag: 'Eigenvalues & Inv' },
+      { name: 'Statistics & Probability Suite', path: '/calculators/statistics-calculator', tag: 'Variance & Normal' },
+      { name: 'Unit Converter Studio', path: '/calculators/unit-converter', tag: 'Many Unit Types' }
     ]
   }
 ];
@@ -212,7 +208,7 @@ interface BenchmarkPreset {
   id: string;
   name: string;
   badge: string;
-  icon: React.ComponentType<any>;
+  icon: React.ComponentType<{ className?: string }>;
   payload: string;
 }
 
@@ -249,139 +245,154 @@ const BENCHMARK_PRESETS: BenchmarkPreset[] = [
 
 const COMPLIANCE_STANDARDS = [
   {
-    name: 'DPDP Act 2023 Compliant',
+    name: 'DPDP Act 2023 (Data Minimisation)',
     jurisdiction: 'India Digital Personal Data Protection',
     icon: ShieldCheck,
-    desc: 'No personal identifiable information (PII) is transmitted, stored, or processed by any external server.',
+    desc: 'Most tools never send your inputs to a server, which keeps the personal data we handle to a minimum. This is a design choice, not a certification.',
     color: 'text-emerald-700 dark:text-emerald-400 bg-pastel-emerald/25 border-pastel-emerald/50 dark:bg-emerald-950/40 dark:border-emerald-800/60'
   },
   {
-    name: 'EU GDPR Article 25 (Privacy by Design)',
-    jurisdiction: 'European Union Standard',
+    name: 'GDPR Article 25 (Privacy by Design)',
+    jurisdiction: 'European Union Principle',
     icon: Lock,
-    desc: 'Data minimization principles strictly fulfilled through client-isolated sandboxed browser execution.',
+    desc: 'Browser-side processing follows the data-minimisation principle. We have not been independently audited, so this is not a compliance claim.',
     color: 'text-indigo-700 dark:text-indigo-400 bg-pastel-indigo/25 border-pastel-indigo/50 dark:bg-indigo-950/40 dark:border-indigo-800/60'
   },
   {
-    name: 'NBC 2016 & State Bye-Law Accuracy',
-    jurisdiction: 'Bureau of Indian Standards',
+    name: 'NBC 2016 & State Bye-Law References',
+    jurisdiction: 'Compiled from public sources',
     icon: Building,
-    desc: 'Algorithmic calculations match National Building Code 2016 and 172+ state and municipal gazettes.',
+    desc: 'Building calculators use rules compiled from the National Building Code 2016 and published state and municipal bye-laws. Indicative only; verify with the official source.',
     color: 'text-amber-700 dark:text-amber-400 bg-pastel-peach/25 border-pastel-peach/50 dark:bg-amber-950/40 dark:border-amber-800/60'
   },
   {
-    name: 'ISTQB Certified Quality Methods',
-    jurisdiction: 'International Testing Qualifications',
+    name: 'ISTQB Test Design Techniques',
+    jurisdiction: 'Based on the ISTQB syllabus',
     icon: Award,
-    desc: 'Equivalence Partitioning and 2-value & 3-value Boundary Value Analysis conform to international standards.',
+    desc: 'Equivalence Partitioning and 2-value & 3-value Boundary Value Analysis follow the techniques described in the ISTQB Foundation syllabus.',
     color: 'text-purple-700 dark:text-purple-400 bg-pastel-purple/25 border-pastel-purple/50 dark:bg-purple-950/40 dark:border-purple-800/60'
   },
   {
     name: 'Union Budget 2025-26 Tax Slabs',
-    jurisdiction: 'Ministry of Finance, Govt of India',
+    jurisdiction: 'Compiled from Ministry of Finance announcements',
     icon: Calculator,
-    desc: 'Up-to-date calculation of New Tax Regime slabs (Section 115BAC), standard deduction, and 87A rebate.',
+    desc: 'New Tax Regime slabs (Section 115BAC), standard deduction and 87A rebate as announced. Estimates only; consult a CA or the Income Tax Department for filing.',
     color: 'text-rose-700 dark:text-rose-400 bg-pastel-rose/25 border-pastel-rose/50 dark:bg-rose-950/40 dark:border-rose-800/60'
   },
   {
-    name: 'Offline PWA & Air-Gap Certified',
-    jurisdiction: 'Enterprise Security Architecture',
+    name: 'Offline-Capable PWA',
+    jurisdiction: 'Service Worker caching',
     icon: ServerOff,
-    desc: 'Functions in isolated corporate intranets and air-gapped workstations without external dependencies.',
+    desc: 'Pages you have already opened can keep working without a connection. Some libraries load from a CDN on first use, and network tools always need a connection.',
     color: 'text-cyan-700 dark:text-cyan-400 bg-pastel-cyan/25 border-pastel-cyan/50 dark:bg-cyan-950/40 dark:border-cyan-800/60'
   }
 ];
 
 const FAQS = [
   {
-    q: 'How can you technically guarantee that my sensitive data never reaches your servers?',
-    a: 'Every calculation, string transformation, cryptographic hash, and document generator in Toolique is executed exclusively inside your browser\'s local JavaScript, WebAssembly, and Web Crypto runtime. You can inspect this at any moment by opening your browser Developer Tools (F12) -> Network tab while using any tool: you will observe exactly 0 outbound payload requests.'
+    q: 'How can I check that my data is not sent to your servers?',
+    a: 'Open your browser Developer Tools (F12) -> Network tab while using a tool. For calculators, formatters and converters you will see the page assets load, but no request carrying your input. You will also see Google Analytics requests if you accepted analytics, CDN downloads for some heavy libraries on first use, and, for tools whose purpose is networking (API tester, speed test, URL checks), the requests you asked them to make. The check on this page measures the requests made while it processes a sample payload.'
   },
   {
-    q: 'Why is Toolique 100% free with no account, credit card, or subscription required?',
-    a: 'Because Toolique employs a decentralized, client-side compute architecture, server infrastructure costs are near zero (only delivering static WebAssembly/JS bundles over globally distributed edge CDNs). Unlike cloud-heavy services that incur costly server compute bills per user operation, our architecture allows us to provide all 250+ professional tools completely free forever without paywalls or quotas.'
+    q: 'Why is Toolique free with no account, credit card, or subscription required?',
+    a: `Because most processing happens in your browser, hosting costs are low: the site is mostly static JavaScript/WebAssembly served from a CDN, with no per-query server compute. That lets us offer all ${TOOL_COUNT_LABEL} tools free without paywalls or quotas.`
   },
   {
-    q: 'Can Toolique be safely used in air-gapped corporate environments, defense networks, or behind strict VPNs?',
-    a: 'Yes! Toolique is built as a Progressive Web Application (PWA). Once loaded or cached, core calculators, code formatters, and architectural simulators operate 100% offline. Because no sensitive employee records, source code, banking details, or customer telemetry leave your workstation, Toolique effortlessly passes stringent enterprise DLP (Data Loss Prevention) security audits.'
+    q: 'Can Toolique be used offline or behind strict corporate networks?',
+    a: 'Partly. Toolique is a Progressive Web App, so pages you have already opened can keep working offline. Some tools load libraries from a CDN on first use, and network-based tools need a connection. Check with your security team before using it on sensitive networks; we make no formal DLP or audit claims.'
   },
   {
-    q: 'How does Toolique comply with India\'s DPDP Act 2023 and the EU GDPR?',
-    a: 'Under the Digital Personal Data Protection (DPDP) Act 2023 and GDPR, data protection liability arises when personal identifiable information (PII) is collected, transmitted, stored, or processed by an external intermediary. Toolique eliminates data protection risks at the architectural level: 100% of data remains within the volatile memory of the user\'s local device, meaning no PII is collected or processed by Toolique.'
+    q: 'How does Toolique relate to India\'s DPDP Act 2023 and the EU GDPR?',
+    a: 'For tools that run in your browser, your inputs are not sent to Toolique, so we do not collect or store that data. Analytics (Google Analytics) only run if you consent; see our Privacy Policy for details. We have not been independently audited, so this describes how the site works and is not a compliance certification.'
   },
   {
     q: 'How are state-specific building bye-laws and income tax rules maintained?',
-    a: 'Our architectural calculation rules and tax formulas are continually updated and benchmarked against official gazette notifications (including the National Building Code of India NBC 2016, State Urban Building Bye-Laws, DDA Master Plan, GMDA guidelines, and the annual Indian Union Budget tax slab amendments).'
+    a: 'Rules are compiled from public sources such as the National Building Code of India (NBC 2016), state and municipal bye-laws, master plans, and Union Budget announcements, and updated when we can. They may lag behind the latest notifications, so treat results as indicative and verify with the official source.'
   },
   {
-    q: 'How does Toolique process large files (such as 50MB PDFs, high-res blueprints, or 100,000-row JSON files)?',
-    a: 'Toolique leverages streaming Web Workers, chunked array buffers, and hardware-accelerated WebAssembly. Computations execute directly on your workstation\'s native CPU and memory cores, avoiding the latency, network bottlenecks, and file size limits of traditional cloud upload tools.'
+    q: 'How does Toolique handle large files (PDFs, images, big JSON files)?',
+    a: 'Files are processed on your own device rather than uploaded, so the practical limit is your browser\'s memory rather than an upload cap. Some tools use Web Workers or WebAssembly to keep the page responsive; very large files may still be slow on low-memory devices.'
   },
   {
-    q: 'What is the difference between standalone single-purpose tools and Toolique\'s Connected Pipelines?',
-    a: 'On legacy tool websites, completing an end-to-end engineering task requires bouncing between multiple ad-cluttered tabs. Toolique provides interactive project pipelines (e.g. REST API Tester -> JSON Formatter -> JSON Diff Comparator -> JWT Decoder -> QA Test Case Suite), enabling seamless, contiguous workflows with zero context switching.'
+    q: 'What is the difference between standalone single-purpose tools and Toolique\'s workflows?',
+    a: 'Completing an end-to-end task often means bouncing between several sites. Toolique groups related tools into guided workflows (e.g. REST API Tester -> JSON Formatter -> JSON Diff -> JWT Decoder -> QA test cases) so you can move between steps in one place.'
   },
   {
-    q: 'Are tool calculation formulas and methodologies transparently disclosed?',
-    a: 'Yes! Every calculator and statutory utility on Toolique includes a dedicated step-by-step How-To-Use guide, mathematical formulas, and contextual educational sections explaining the exact algorithms and statutory assumptions used.'
+    q: 'Are tool calculation formulas and methodologies disclosed?',
+    a: 'Most calculators include a how-to-use guide, the formulas used, and notes on the assumptions behind them. If you find a discrepancy, please report it via the Contact page.'
   }
 ];
+
+interface LocalCheckResult {
+  durationMs: number;
+  payloadBytes: number;
+  sha256: string;
+  validJson: boolean;
+  requestCount: number;
+  requestHosts: string[];
+}
 
 export default function WhyToolique() {
   const [activePersona, setActivePersona] = useState<string>('dev');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
 
-  // Live Benchmark Simulator State
+  // Local processing check (real measurements, no simulated numbers)
   const [activePreset, setActivePreset] = useState<string>('kyc');
   const [samplePayload, setSamplePayload] = useState<string>(BENCHMARK_PRESETS[0].payload);
-  const [benchmarkResult, setBenchmarkResult] = useState<{
-    latency: string;
-    payloadBytes: number;
-    networkPayload: string;
-    serverLogs: string;
-    cloudCompetitorLatency: string;
-    status: string;
-  } | null>(null);
-  const [isBenchmarking, setIsBenchmarking] = useState<boolean>(false);
+  const [checkResult, setCheckResult] = useState<LocalCheckResult | null>(null);
+  const [checkError, setCheckError] = useState<string | null>(null);
+  const [isChecking, setIsChecking] = useState<boolean>(false);
 
   const handleSelectPreset = (preset: BenchmarkPreset) => {
     setActivePreset(preset.id);
     setSamplePayload(preset.payload);
-    setBenchmarkResult(null);
+    setCheckResult(null);
   };
 
-  const handleRunLiveBenchmark = () => {
-    setIsBenchmarking(true);
-    const start = performance.now();
-    
-    // Perform intensive local cryptographic hashing / JSON transformation
-    let byteLength = 0;
+  const handleRunLocalCheck = async () => {
+    setIsChecking(true);
+    setCheckError(null);
     try {
-      const parsed = JSON.parse(samplePayload);
-      const stringified = JSON.stringify(parsed);
-      byteLength = new Blob([stringified]).size;
-      // Simulate micro-computation
-      for (let i = 0; i < 5000; i++) {
-        Math.sqrt(i * 1.414);
+      const start = performance.now();
+      let validJson = true;
+      let normalized = samplePayload;
+      try {
+        normalized = JSON.stringify(JSON.parse(samplePayload));
+      } catch {
+        validJson = false;
       }
-    } catch {
-      byteLength = new Blob([samplePayload]).size;
-    }
-    
-    setTimeout(() => {
+      const bytes = new TextEncoder().encode(normalized);
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
       const end = performance.now();
-      const duration = Math.max(0.12, end - start).toFixed(2);
-      setBenchmarkResult({
-        latency: `${duration} ms`,
-        payloadBytes: byteLength,
-        networkPayload: '0 Bytes (0 Outbound Packets)',
-        serverLogs: 'Air-Gapped Local RAM / Zero Cloud Storage',
-        cloudCompetitorLatency: '~850 ms (Avg HTTP Round-Trip + Cold Start)',
-        status: '100% Client-Side Verified'
+      const sha256 = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+
+      // Give any request triggered during processing time to show up in Resource Timing.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const requests = performance
+        .getEntriesByType('resource')
+        .filter((entry) => entry.startTime >= start && entry.startTime <= end + 300);
+      const requestHosts = Array.from(new Set(requests.map((entry) => {
+        try {
+          return new URL(entry.name).host;
+        } catch {
+          return entry.name;
+        }
+      })));
+
+      setCheckResult({
+        durationMs: end - start,
+        payloadBytes: bytes.length,
+        sha256,
+        validJson,
+        requestCount: requests.length,
+        requestHosts
       });
-      setIsBenchmarking(false);
-    }, 180);
+    } catch (err) {
+      setCheckError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsChecking(false);
+    }
   };
 
   const toggleFaq = (idx: number) => {
@@ -403,8 +414,8 @@ export default function WhyToolique() {
         '@type': 'WebPage',
         '@id': 'https://www.toolique.in/why-toolique#webpage',
         'url': 'https://www.toolique.in/why-toolique',
-        'name': 'Why Choose Toolique | Client-Side Privacy, Zero-Latency & Free Professional Tools',
-        'description': 'Discover why developers, QA test leads, architects, and finance professionals choose Toolique: 100% client-side privacy, zero server transmission, sub-millisecond execution, and 250+ free tools.',
+        'name': 'Why Choose Toolique | Browser-First, Privacy-Focused Free Tools',
+        'description': `Why developers, QA test leads, architects, and finance professionals use Toolique: ${TOOL_COUNT_LABEL} free tools, most of which run entirely in your browser, with no sign-up.`,
         'breadcrumb': {
           '@type': 'BreadcrumbList',
           'itemListElement': [
@@ -441,17 +452,15 @@ export default function WhyToolique() {
   return (
     <div className="max-w-6xl mx-auto space-y-16 text-left py-8 px-4 sm:px-6 animate-fadeIn">
       <SEO
-        title="Why Choose Toolique | Privacy-First Client-Side Developer, QA & Creator Suite"
-        description="Discover why software developers, QA test leads, architects, and finance professionals choose Toolique. 100% client-side sandbox, zero server logging, sub-millisecond execution, and 250+ free tools."
+        title="Why Choose Toolique | Privacy-First Developer, QA & Creator Tools"
+        description={`Why software developers, QA test leads, architects, and finance professionals use Toolique: ${TOOL_COUNT_LABEL} free tools, most of which run entirely in your browser, with no sign-up.`}
         keywords={[
           'why toolique',
           'client side developer tools',
           'privacy first online calculators',
-          'dpdp compliant tools',
+          'browser based developer tools',
           'offline qa test generator',
-          'zero data transmission tools',
-          'free developer utilities no signup',
-          'air gapped developer tools'
+          'free developer utilities no signup'
         ]}
         schemaMarkup={whySchema}
       />
@@ -476,7 +485,7 @@ export default function WhyToolique() {
           className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-white/80 dark:bg-zinc-900/80 text-indigo-700 dark:text-indigo-400 border border-pastel-indigo/60 dark:border-indigo-800/60 shadow-xs backdrop-blur-sm"
         >
           <Sparkles className="w-4 h-4 text-indigo-500 animate-pulse" />
-          <span>Zero Server Transmission • 100% Client-Side Engine • DPDP Compliant</span>
+          <span>Browser-First • Free • No Sign-Up</span>
         </motion.div>
 
         <motion.h1
@@ -485,7 +494,7 @@ export default function WhyToolique() {
           transition={{ delay: 0.1 }}
           className="text-3xl sm:text-5xl md:text-6xl font-black text-zinc-900 dark:text-white tracking-tight leading-[1.12]"
         >
-          Why Leading Engineers & Builders Choose{' '}
+          Why Engineers & Builders Choose{' '}
           <span className="bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 via-purple-600 to-rose-500 dark:from-indigo-400 dark:via-purple-400 dark:to-pink-400">
             Toolique
           </span>
@@ -497,8 +506,8 @@ export default function WhyToolique() {
           transition={{ delay: 0.2 }}
           className="text-base sm:text-lg text-zinc-650 dark:text-zinc-300 leading-relaxed max-w-3xl mx-auto font-medium"
         >
-          Traditional web tools log your confidential queries, sell telemetry, and lock basic exports behind paywalls. 
-          Toolique is re-engineered from the ground up: <strong>250+ professional tools</strong> running entirely inside your local browser memory at native hardware speed.
+          Many web tools upload your data for processing, show ads, or lock basic exports behind paywalls.
+          Toolique takes a different approach: <strong>{TOOL_COUNT_LABEL} tools</strong>, most of which run entirely inside your browser.
         </motion.p>
 
         {/* Live Metrics Strip */}
@@ -509,30 +518,30 @@ export default function WhyToolique() {
           className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 pt-4 max-w-4xl mx-auto"
         >
           <div className="saas-card p-4 text-center rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md shadow-2xs">
-            <div className="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400">250+</div>
+            <div className="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400">{TOOL_COUNT_LABEL}</div>
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-0.5">
               Production Tools
             </div>
           </div>
 
           <div className="saas-card p-4 text-center rounded-2xl border border-pastel-emerald/50 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md shadow-2xs">
-            <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">0 Bytes</div>
+            <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">Local</div>
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Server Transmission
+              Processing (Most Tools)
             </div>
           </div>
 
           <div className="saas-card p-4 text-center rounded-2xl border border-pastel-indigo/50 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md shadow-2xs">
-            <div className="text-2xl sm:text-3xl font-black text-purple-600 dark:text-purple-400">&lt; 0.5 ms</div>
+            <div className="text-2xl sm:text-3xl font-black text-purple-600 dark:text-purple-400">{categories.length}</div>
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Execution Latency
+              Tool Categories
             </div>
           </div>
 
           <div className="saas-card p-4 text-center rounded-2xl border border-pastel-peach/50 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md shadow-2xs">
-            <div className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400">100%</div>
+            <div className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400">Free</div>
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Free & Uncapped
+              No Sign-Up
             </div>
           </div>
         </motion.div>
@@ -544,23 +553,23 @@ export default function WhyToolique() {
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
               <Activity className="w-3 h-3 text-emerald-500 animate-pulse" />
-              <span>Interactive Telemetry & Privacy Console</span>
+              <span>Local Processing Check</span>
             </div>
             <h2 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-white">
-              Verify Toolique's Local Execution in Real-Time
+              Check Local Processing Yourself
             </h2>
             <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              Test how Toolique processes sensitive data strictly inside your browser's V8 engine with zero network payload transmission.
+              Parses the payload below and computes its SHA-256 hash in your browser, then reports the real processing time and how many network requests this page started meanwhile (from the browser's Resource Timing API). For a full picture, watch the Network tab in DevTools.
             </p>
           </div>
 
           <button
-            onClick={handleRunLiveBenchmark}
-            disabled={isBenchmarking}
+            onClick={handleRunLocalCheck}
+            disabled={isChecking}
             className="saas-button-primary py-2.5 px-5 text-xs font-bold inline-flex items-center gap-2 cursor-pointer shadow-sm shrink-0"
           >
             <Zap className="w-4 h-4 text-white" />
-            <span>{isBenchmarking ? 'Analyzing Local V8 Runtime...' : 'Run Live Privacy Benchmark'}</span>
+            <span>{isChecking ? 'Processing…' : 'Run Local Check'}</span>
           </button>
         </div>
 
@@ -597,7 +606,7 @@ export default function WhyToolique() {
             <div className="flex items-center justify-between">
               <label className="text-[10px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
                 <Terminal className="w-3.5 h-3.5 text-indigo-500" />
-                <span>Editable In-Memory Payload</span>
+                <span>Editable Sample Payload</span>
               </label>
               <span className="text-[10px] text-zinc-400 font-mono">
                 {new Blob([samplePayload]).size} Bytes
@@ -608,55 +617,65 @@ export default function WhyToolique() {
               value={samplePayload}
               onChange={(e) => setSamplePayload(e.target.value)}
               className="saas-input font-mono text-xs resize-none bg-zinc-950 text-emerald-400 border-zinc-800 focus:border-indigo-500"
-              placeholder="Paste any confidential data here..."
+              placeholder="Paste any sample text or JSON here..."
             />
           </div>
 
           <div className="lg:col-span-6 space-y-2">
             <div className="text-[10px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
               <Activity className="w-3.5 h-3.5 text-emerald-500" />
-              <span>Real-Time Network & Security Telemetry</span>
+              <span>Measured Results</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="p-3 rounded-xl bg-white/70 dark:bg-zinc-950/50 border border-zinc-200/70 dark:border-zinc-800/80 space-y-1">
-                <div className="text-[9.5px] font-black uppercase text-zinc-500 dark:text-zinc-400">Outbound Wire Calls</div>
-                <div className="text-xs font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>{benchmarkResult ? benchmarkResult.networkPayload : '0 Bytes (Verified)'}</span>
+            {checkResult ? (
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="p-3 rounded-xl bg-white/70 dark:bg-zinc-950/50 border border-zinc-200/70 dark:border-zinc-800/80 space-y-1">
+                  <div className="text-[9.5px] font-black uppercase text-zinc-500 dark:text-zinc-400">Requests Started While Processing</div>
+                  <div className={`text-xs font-black flex items-center gap-1 ${checkResult.requestCount === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                    {checkResult.requestCount === 0 ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
+                    <span>{checkResult.requestCount}{checkResult.requestHosts.length > 0 ? ` (${checkResult.requestHosts.join(', ')})` : ''}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-white/70 dark:bg-zinc-950/50 border border-zinc-200/70 dark:border-zinc-800/80 space-y-1">
+                  <div className="text-[9.5px] font-black uppercase text-zinc-500 dark:text-zinc-400">Processing Time (This Device)</div>
+                  <div className="text-xs font-black text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+                    <Cpu className="w-3.5 h-3.5" />
+                    <span>{checkResult.durationMs.toFixed(2)} ms</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-white/70 dark:bg-zinc-950/50 border border-zinc-200/70 dark:border-zinc-800/80 space-y-1">
+                  <div className="text-[9.5px] font-black uppercase text-zinc-500 dark:text-zinc-400">Payload</div>
+                  <div className="text-xs font-black text-zinc-700 dark:text-zinc-300 flex items-center gap-1">
+                    <EyeOff className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>{checkResult.payloadBytes} bytes{checkResult.validJson ? ', valid JSON' : ', not JSON (hashed as text)'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-white/70 dark:bg-zinc-950/50 border border-zinc-200/70 dark:border-zinc-800/80 space-y-1">
+                  <div className="text-[9.5px] font-black uppercase text-zinc-500 dark:text-zinc-400">SHA-256 (Computed Locally)</div>
+                  <div className="text-[10px] font-mono font-bold text-zinc-700 dark:text-zinc-300 break-all">
+                    {checkResult.sha256.slice(0, 32)}…
+                  </div>
                 </div>
               </div>
-
-              <div className="p-3 rounded-xl bg-white/70 dark:bg-zinc-950/50 border border-zinc-200/70 dark:border-zinc-800/80 space-y-1">
-                <div className="text-[9.5px] font-black uppercase text-zinc-500 dark:text-zinc-400">Execution Speed</div>
-                <div className="text-xs font-black text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
-                  <Cpu className="w-3.5 h-3.5" />
-                  <span>{benchmarkResult ? benchmarkResult.latency : '< 0.35 ms'}</span>
-                </div>
+            ) : (
+              <div className="p-4 rounded-xl bg-white/70 dark:bg-zinc-950/50 border border-zinc-200/70 dark:border-zinc-800/80 text-xs text-zinc-500 dark:text-zinc-400">
+                Press <strong>Run Local Check</strong> to measure. Results come from your own browser; nothing here is pre-filled.
               </div>
+            )}
 
-              <div className="p-3 rounded-xl bg-white/70 dark:bg-zinc-950/50 border border-zinc-200/70 dark:border-zinc-800/80 space-y-1">
-                <div className="text-[9.5px] font-black uppercase text-zinc-500 dark:text-zinc-400">Cloud Storage / DB Logs</div>
-                <div className="text-xs font-black text-zinc-700 dark:text-zinc-300 flex items-center gap-1">
-                  <EyeOff className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Air-Gapped Local RAM</span>
-                </div>
+            {checkError && (
+              <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                Check failed: {checkError}
               </div>
+            )}
 
-              <div className="p-3 rounded-xl bg-white/70 dark:bg-zinc-950/50 border border-zinc-200/70 dark:border-zinc-800/80 space-y-1">
-                <div className="text-[9.5px] font-black uppercase text-zinc-500 dark:text-zinc-400">Cloud Competitor Avg</div>
-                <div className="text-xs font-bold text-rose-500 dark:text-rose-400 flex items-center gap-1">
-                  <XCircle className="w-3.5 h-3.5" />
-                  <span>~850 ms (Slow + Logged)</span>
-                </div>
-              </div>
-            </div>
-
-            {benchmarkResult && (
-              <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-bold text-emerald-800 dark:text-emerald-300 flex items-center justify-between">
-                <span>Status: {benchmarkResult.status}</span>
-                <span className="font-mono text-[10px]">DPDP Act 2023 Compliant</span>
-              </div>
+            {checkResult && checkResult.requestCount > 0 && (
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                Requests listed above were started by the page during the check (for example analytics or a lazy-loaded asset); the sample payload itself is never included in a request.
+              </p>
             )}
           </div>
         </div>
@@ -667,10 +686,10 @@ export default function WhyToolique() {
         <div className="text-center max-w-2xl mx-auto space-y-2">
           <span className="text-[10px] font-black uppercase tracking-wider text-indigo-500">System Architecture</span>
           <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-white">
-            Decentralized Client Sandbox vs. Traditional Cloud Tools
+            Browser-Side Processing vs. Server-Side Tools
           </h2>
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
-            Why Toolique delivers superior speed, air-gapped data security, and unmatched uptime.
+            How the two approaches differ in where your data goes.
           </p>
         </div>
 
@@ -682,7 +701,7 @@ export default function WhyToolique() {
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>Toolique Client-Side Architecture</span>
               </div>
-              <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">0ms Cloud Latency</span>
+              <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">No upload step</span>
             </div>
 
             <div className="space-y-3 font-mono text-xs">
@@ -690,30 +709,30 @@ export default function WhyToolique() {
                 <span className="text-zinc-700 dark:text-zinc-300 font-bold">1. User Device & Browser</span>
                 <span className="text-[10px] text-emerald-600 font-bold">Input Entered</span>
               </div>
-              <div className="text-center text-zinc-400 text-xs">↓ (0ms Local Execution • Web Workers)</div>
+              <div className="text-center text-zinc-400 text-xs">↓ (Processed on your device)</div>
               <div className="p-3 rounded-xl bg-white dark:bg-zinc-900 border border-emerald-500/30 flex items-center justify-between">
                 <span className="text-zinc-700 dark:text-zinc-300 font-bold">2. Local V8 / WebAssembly Engine</span>
                 <span className="text-[10px] text-emerald-600 font-bold">Computed in RAM</span>
               </div>
-              <div className="text-center text-zinc-400 text-xs">↓ (Zero Wire Packets • Instant Render)</div>
+              <div className="text-center text-zinc-400 text-xs">↓ (No server round-trip)</div>
               <div className="p-3 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-between shadow-xs">
                 <span>3. Instant Formatted Output & Export</span>
-                <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded">&lt; 0.5 ms</span>
+                <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded">Local</span>
               </div>
             </div>
 
             <ul className="space-y-1.5 text-xs text-zinc-650 dark:text-zinc-300 pt-2 font-medium">
               <li className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                <span>Zero confidential queries stored on external cloud databases</span>
+                <span>Tool inputs are not uploaded or stored on our servers</span>
               </li>
               <li className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                <span>DPDP Act 2023 and GDPR compliant by core design</span>
+                <span>Less personal data handled by any server (data minimisation)</span>
               </li>
               <li className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                <span>Functions seamlessly offline in air-gapped corporate environments</span>
+                <span>Previously opened pages can keep working offline (PWA)</span>
               </li>
             </ul>
           </div>
@@ -725,7 +744,7 @@ export default function WhyToolique() {
                 <XCircle className="w-3.5 h-3.5" />
                 <span>Traditional Web Utility Services</span>
               </div>
-              <span className="text-xs font-mono font-bold text-rose-500">800ms+ Latency</span>
+              <span className="text-xs font-mono font-bold text-rose-500">Network round-trip</span>
             </div>
 
             <div className="space-y-3 font-mono text-xs">
@@ -736,27 +755,27 @@ export default function WhyToolique() {
               <div className="text-center text-zinc-400 text-xs">↓ (HTTP Round-Trip over Public Internet)</div>
               <div className="p-3 rounded-xl bg-white dark:bg-zinc-900 border border-rose-500/20 flex items-center justify-between">
                 <span className="text-zinc-700 dark:text-zinc-300 font-bold">2. Remote Backend Cloud Server</span>
-                <span className="text-[10px] text-rose-500 font-bold">Logged to DB</span>
+                <span className="text-[10px] text-rose-500 font-bold">Processed remotely</span>
               </div>
-              <div className="text-center text-zinc-400 text-xs">↓ (Ad Trackers, Paywall Checks, Return Delay)</div>
+              <div className="text-center text-zinc-400 text-xs">↓ (Response sent back over the network)</div>
               <div className="p-3 rounded-xl bg-zinc-800 text-zinc-300 font-bold flex items-center justify-between">
                 <span>3. Server Response Received</span>
-                <span className="text-[10px] bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded">~850 ms</span>
+                <span className="text-[10px] bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded">Round-trip</span>
               </div>
             </div>
 
             <ul className="space-y-1.5 text-xs text-zinc-600 dark:text-zinc-400 pt-2 font-medium">
               <li className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
                 <XCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>Confidential data uploaded to multi-tenant remote storage</span>
+                <span>Your input leaves your device to be processed</span>
               </li>
               <li className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
                 <XCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>Ad trackers, tracking cookies, and telemetry analytics injected</span>
+                <span>Often accompanied by ad trackers and tracking cookies</span>
               </li>
               <li className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
                 <XCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>Daily usage caps, export watermarks, and paywalls enforced</span>
+                <span>Sometimes daily usage caps, export watermarks or paywalls</span>
               </li>
             </ul>
           </div>
@@ -771,7 +790,7 @@ export default function WhyToolique() {
             The 6 Pillars of the Toolique Architecture
           </h2>
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
-            Engineered for developers, auditors, architects, and analysts who require uncompromising security and performance.
+            Built for developers, auditors, architects, and analysts who care about privacy and speed.
           </p>
         </div>
 
@@ -782,10 +801,10 @@ export default function WhyToolique() {
               <EyeOff className="w-5 h-5" />
             </div>
             <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
-              1. Zero-Knowledge Local Privacy
+              1. Local-First Privacy
             </h3>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed font-medium">
-              Confidential SQL queries, API keys, Aadhaar/PAN records, employee salaries, and JWT tokens remain strictly in browser RAM. No telemetry is logged or stored remotely.
+              In most tools, SQL queries, API keys, PAN numbers, salaries and JWT tokens are processed in your browser and never uploaded. Analytics only run if you consent, and never include tool inputs.
             </p>
           </div>
 
@@ -795,10 +814,10 @@ export default function WhyToolique() {
               <Zap className="w-5 h-5" />
             </div>
             <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
-              2. Sub-Millisecond Speed
+              2. Fast, Local Execution
             </h3>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed font-medium">
-              Without cloud round-trip latencies and backend processing queues, formatters, diff inspectors, and mathematical solvers render in microseconds at native CPU speed.
+              Without a server round-trip for each action, formatters, diff tools and solvers respond as fast as your device can compute them.
             </p>
           </div>
 
@@ -808,10 +827,10 @@ export default function WhyToolique() {
               <Layers className="w-5 h-5" />
             </div>
             <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
-              3. Connected Tool Pipelines
+              3. Connected Tool Workflows
             </h3>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed font-medium">
-              Instead of isolated single-purpose pages, Toolique allows multi-step pipelines (e.g., API Endpoint $\to$ JSON Formatter $\to$ Diff Comparator $\to$ Test Case Suite).
+              Instead of isolated single-purpose pages, Toolique groups tools into guided workflows (e.g., API Endpoint → JSON Formatter → Diff Comparator → Test Case Suite).
             </p>
           </div>
 
@@ -821,10 +840,10 @@ export default function WhyToolique() {
               <WifiOff className="w-5 h-5" />
             </div>
             <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
-              4. Offline & Air-Gapped Ready
+              4. Offline-Capable
             </h3>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed font-medium">
-              Full Progressive Web App (PWA) offline capability with IndexedDB persistence. Runs smoothly inside secure enterprise intranets, banking networks, and on flights.
+              As a Progressive Web App, pages you have opened can keep working without a connection, and some tools save state locally in IndexedDB. Tools that need the network (or load libraries from a CDN on first use) still need a connection.
             </p>
           </div>
 
@@ -837,7 +856,7 @@ export default function WhyToolique() {
               5. No Subscriptions or Paywalls
             </h3>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed font-medium">
-              100% free with zero registration barriers, no daily file size limits, no watermarked exports, and no forced upgrades. All 250+ tools are immediately unlocked.
+              Free, with no registration, no daily limits, no watermarked exports, and no forced upgrades. All {TOOL_COUNT_LABEL} tools are unlocked.
             </p>
           </div>
 
@@ -847,10 +866,10 @@ export default function WhyToolique() {
               <Award className="w-5 h-5" />
             </div>
             <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
-              6. Indian Statutory Compliance
+              6. Built for Indian Rules
             </h3>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed font-medium">
-              Native support for NBC 2016 building bylaws across 36 Indian states, Master Plans, New/Old Income Tax Regimes, GSTIN invoices, and DPDP Act 2023 regulations.
+              Tools built around NBC 2016 references, state bye-law data, Old/New Income Tax Regimes and GST invoices, compiled from public sources. Indicative; verify with the official source.
             </p>
           </div>
         </div>
@@ -947,10 +966,10 @@ export default function WhyToolique() {
         <div className="text-center max-w-2xl mx-auto space-y-2">
           <span className="text-[10px] font-black uppercase tracking-wider text-indigo-500">Legal & Regulatory Trust</span>
           <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-white">
-            Built-in Compliance & Statutory Standards
+            Standards & Sources We Build On
           </h2>
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
-            Validated against official national codes, data privacy legislation, and international quality frameworks.
+            Compiled from official national codes, data-protection principles, and international testing frameworks. Indicative; verify with the official source.
           </p>
         </div>
 
@@ -967,7 +986,7 @@ export default function WhyToolique() {
                     <Icon className="w-5 h-5" />
                   </div>
                   <span className="text-[9.5px] font-mono uppercase font-extrabold text-zinc-400">
-                    Verified
+                    Reference
                   </span>
                 </div>
                 <div>
@@ -989,12 +1008,12 @@ export default function WhyToolique() {
       <div className="saas-card p-6 sm:p-8 rounded-3xl border border-zinc-200/80 dark:border-zinc-800/80 space-y-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div>
-            <span className="text-[10px] font-black uppercase tracking-wider text-indigo-500">Benchmark Audit</span>
+            <span className="text-[10px] font-black uppercase tracking-wider text-indigo-500">Comparison</span>
             <h2 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white">
-              Toolique vs. Traditional Cloud Tools
+              Toolique vs. Typical Server-Side Tools
             </h2>
             <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              A detailed technical comparison across 10 mission-critical criteria.
+              A qualitative comparison with typical server-side utility sites (individual sites vary).
             </p>
           </div>
 
@@ -1021,8 +1040,8 @@ export default function WhyToolique() {
             <thead>
               <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 text-[10px] font-black uppercase text-zinc-500 tracking-wider">
                 <th className="py-3.5 px-4 rounded-l-xl">Evaluation Criteria</th>
-                <th className="py-3.5 px-4 text-indigo-600 dark:text-indigo-400">Toolique Client Engine</th>
-                <th className="py-3.5 px-4 rounded-r-xl text-zinc-400">Traditional Cloud Utilities</th>
+                <th className="py-3.5 px-4 text-indigo-600 dark:text-indigo-400">Toolique</th>
+                <th className="py-3.5 px-4 rounded-r-xl text-zinc-400">Typical Server-Side Utilities</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200/40 dark:divide-zinc-800/40">
@@ -1106,10 +1125,10 @@ export default function WhyToolique() {
       <div className="saas-card p-8 sm:p-10 rounded-3xl border border-indigo-500/30 bg-gradient-to-br from-indigo-500/5 via-purple-500/5 to-rose-500/5 space-y-6 text-center shadow-md">
         <div className="max-w-2xl mx-auto space-y-2">
           <h3 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-white">
-            Ready to Experience Zero-Latency, Privacy-First Tools?
+            Ready to Try Fast, Privacy-First Tools?
           </h3>
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-            Access 250+ client-side utilities, calculators, formatters, and full suites with zero sign-up and zero data tracking.
+            Access {TOOL_COUNT_LABEL} browser-based utilities, calculators, formatters, and suites with no sign-up. Analytics only run with your consent.
           </p>
         </div>
 
@@ -1119,7 +1138,7 @@ export default function WhyToolique() {
             className="saas-button-primary py-3 px-6 text-xs font-extrabold inline-flex items-center gap-2 shadow-md cursor-pointer"
           >
             <Search className="w-4 h-4" />
-            <span>Explore All 250+ Tools</span>
+            <span>Explore All {TOOL_COUNT_LABEL} Tools</span>
           </Link>
 
           <Link

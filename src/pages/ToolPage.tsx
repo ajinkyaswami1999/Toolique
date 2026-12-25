@@ -1,8 +1,9 @@
-import { lazy, Suspense, useState, useEffect } from 'react';
-import { useParams, Link, Navigate } from 'react-router-dom';
-import { toolsList } from '../data/tools';
+import { lazy, Suspense, useState, useEffect, useMemo } from 'react';
+import { useParams, useLocation, Link, Navigate } from 'react-router-dom';
+import type { Tool, ToolFAQ } from '../data/tools/types';
+import { loadToolBySlug, loadAdditionalFaqs, mergeToolFaqs } from '../data/tools/loadTool';
 import { getToolCanonicalPath, getCategoryCanonicalPath } from '../utils/canonicalRouting';
-import { additionalFaqs } from '../data/toolFaqs';
+import { buildToolBaseTitle, buildToolDescription } from '../utils/toolTitle';
 import { categories } from '../data/categories';
 import { getToolWorkflows } from '../data/workflows';
 import { ArrowLeft, ArrowRight, Layers } from 'lucide-react';
@@ -14,7 +15,7 @@ import SEO from '../components/SEO';
 import ToolErrorBoundary from '../components/ToolErrorBoundary';
 import { saveRecentlyUsedTool } from '../utils/indexedDB';
 
-// Import all 31 tools
+// Lazy tool components, keyed by Tool.id in the registry
 const GSTCalculator = lazy(() => import('../tools/GSTCalculator'));
 const SIPCalculator = lazy(() => import('../tools/SIPCalculator'));
 const EMICalculator = lazy(() => import('../tools/EMICalculator'));
@@ -158,8 +159,6 @@ const MetadataViewer = lazy(() => import('../tools/MetadataViewer'));
 const ImageToBase64 = lazy(() => import('../tools/ImageToBase64'));
 const Base64ToImage = lazy(() => import('../tools/Base64ToImage'));
 const ImagesToZip = lazy(() => import('../tools/ImagesToZip'));
-const ImageColorPicker = lazy(() => import('../tools/ImageColorPicker'));
-const QRScannerImage = lazy(() => import('../tools/QRScannerImage'));
 
 
 // Phase 5 - PDF Tools (17 tools)
@@ -415,7 +414,6 @@ const toolComponents: Record<string, React.ComponentType> = {
   JSONFormatter,
   QRCodeGenerator,
   ImageStudio,
-  ImageCompressor: ImageStudio,
   UPIQRGenerator,
   TDSCalculator,
   InHandSalaryCalculator,
@@ -604,8 +602,6 @@ const toolComponents: Record<string, React.ComponentType> = {
   WardrobeCostCalculator,
 
   // Phase 4 - Image Tools Expansion
-  ImageCropper: ImageStudio,
-  ImageResizer: ImageStudio,
   ImageConverter,
   ImageRotator,
   ImageWatermark,
@@ -615,8 +611,6 @@ const toolComponents: Record<string, React.ComponentType> = {
   ImageToBase64,
   Base64ToImage,
   ImagesToZip,
-  ImageColorPicker,
-  QRScannerImage,
 
   // Phase 5 - PDF Tools
   PDFToImage,
@@ -985,121 +979,31 @@ interface ToolPageProps {
   overrideSlug?: string;
 }
 
-export default function ToolPage({ overrideSlug }: ToolPageProps = {}) {
-  const { slug: paramSlug } = useParams<{ slug: string }>();
-  const slug = overrideSlug || paramSlug;
+interface CategoryNav {
+  name: string;
+  path: string;
+}
 
-  if (slug === 'days-between-dates') {
-    return <Navigate to="/calculators/date-calculator" replace />;
-  }
-
-  const tool = toolsList.find((t) => t.slug === slug);
-
-  if (!tool) {
-    return (
-      <div className="text-center py-20 space-y-6 max-w-md mx-auto">
-        <h2 className="text-3xl font-black text-zinc-900 dark:text-white">Tool Not Found</h2>
-        <p className="text-zinc-500 dark:text-zinc-400 text-sm">
-          The tool you are looking for does not exist or has been relocated.
-        </p>
-        <Link
-          to="/tools"
-          className="saas-button-primary inline-flex"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Tools</span>
-        </Link>
-      </div>
-    );
-  }
-
-  // Canonical path validation to prevent duplicate indexing across pillars (calculators/civil/architecture/etc.)
-  const canonicalPath = getToolCanonicalPath(tool.category, tool.slug);
-  const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
-
-  if (currentPath.toLowerCase() !== canonicalPath.toLowerCase()) {
-    return <Navigate to={canonicalPath} replace />;
-  }
-
-  const ActiveToolComponent = toolComponents[tool.id];
-  const suggestion = crossSuiteSuggestions[tool.slug];
-
+function getCategoryNav(tool: Tool): CategoryNav {
+  if (tool.category === '3d-printing') return { name: '3D Printing Tools', path: '/3d-printing-tools' };
+  if (tool.category === 'math-studio') return { name: 'Math Studio', path: '/math-studio' };
+  if (['architecture', 'civil', 'interior'].includes(tool.category)) return { name: 'Architecture', path: '/architecture' };
   const categoryObj = categories.find((c) => c.id === tool.category);
-  let categoryName = categoryObj ? categoryObj.name : tool.category;
-  let categoryPath = getCategoryCanonicalPath(tool.category);
+  return {
+    name: categoryObj ? categoryObj.name : tool.category,
+    path: getCategoryCanonicalPath(tool.category),
+  };
+}
 
-  if (['architecture', 'civil', 'interior'].includes(tool.category)) {
-    categoryName = 'Architecture';
-    categoryPath = '/architecture';
-  }
+// Combined Schema markup for Answer Engine Optimization (AEO)
+function buildToolSchema(tool: Tool, toolUrl: string, nav: CategoryNav, faqs: ToolFAQ[]) {
+  const breadcrumbItems = [
+    { '@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://www.toolique.in/' },
+    { '@type': 'ListItem', 'position': 2, 'name': nav.name, 'item': `https://www.toolique.in${nav.path}` },
+    { '@type': 'ListItem', 'position': 3, 'name': tool.name, 'item': toolUrl },
+  ];
 
-  const rawMergedFaqs = [...tool.faqs, ...(additionalFaqs[tool.id] || [])];
-  const seenFaqQuestions = new Set<string>();
-  const mergedFaqs = rawMergedFaqs.filter((faq) => {
-    if (!faq?.question || !faq?.answer) return false;
-    const key = faq.question.trim().toLowerCase();
-    if (seenFaqQuestions.has(key)) return false;
-    seenFaqQuestions.add(key);
-    return true;
-  });
-
-  // Combined Schema markup for Answer Engine Optimization (AEO)
-  const toolUrl = `https://www.toolique.in${getToolCanonicalPath(tool.category, tool.slug)}`;
-
-  const breadcrumbItems = tool.category === '3d-printing'
-    ? [
-        { '@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://www.toolique.in/' },
-        { '@type': 'ListItem', 'position': 2, 'name': '3D Printing Tools', 'item': 'https://www.toolique.in/3d-printing-tools' },
-        { '@type': 'ListItem', 'position': 3, 'name': tool.name, 'item': toolUrl },
-      ]
-    : tool.category === 'math-studio'
-    ? [
-        { '@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://www.toolique.in/' },
-        { '@type': 'ListItem', 'position': 2, 'name': 'Math Studio', 'item': 'https://www.toolique.in/math-studio' },
-        { '@type': 'ListItem', 'position': 3, 'name': tool.name, 'item': toolUrl },
-      ]
-    : [
-        { '@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://www.toolique.in/' },
-        { '@type': 'ListItem', 'position': 2, 'name': categoryName, 'item': `https://www.toolique.in${categoryPath}` },
-        { '@type': 'ListItem', 'position': 3, 'name': tool.name, 'item': toolUrl },
-      ];
-
-  const [isWorkflowModalOpen, setIsWorkflowModalOpen] = useState(false);
-
-  // Automatically record this tool in Recently Used history (IndexedDB & LocalStorage)
-  useEffect(() => {
-    if (tool && tool.id) {
-      saveRecentlyUsedTool({
-        id: tool.id,
-        name: tool.name,
-        category: tool.category,
-        slug: tool.slug,
-        icon: tool.icon,
-        shortDescription: tool.shortDescription
-      });
-    }
-  }, [tool]);
-
-  const toolWorkflows = getToolWorkflows(tool.slug);
-  const primaryWorkflow = toolWorkflows.find(w => {
-    if (tool.category === 'developer' || tool.category === 'web') {
-      return ['api-payload-inspection', 'sql-database-optimization', 'web-seo-engineering'].includes(w.id);
-    }
-    if (tool.category === 'qa') {
-      return ['manual-test-design', 'api-json-validation', 'web-automation-locators'].includes(w.id);
-    }
-    if (tool.category === 'architecture' || tool.category === 'civil') {
-      return ['statutory-zoning-feasibility', 'plot-to-material', 'room-to-finish'].includes(w.id);
-    }
-    if (tool.category === 'finance' || (tool.category as string) === 'calculators' || tool.category === 'math-studio') {
-      return ['salary-tax-planning', 'wealth-investment-compounding', 'retirement-pension-planning', 'calculus-analysis'].includes(w.id);
-    }
-    return true;
-  }) || toolWorkflows[0];
-
-  const workflowActiveIdx = primaryWorkflow ? primaryWorkflow.steps.findIndex(s => s.slug === tool.slug) : -1;
-
-  const toolSchema = {
+  return {
     '@context': 'https://schema.org',
     '@graph': [
       {
@@ -1134,10 +1038,10 @@ export default function ToolPage({ overrideSlug }: ToolPageProps = {}) {
           'text': stepText
         }))
       }] : []),
-      ...(mergedFaqs && mergedFaqs.length > 0 ? [{
+      ...(faqs.length > 0 ? [{
         '@type': 'FAQPage',
         '@id': `${toolUrl}#faq`,
-        'mainEntity': mergedFaqs.map(faq => ({
+        'mainEntity': faqs.map(faq => ({
           '@type': 'Question',
           'name': faq.question,
           'acceptedAnswer': {
@@ -1148,12 +1052,164 @@ export default function ToolPage({ overrideSlug }: ToolPageProps = {}) {
       }] : [])
     ]
   };
+}
+
+function getPrimaryWorkflow(tool: Tool) {
+  const toolWorkflows = getToolWorkflows(tool.slug);
+  return toolWorkflows.find(w => {
+    if (tool.category === 'developer' || tool.category === 'web') {
+      return ['api-payload-inspection', 'sql-database-optimization', 'web-seo-engineering'].includes(w.id);
+    }
+    if (tool.category === 'qa') {
+      return ['manual-test-design', 'api-json-validation', 'web-automation-locators'].includes(w.id);
+    }
+    if (tool.category === 'architecture' || tool.category === 'civil') {
+      return ['statutory-zoning-feasibility', 'plot-to-material', 'room-to-finish'].includes(w.id);
+    }
+    if (tool.category === 'finance' || (tool.category as string) === 'calculators' || tool.category === 'math-studio') {
+      return ['salary-tax-planning', 'wealth-investment-compounding', 'retirement-pension-planning', 'calculus-analysis'].includes(w.id);
+    }
+    return true;
+  }) || toolWorkflows[0];
+}
+
+const LEGACY_SLUG_REDIRECTS: Record<string, string> = {
+  'days-between-dates': '/calculators/date-calculator',
+};
+
+export default function ToolPage({ overrideSlug }: ToolPageProps = {}) {
+  const { slug: paramSlug } = useParams<{ slug: string }>();
+  const { pathname } = useLocation();
+  const slug = overrideSlug || paramSlug || '';
+  const legacyRedirect = LEGACY_SLUG_REDIRECTS[slug];
+
+  // ---- All hooks run unconditionally, before any early return ----
+  const [loaded, setLoaded] = useState<{ slug: string; tool: Tool | null } | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [extraFaqs, setExtraFaqs] = useState<Record<string, ToolFAQ[]> | null>(null);
+  const [isWorkflowModalOpen, setIsWorkflowModalOpen] = useState(false);
+
+  // Load only the category module that owns this slug (not the full registry)
+  useEffect(() => {
+    if (legacyRedirect) return;
+    let cancelled = false;
+    loadToolBySlug(slug).then(
+      (tool) => {
+        if (!cancelled) setLoaded({ slug, tool });
+      },
+      (err) => {
+        if (!cancelled) setLoadError(err);
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, legacyRedirect]);
+
+  // Supplementary FAQs are large; fetch them in parallel and merge when ready
+  useEffect(() => {
+    let cancelled = false;
+    loadAdditionalFaqs().then(
+      (faqs) => {
+        if (!cancelled) setExtraFaqs(faqs);
+      },
+      () => {
+        if (!cancelled) setExtraFaqs({});
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // undefined = still loading, null = not found
+  const tool: Tool | null | undefined = loaded && loaded.slug === slug ? loaded.tool : undefined;
+  const canonicalPath = tool ? getToolCanonicalPath(tool.category, tool.slug) : null;
+  const currentPath = pathname.replace(/\/+$/, '') || '/';
+  const isCanonical = canonicalPath !== null && currentPath.toLowerCase() === canonicalPath.toLowerCase();
+
+  // Record this tool in Recently Used history (only on the canonical URL)
+  useEffect(() => {
+    if (tool && isCanonical) {
+      saveRecentlyUsedTool({
+        id: tool.id,
+        name: tool.name,
+        category: tool.category,
+        slug: tool.slug,
+        icon: tool.icon,
+        shortDescription: tool.shortDescription
+      });
+    }
+  }, [tool, isCanonical]);
+
+  const mergedFaqs = useMemo(
+    () => (tool ? mergeToolFaqs(tool.faqs, extraFaqs?.[tool.id]) : []),
+    [tool, extraFaqs]
+  );
+  const nav = useMemo(() => (tool ? getCategoryNav(tool) : null), [tool]);
+  const toolUrl = canonicalPath ? `https://www.toolique.in${canonicalPath}` : '';
+  const toolSchema = useMemo(
+    () => (tool && nav ? buildToolSchema(tool, toolUrl, nav, mergedFaqs) : undefined),
+    [tool, nav, toolUrl, mergedFaqs]
+  );
+
+  // ---- Early returns (after hooks) ----
+  if (legacyRedirect) {
+    return <Navigate to={legacyRedirect} replace />;
+  }
+
+  if (loadError) {
+    // Let the app-level boundary handle it (e.g. stale chunk after a deploy)
+    throw loadError;
+  }
+
+  if (tool === undefined) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-4" role="status" aria-live="polite">
+        <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" aria-hidden="true"></div>
+        <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Loading tool...</p>
+      </div>
+    );
+  }
+
+  if (tool === null || !nav || !canonicalPath) {
+    return (
+      <div className="text-center py-20 space-y-6 max-w-md mx-auto">
+        <SEO
+          title="Tool Not Found"
+          description="The tool you are looking for does not exist or has been relocated. Browse the full Toolique tools directory."
+          noindex
+        />
+        <h1 className="text-3xl font-black text-zinc-900 dark:text-white">Tool Not Found</h1>
+        <p className="text-zinc-500 dark:text-zinc-400 text-sm">
+          The tool you are looking for does not exist or has been relocated.
+        </p>
+        <Link
+          to="/tools"
+          className="saas-button-primary inline-flex"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Tools</span>
+        </Link>
+      </div>
+    );
+  }
+
+  // Canonical path validation to prevent duplicate indexing across pillars (calculators/civil/architecture/etc.)
+  if (!isCanonical) {
+    return <Navigate to={canonicalPath} replace />;
+  }
+
+  const ActiveToolComponent = toolComponents[tool.id];
+  const suggestion = crossSuiteSuggestions[tool.slug];
+  const primaryWorkflow = getPrimaryWorkflow(tool);
+  const workflowActiveIdx = primaryWorkflow ? primaryWorkflow.steps.findIndex(s => s.slug === tool.slug) : -1;
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto px-4 sm:px-6">
       <SEO
-        title={tool.metaTitle || `${tool.name} | Free Online Browser Tool`}
-        description={tool.metaDescription}
+        title={buildToolBaseTitle(tool)}
+        description={buildToolDescription(tool)}
         keywords={tool.keywords}
         canonicalUrl={toolUrl}
         schemaMarkup={toolSchema}
@@ -1162,33 +1218,22 @@ export default function ToolPage({ overrideSlug }: ToolPageProps = {}) {
       {/* Breadcrumb & Navigation */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-zinc-200/50 dark:border-zinc-800/50 pb-4">
         <a
-          href={tool.category === '3d-printing' ? "/3d-printing-tools" : tool.category === 'math-studio' ? "/math-studio" : categoryPath}
+          href={nav.path}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-500 hover:text-indigo-500 dark:text-zinc-400 dark:hover:text-indigo-400 transition"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>{tool.category === '3d-printing' ? "Back to 3D Printing Tools" : tool.category === 'math-studio' ? "Back to Math Studio" : `Back to ${categoryName}`}</span>
+          <span>Back to {nav.name}</span>
         </a>
-        <div className="text-xs text-zinc-450 dark:text-zinc-500 font-semibold flex items-center gap-1.5">
+        <nav aria-label="Breadcrumb" className="text-xs text-zinc-450 dark:text-zinc-500 font-semibold flex items-center gap-1.5">
           <a href="/" className="hover:text-indigo-500 transition-colors">Home</a>
-          <span className="text-zinc-350 dark:text-zinc-700">&gt;</span>
-          {tool.category === '3d-printing' ? (
-            <a href="/3d-printing-tools" className="hover:text-indigo-500 transition-colors">
-              3D Printing Tools
-            </a>
-          ) : tool.category === 'math-studio' ? (
-            <a href="/math-studio" className="hover:text-indigo-500 transition-colors">
-              Math Studio
-            </a>
-          ) : (
-            <a href={categoryPath} className="hover:text-indigo-500 transition-colors">
-              {categoryName}
-            </a>
-          )}
-          <span className="text-zinc-350 dark:text-zinc-700">&gt;</span>
-          <span className="text-zinc-650 dark:text-zinc-300 font-medium">{tool.name}</span>
-        </div>
+          <span className="text-zinc-350 dark:text-zinc-700" aria-hidden="true">&gt;</span>
+          <a href={nav.path} className="hover:text-indigo-500 transition-colors">
+            {nav.name}
+          </a>
+          <span className="text-zinc-350 dark:text-zinc-700" aria-hidden="true">&gt;</span>
+          <span className="text-zinc-650 dark:text-zinc-300 font-medium" aria-current="page">{tool.name}</span>
+        </nav>
       </div>
-
       {/* Floating Project Workflow Overview Trigger Button (Right Aligned Below Breadcrumbs) */}
       {primaryWorkflow && workflowActiveIdx !== -1 && (
         <div className="flex items-center justify-end -mt-3 mb-1 animate-fadeIn">
@@ -1223,7 +1268,10 @@ export default function ToolPage({ overrideSlug }: ToolPageProps = {}) {
       )}
 
       {/* Main Tool Container (Immediate User Interaction) */}
-      <section className="mt-6">
+      {/* translate="no": Google Translate rewrites text nodes, which corrupts
+          numeric output/code and breaks React updates inside live tool UIs.
+          Page copy around the workspace (header, how-to, FAQs) still translates. */}
+      <section className="mt-6 notranslate" translate="no">
         {ActiveToolComponent ? (
           <ToolErrorBoundary
             toolId={tool.id}
@@ -1287,7 +1335,7 @@ export default function ToolPage({ overrideSlug }: ToolPageProps = {}) {
       <HowToUse steps={tool.howToUse} toolName={tool.name} />
 
       {/* FAQs Section */}
-      <FAQSection faqs={[...tool.faqs, ...(additionalFaqs[tool.id] || [])]} />
+      <FAQSection faqs={mergedFaqs} />
 
       {/* Educational Guide Articles */}
       {tool.sections && tool.sections.length > 0 && (

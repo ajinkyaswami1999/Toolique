@@ -1,16 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Editor from '@monaco-editor/react';
 import { Play, Download, Database, Code, Terminal, Layers } from 'lucide-react';
 import { saveQueryHistory, getQueryHistory, clearQueryHistory } from '../utils/db';
 import HTMLPlayground from './HTMLPlayground';
 import { initSqlWasm } from '../utils/sqlWasmHelper';
+import type { SqlDatabase } from '../utils/validation';
+import { CodeRunner, getSharedPythonRunner, type RunnerResponse } from '../../../utils/codeRunner';
 
-declare global {
-  interface Window {
-    initSqlJs: any;
-    loadPyodide: any;
-  }
-}
+type HistoryTab = 'sql' | 'js' | 'python';
+interface HistoryItem { query: string }
 
 export default function SQLPlayground() {
   const [activeTab, setActiveTab] = useState<'sql' | 'js' | 'python' | 'html'>('sql');
@@ -19,8 +17,8 @@ export default function SQLPlayground() {
   const [pyCode, setPyCode] = useState('name = "Ajinkya"\nprint(f"Hello {name} from Python!")\n[x*2 for x in range(5)]');
   
   const [consoleOutput, setConsoleOutput] = useState<string[]>([]);
-  const [queryResults, setQueryResults] = useState<any[]>([]);
-  const [historyList, setHistoryList] = useState<any[]>([]);
+  const [queryResults, setQueryResults] = useState<Record<string, unknown>[]>([]);
+  const [historyList, setHistoryList] = useState<HistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isDarkTheme, setIsDarkTheme] = useState(() => document.documentElement.classList.contains('dark'));
 
@@ -32,25 +30,16 @@ export default function SQLPlayground() {
     return () => observer.disconnect();
   }, []);
 
-  // SQL client instances
-  const [db, setDb] = useState<any>(null);
-  const [pyodide, setPyodide] = useState<any>(null);
+  // SQL client instance (shared sql.js database) and sandboxed code runners
+  const [db, setDb] = useState<SqlDatabase | null>(null);
+  const [pythonReady, setPythonReady] = useState(false);
+  const jsRunner = useMemo(() => new CodeRunner('js'), []);
 
-  // Initialize SQLite WASM (sql.js)
-  useEffect(() => {
-    if (activeTab === 'sql' && !db) {
-      loadSQLWasm();
-    } else if (activeTab === 'python' && !pyodide) {
-      loadPythonRuntime();
-    }
-    if (activeTab !== 'html') {
-      loadHistory();
-    }
-  }, [activeTab]);
+  useEffect(() => () => jsRunner.stop(), [jsRunner]);
 
-  const loadHistory = async () => {
+  const loadHistory = async (tab: HistoryTab) => {
     try {
-      const history = await getQueryHistory(activeTab as any);
+      const history = await getQueryHistory(tab);
       setHistoryList(history);
     } catch {
       setHistoryList([]);
@@ -63,118 +52,102 @@ export default function SQLPlayground() {
       const instance = await initSqlWasm();
       setDb(instance);
       setConsoleOutput(['SQLite Database initialized successfully with mock tables (Customers, Orders, Products, Employee, etc.).']);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Failed to init sqlite wasm:', err);
-      setConsoleOutput([`Failed to load SQLite WebAssembly: ${err.message || err}`]);
+      setConsoleOutput([`Failed to load SQLite WebAssembly: ${err instanceof Error ? err.message : String(err)}`]);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const loadPythonRuntime = () => {
+  const loadPythonRuntime = async () => {
     setIsLoading(true);
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/pyodide/v0.23.4/full/pyodide.js';
-    script.async = true;
-    script.onload = async () => {
-      try {
-        const runtime = await window.loadPyodide();
-        setPyodide(runtime);
-        setConsoleOutput(['Python Pyodide runtime loaded successfully in browser!']);
-      } catch (err) {
-        console.error(err);
-        setConsoleOutput(['Failed to load Pyodide runtime.']);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    script.onerror = () => {
-      setConsoleOutput(['Failed to download Pyodide CDN assets.']);
-      setIsLoading(false);
-    };
-    document.body.appendChild(script);
+    setConsoleOutput(['Loading Python (Pyodide) from cdn.jsdelivr.net… (first load downloads several MB)']);
+    const res = await getSharedPythonRunner().init();
+    if (res.ok) {
+      setPythonReady(true);
+      setConsoleOutput(['Python (Pyodide) runtime ready. Code runs in a Web Worker in your browser.']);
+    } else {
+      setConsoleOutput([`Failed to load Python runtime: ${res.error ?? 'unknown error'}`]);
+    }
+    setIsLoading(false);
   };
+
+  // Load the runtime for the active tab and its history
+  useEffect(() => {
+    if (activeTab === 'sql' && !db) {
+      loadSQLWasm();
+    } else if (activeTab === 'python' && !pythonReady) {
+      loadPythonRuntime();
+    }
+    if (activeTab !== 'html') {
+      loadHistory(activeTab);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run only when the tab changes
+  }, [activeTab]);
 
   const handleRunSQL = async () => {
     if (!db) {
       setConsoleOutput(['SQLite engine is loading or unavailable.']);
       return;
     }
-    
+
     try {
+      // The playground is meant to be stateful (CREATE/INSERT persist for the session),
+      // so run directly on the database, but always free the prepared statement.
       const stmt = db.prepare(sqlCode);
-      const rows: any[] = [];
-      while (stmt.step()) {
-        rows.push(stmt.getAsObject());
+      const rows: Record<string, unknown>[] = [];
+      try {
+        while (stmt.step()) {
+          rows.push(stmt.getAsObject());
+        }
+      } finally {
+        stmt.free();
       }
       setQueryResults(rows);
       setConsoleOutput([`Query executed successfully. Returned ${rows.length} rows.`]);
-      
+
       // Save query history
       await saveQueryHistory('sql', sqlCode);
-      loadHistory();
-    } catch (err: any) {
-      setConsoleOutput([`SQL Error: ${err.message}`]);
+      loadHistory('sql');
+    } catch (err) {
+      setConsoleOutput([`SQL Error: ${err instanceof Error ? err.message : String(err)}`]);
       setQueryResults([]);
     }
   };
 
-  const handleRunJS = async () => {
-    const logs: string[] = [];
-    const originalLog = console.log;
-    
-    console.log = (...args) => {
-      logs.push(args.map(arg => typeof arg === 'object' ? JSON.stringify(arg) : String(arg)).join(' '));
-    };
+  const showRunnerResult = (res: RunnerResponse, emptyMessage: string, errorPrefix: string) => {
+    const lines = res.logs.map(l => (l.level === 'error' || l.level === 'warn' ? `[${l.level}] ${l.text}` : l.text));
+    if (res.ok && res.value !== undefined) lines.push(`➔ Return Value: ${res.value}`);
+    if (!res.ok) lines.push(`${errorPrefix}: ${res.error ?? 'unknown error'}`);
+    setConsoleOutput(lines.length > 0 ? lines : [emptyMessage]);
+  };
 
-    try {
-      const sandboxFn = new Function(`"use strict"; return (${jsCode});`);
-      const evalResult = sandboxFn();
-      logs.push(`➔ Return Value: ${typeof evalResult === 'object' ? JSON.stringify(evalResult) : String(evalResult)}`);
-      setConsoleOutput(logs);
+  const handleRunJS = async () => {
+    setIsLoading(true);
+    // Runs once, in a Web Worker with a timeout (an infinite loop is terminated).
+    const res = await jsRunner.run(jsCode, { reportValue: true });
+    setIsLoading(false);
+    showRunnerResult(res, 'Code executed successfully.', 'Runtime JS Error');
+    if (res.ok) {
       await saveQueryHistory('js', jsCode);
-      loadHistory();
-    } catch {
-      try {
-        const statementFn = new Function(`"use strict"; ${jsCode}`);
-        statementFn();
-        setConsoleOutput(logs.length > 0 ? logs : ['Code executed successfully.']);
-        await saveQueryHistory('js', jsCode);
-        loadHistory();
-      } catch (err: any) {
-        logs.push(`Runtime JS Error: ${err.message}`);
-        setConsoleOutput(logs);
-      }
-    } finally {
-      console.log = originalLog;
+      loadHistory('js');
     }
   };
 
   const handleRunPython = async () => {
-    if (!pyodide) {
+    if (!pythonReady) {
       setConsoleOutput(['Python runtime is loading...']);
       return;
     }
-
-    try {
-      pyodide.runPython(`
-        import sys
-        import io
-        sys.stdout = io.StringIO()
-      `);
-
-      const result = pyodide.runPython(pyCode);
-      const stdout = pyodide.runPython('sys.stdout.getvalue()');
-      
-      const outputs = [];
-      if (stdout) outputs.push(stdout.trim());
-      if (result !== undefined) outputs.push(`➔ Return Value: ${result}`);
-      
-      setConsoleOutput(outputs.length > 0 ? outputs : ['Python script finished with no outputs.']);
+    setIsLoading(true);
+    const res = await getSharedPythonRunner().run(pyCode);
+    setIsLoading(false);
+    showRunnerResult(res, 'Python script finished with no outputs.', 'Python Error');
+    if (res.timedOut) setPythonReady(false);
+    if (res.ok) {
       await saveQueryHistory('python', pyCode);
-      loadHistory();
-    } catch (err: any) {
-      setConsoleOutput([`Python Error: ${err.message}`]);
+      loadHistory('python');
     }
   };
 
@@ -186,8 +159,9 @@ export default function SQLPlayground() {
 
   const handleClearHistory = async () => {
     try {
-      await clearQueryHistory(activeTab as any);
-      loadHistory();
+      if (activeTab === 'html') return;
+      await clearQueryHistory(activeTab);
+      loadHistory(activeTab);
     } catch (err) {
       console.error(err);
     }
@@ -359,7 +333,7 @@ export default function SQLPlayground() {
               <tbody className="divide-y divide-zinc-200/50 dark:divide-zinc-850/80 font-medium">
                 {queryResults.map((row, idx) => (
                   <tr key={idx} className="hover:bg-zinc-55/30 dark:hover:bg-zinc-900/30">
-                    {Object.values(row).map((val: any, cellIdx) => (
+                    {Object.values(row).map((val: unknown, cellIdx) => (
                       <td key={cellIdx} className="p-2 text-zinc-800 dark:text-zinc-300 font-mono">{String(val)}</td>
                     ))}
                   </tr>

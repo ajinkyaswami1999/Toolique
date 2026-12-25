@@ -7,7 +7,7 @@ export const financeTools: Tool[] = [
     name: 'GST Calculator',
     category: 'finance',
     shortDescription: 'Calculate Indian Goods and Services Tax (GST) splits, reverse GST inclusive rates, discounts, and generate invoices.',
-    metaTitle: 'GST Calculator – Add/Remove GST, Reverse GST & Invoice splits',
+    metaTitle: 'GST Calculator – Add/Remove GST & CGST/SGST/IGST Split',
     metaDescription: 'Free online Indian GST Calculator. Calculate CGST, SGST, IGST, reverse GST, discounts, and invoice splits. Export results to PDF instantly.',
     keywords: [
       'GST Calculator',
@@ -25,7 +25,7 @@ export const financeTools: Tool[] = [
     icon: 'Percent',
     howToUse: [
       'Choose the calculation mode: Add GST (+) or Remove GST (-).',
-      'Enter the base amount (or inclusive final amount) and select the GST rate slab (5%, 12%, 18%, 28%).',
+      'Enter the base amount (or inclusive final amount) and select the GST rate (current slabs from 22 Sep 2025: 0%, 5%, 18%, 40%; 3% for gold; legacy 12%/28% only for older invoices).',
       'Select the transaction type: Intra-state (CGST + SGST) or Inter-state (IGST).',
       'Optionally toggle Advanced settings to add Quantity, Unit Prices, and flat/percentage discounts.',
       'Review results, copy invoice details, or download as a PDF.'
@@ -79,7 +79,7 @@ export const financeTools: Tool[] = [
       },
       {
         title: 'GST Calculation Examples',
-        content: 'Here are examples under standard Indian rates:\n- **5% (Necessities)**: ₹1,000 taxable value + 5% GST = ₹1,050 total (₹25 CGST + ₹25 SGST).\n- **12% (Computers/Processed foods)**: ₹5,000 + 12% = ₹5,600 total (₹300 CGST + ₹300 SGST).\n- **18% (Standard services)**: ₹10,000 + 18% = ₹11,800 total (₹900 CGST + ₹900 SGST).\n- **28% (Luxury/Sin goods)**: ₹50,000 + 28% = ₹64,000 total (₹7,000 CGST + ₹7,000 SGST).'
+        content: 'Examples at the GST rates in force from 22 Sep 2025 (GST 2.0):\n- **5% (Merit rate – essentials)**: ₹1,000 taxable value + 5% GST = ₹1,050 total (₹25 CGST + ₹25 SGST).\n- **18% (Standard rate)**: ₹10,000 + 18% = ₹11,800 total (₹900 CGST + ₹900 SGST).\n- **40% (Demerit rate – luxury/sin goods)**: ₹50,000 + 40% = ₹70,000 total (₹10,000 CGST + ₹10,000 SGST).\n- **3% (Gold & jewellery)**: ₹1,00,000 + 3% = ₹1,03,000 total.\nThe old 12% and 28% slabs apply only to supplies made before 22 Sep 2025.'
       }
     ]
   },
@@ -89,8 +89,8 @@ export const financeTools: Tool[] = [
     name: 'SIP Calculator',
     category: 'finance',
     shortDescription: 'Calculate SIP returns, future investment value, step-up growth, and inflation-adjusted wealth.',
-    metaTitle: 'SIP Calculator – Calculate SIP Returns, Future Value & Wealth',
-    metaDescription: 'Calculate SIP returns, future investment value, step-up SIP growth, inflation-adjusted wealth and required SIP for your financial goals with Toolique\'s free SIP Calculator.',
+    metaTitle: 'SIP Calculator – SIP Returns, Step-Up & Goal Planner',
+    metaDescription: 'Calculate SIP returns, step-up SIP growth, lump sum + SIP, inflation-adjusted value and the SIP needed for your goal with Toolique\'s free SIP Calculator.',
     keywords: [
       'SIP Calculator',
       'SIP calculator India',
@@ -193,7 +193,7 @@ export const financeTools: Tool[] = [
     category: 'finance',
     shortDescription: 'Compute your monthly Home, Car, or Personal loan EMIs, plan prepayments, compare loan options, and view amortization schedules.',
     metaTitle: 'EMI Calculator – Loan EMI & Repayment Planner',
-    metaDescription: 'Free online Indian EMI Calculator with Amortization Schedule. Plan Home, Car, and Personal loans. Simulate prepayments, loan comparisons, and interest rate changes.',
+    metaDescription: 'Free Indian EMI Calculator with amortization schedule for home, car and personal loans. Simulate prepayments, compare loans and rate changes.',
     keywords: [
       'EMI Calculator',
       'Loan EMI Calculator',
@@ -302,7 +302,7 @@ export const financeTools: Tool[] = [
       },
       {
         question: 'When is TDS not applicable?',
-        answer: 'TDS is generally not deducted if the total payment to a party in a single financial year is below specified thresholds (e.g. Rs. 30,000 for Sec 194C single invoice, or Rs. 1,00,000 cumulative; Rs. 30,000 for Sec 194J; Rs. 2,40,000 for Sec 194I rent).'
+        answer: 'TDS is not deducted unless payments exceed the section threshold. For FY 2025-26: ₹30,000 per payment or ₹1,00,000 in the year for Sec 194C; ₹50,000 in the year for Sec 194J; ₹50,000 per month for Sec 194I rent; ₹20,000 in the year for Sec 194H commission.'
       }
     ],
     sections: [
@@ -312,7 +312,7 @@ export const financeTools: Tool[] = [
       },
       {
         title: 'Common TDS Sections & Thresholds',
-        content: '- **Section 194C (Contractors)**: Rate is 1% for Individuals/HUF and 2% for Corporate Payees. Threshold: ₹30,000 for a single transaction or ₹1,00,000 aggregate annually.\n- **Section 194J (Professional Services)**: Rate is 10% for professional services/director fees and 2% for technical services/call centres. Threshold: ₹30,000 annually.\n- **Section 194I (Rent)**: Rate is 10% for land/building rent and 2% for plant/machinery leasing. Threshold: ₹2,40,000 annually.'
+        content: '- **Section 194C (Contractors)**: Rate is 1% for Individuals/HUF and 2% for Corporate Payees. Threshold: ₹30,000 for a single transaction or ₹1,00,000 aggregate annually.\n- **Section 194J (Professional Services)**: Rate is 10% for professional services and 2% for technical services/call centres. Threshold: ₹50,000 per year (FY 2025-26, raised from ₹30,000).\n- **Section 194I (Rent)**: Rate is 10% for land/building rent and 2% for plant/machinery. Threshold: ₹50,000 per month or part of a month (FY 2025-26).\n- **Section 194H (Commission)**: Rate is 2% (from 1 Oct 2024). Threshold: ₹20,000 per year (FY 2025-26).\nFrom 1 Apr 2026 TDS falls under section 393 of the Income-tax Act 2025 — verify current values.'
       }
     ]
   },
@@ -368,7 +368,7 @@ export const financeTools: Tool[] = [
       },
       {
         question: 'Does CTC include PF?',
-        answer: 'Yes. CTC typically includes both the Employer PF Contribution (12% of basic) and Employee PF Contribution (12% of basic).'
+        answer: 'Yes. CTC usually includes the employer PF contribution (12% of basic + DA, often on wages capped at ₹15,000/month). Your own 12% PF is deducted from your gross salary, so it is part of CTC only through gross pay.'
       },
       {
         question: 'Does employer PF reduce in-hand salary?',
@@ -376,11 +376,11 @@ export const financeTools: Tool[] = [
       },
       {
         question: 'How much is 7 LPA in hand?',
-        answer: 'For a 7 LPA CTC in India under the New Tax Regime, the monthly take-home salary is approximately ₹54,000 to ₹56,000 depending on PF deduction choices and gratuity components.'
+        answer: 'For a 7 LPA CTC under the new regime (FY 2025-26 / 2026-27), take-home is roughly ₹52,000 to ₹56,000 a month depending on PF and gratuity; income tax is nil because taxable income stays under ₹12 lakh.'
       },
       {
         question: 'How much is 10 LPA in hand?',
-        answer: 'For a 10 LPA CTC, the monthly take-home is roughly ₹72,000 to ₹75,000 under the New Regime after standard deductions and PF splits.'
+        answer: 'For a 10 LPA CTC under the new regime (FY 2025-26 / 2026-27), take-home is roughly ₹74,000 to ₹78,000 a month depending on PF, gratuity and professional tax; income tax is usually nil because taxable income stays under ₹12 lakh.'
       },
       {
         question: 'How much is 15 LPA in hand?',
@@ -434,11 +434,11 @@ export const financeTools: Tool[] = [
       },
       {
         "title": "How to Calculate In-Hand Salary in India",
-        "content": "To calculate your net take-home:\n1. Deduct non-cash items (employer PF, NPS, and gratuity) from CTC to determine Gross Salary.\n2. Deduct employee EPF (12% of Basic salary) and Professional Tax (typically ₹200/mo).\n3. Calculate annual taxable income by subtracting Standard Deduction (₹75,000 for New Regime, ₹50,000 for Old Regime) and other savings.\n4. Determine monthly TDS tax liability and subtract it to get Net take-home."
+        "content": "To calculate your net take-home:\n1. Deduct non-cash items (employer PF, NPS, and gratuity) from CTC to determine Gross Salary.\n2. Deduct employee EPF (12% of basic + DA, optionally on the ₹15,000 wage ceiling) and state Professional Tax (up to ₹2,500/yr, e.g. ₹200/month + ₹300 in February in Maharashtra).\n3. Calculate annual taxable income by subtracting Standard Deduction (₹75,000 for New Regime, ₹50,000 for Old Regime) and other savings.\n4. Determine monthly TDS tax liability and subtract it to get Net take-home."
       },
       {
         "title": "Old vs. New Tax Regime Salary breakups",
-        "content": "The New Tax Regime (default) has lower slab rates and a higher rebate limit (up to ₹7 Lakhs taxable income gets a full rebate under Section 87A). The Old Tax Regime has higher tax rates but allows exemptions for HRA (rent paid), Section 80C (up to ₹1.5 Lakhs), Section 80D (medical insurance), and Home Loan Interest."
+        "content": "The New Tax Regime (default) has lower slab rates and a higher rebate limit (from FY 2025-26, taxable income up to ₹12 lakh gets a rebate of up to ₹60,000 under Section 87A, with marginal relief just above). The Old Tax Regime has higher tax rates but allows exemptions for HRA (rent paid), Section 80C (up to ₹1.5 Lakhs), Section 80D (medical insurance), and Home Loan Interest."
       },
       {
         "title": "How PF and Gratuity Affect Take-Home",
@@ -452,7 +452,7 @@ export const financeTools: Tool[] = [
     name: 'Fixed Deposit (FD) Calculator',
     category: 'finance',
     shortDescription: 'Calculate the maturity value and interest earned on your Fixed Deposit (FD) instantly.',
-    metaDescription: 'Calculate Fixed Deposit (FD) interest and maturity amount online. Supports quarterly, monthly, half-yearly, and yearly compounding frequencies for all major Indian banks.',
+    metaDescription: 'Calculate FD interest and maturity amount. Quarterly compounding, payout options, TDS estimate and indicative rates of major Indian banks.',
     keywords: ['FD Calculator', 'Fixed Deposit Calculator', 'FD Interest Rates India', 'Calculate FD maturity online', 'SBI FD calculator'],
     icon: 'Landmark',
     howToUse: [
@@ -483,11 +483,11 @@ export const financeTools: Tool[] = [
       },
       {
         title: 'FD Calculation & Compounding Formula',
-        content: 'The maturity amount of a Fixed Deposit is calculated using the compound interest formula:\n\n**A = P × (1 + r / n)^(n × t)**\n\nWhere:\n- **A**: Maturity Amount\n- **P**: Principal Investment Amount\n- **r**: Annual Rate of Interest (as a decimal, e.g. 7.1% = 0.071)\n- **n**: Number of compounding periods per year (monthly = 12, quarterly = 4, half-yearly = 2, yearly = 1)\n- **t**: Total tenure of the investment in years.'
+        content: 'The maturity amount of a cumulative Fixed Deposit is calculated using the compound interest formula (most Indian banks compound quarterly for tenures of 6 months or more and pay simple interest on shorter deposits):\n\n**A = P × (1 + r / n)^(n × t)**\n\nWhere:\n- **A**: Maturity Amount\n- **P**: Principal Investment Amount\n- **r**: Annual Rate of Interest (as a decimal, e.g. 7.1% = 0.071)\n- **n**: Number of compounding periods per year (monthly = 12, quarterly = 4, half-yearly = 2, yearly = 1)\n- **t**: Total tenure of the investment in years.'
       },
       {
         title: 'Tax Implications on FD Returns (TDS)',
-        content: 'Interest earned on FDs is fully taxable under the head "Income from Other Sources". Banks deduct Tax Deducted at Source (TDS) at 10% if the annual interest exceeds ₹40,000 (₹50,000 for senior citizens). If your total income is below the taxable limit, you can submit Form 15G or Form 15H to prevent TDS deductions.'
+        content: 'Interest earned on FDs is fully taxable under the head "Income from Other Sources". Banks deduct TDS at 10% (20% without PAN) under Section 194A if the interest paid by that bank in a financial year exceeds ₹50,000 (₹1,00,000 for senior citizens) — thresholds from FY 2025-26. If your total income is below the taxable limit, you can submit Form 15G or Form 15H to prevent TDS deductions.'
       }
     ]
   },
@@ -551,7 +551,7 @@ export const financeTools: Tool[] = [
       },
       {
         question: 'What is TDS on RD interest?',
-        answer: 'Banks deduct Tax Deducted at Source (TDS) at 10% if the annual interest exceeds ₹40,000 (₹50,000 for senior citizens). If your total income is below the taxable limit, you can submit Form 15G or Form 15H to prevent TDS.'
+        answer: 'Banks deduct TDS at 10% under Section 194A if the total interest paid by that bank in a financial year exceeds ₹50,000 (₹1,00,000 for senior citizens) — thresholds from FY 2025-26. If your total income is below the taxable limit, you can submit Form 15G or Form 15H to prevent TDS.'
       },
       {
         question: 'Which bank offers the highest RD interest rate?',
@@ -589,7 +589,7 @@ export const financeTools: Tool[] = [
       },
       {
         title: 'RD Taxation & TDS Rules',
-        content: 'Interest earned on RDs is added to your annual gross income and taxed as per your tax slab. Under Section 194A, banks deduct 10% TDS (20% if PAN is not provided) if the accumulated annual interest exceeds ₹40,000 for general taxpayers or ₹50,000 for senior citizens.'
+        content: 'Interest earned on RDs is added to your annual gross income and taxed as per your tax slab. Under Section 194A, banks deduct 10% TDS (20% if PAN is not provided) if the interest from that bank in a financial year exceeds ₹50,000 for general taxpayers or ₹1,00,000 for senior citizens (FY 2025-26 thresholds).'
       }
     ]
   },
@@ -604,7 +604,7 @@ export const financeTools: Tool[] = [
     icon: 'Coins',
     howToUse: [
       'Enter your Yearly Investment amount (maximum ₹1.5 Lakhs per year).',
-      'Select the PPF Interest Rate (current rate is 7.1% p.a.).',
+      'Enter the PPF interest rate (7.1% p.a. is used as an indicative default — the Government revises it quarterly, so check the current rate).',
       'Choose the total duration (minimum lock-in is 15 years, extendable in blocks of 5 years).',
       'Review the detailed year-by-year compounding sheet and maturity values.'
     ],
@@ -684,7 +684,7 @@ export const financeTools: Tool[] = [
       },
       {
         question: 'How is NPS pension calculated?',
-        answer: 'Upon retirement, you allocate a portion (minimum 40%) of the projected maturity corpus to buy a life annuity program. Estimated Monthly Pension = Annuity Corpus × Expected Annuity Rate / 12.'
+        answer: 'Upon retirement, you use part of the corpus to buy an annuity — at least 20% for non-government subscribers and 40% for government subscribers under the PFRDA exit rules amended in December 2025. Estimated Monthly Pension = Annuity Corpus × Expected Annuity Rate / 12.'
       },
       {
         question: 'What is the difference between Tier I and Tier II?',
@@ -692,19 +692,19 @@ export const financeTools: Tool[] = [
       },
       {
         question: 'Does employer NPS contribution save tax?',
-        answer: 'Yes. Under Section 80CCD(2), employer contributions up to 10% of basic salary + DA (14% for government employees) are eligible for tax deduction, over and above Section 80C limits.'
+        answer: 'Yes. Under Section 80CCD(2), employer contributions are deductible over and above the 80C limit: up to 14% of basic + DA in the new regime (all employers), and in the old regime 14% for government employers and 10% for others.'
       },
       {
         question: 'Is NPS withdrawal tax-free?',
-        answer: 'At age 60, up to 60% of the Tier I accumulated corpus can be withdrawn as a tax-free lump sum. The remaining 40% used for annuity purchases is tax-exempt, though the monthly pension payout is taxable as regular income.'
+        answer: 'At normal exit, non-government subscribers can withdraw up to 80% of the Tier I corpus as a lump sum (government subscribers up to 60%); the rest buys an annuity. Lump sum up to 60% of the corpus is tax-free u/s 10(12A); the pension received from the annuity is taxable as income. Verify the tax treatment of withdrawals above 60%.'
       },
       {
         question: 'How much pension will I get from NPS?',
-        answer: 'It depends on your accumulated corpus, annuity ratio, and prevailing annuity rates. For instance, a ₹2.5 Crore corpus with 40% annuity (₹1 Crore) at a 6% annuity rate yields a pension of ₹50,000 per month.'
+        answer: 'It depends on your accumulated corpus, annuity ratio, and prevailing annuity rates. For instance, a ₹2.5 Crore corpus with 40% used for an annuity (₹1 Crore) at a 6% annuity rate yields about ₹50,000 per month before tax.'
       },
       {
         question: 'How much should I invest to get ₹50,000 monthly pension?',
-        answer: 'Assuming a 6% annuity rate and 40% annuity allocation, you need a maturity corpus of ₹2.5 Crores. Starting at age 30, a monthly contribution of ₹10,000 with a 10% annual step-up will easily yield this corpus by age 60.'
+        answer: 'Assuming a 6% annuity rate and a 40% annuity allocation, you need a maturity corpus of about ₹2.5 Crores (₹1 Crore in annuity). Starting at age 30, a monthly contribution of ₹10,000 with a 10% annual step-up will easily yield this corpus by age 60.'
       },
       {
         question: 'What happens if I exit premature from NPS?',
@@ -720,7 +720,7 @@ export const financeTools: Tool[] = [
       },
       {
         question: 'What are Section 80CCD deductions?',
-        answer: 'Section 80CCD(1) covers employee contributions up to ₹1.5 Lakhs (under 80C). Section 80CCD(1B) offers an additional exclusive deduction of ₹50,000. Section 80CCD(2) covers employer contributions.'
+        answer: 'Section 80CCD(1) covers your own contribution within the common ₹1.5 lakh 80C limit, and Section 80CCD(1B) gives an extra ₹50,000 — both only in the old regime. Section 80CCD(2) covers employer contributions and is available in both regimes.'
       }
     ],
     "sections": [
@@ -738,7 +738,7 @@ export const financeTools: Tool[] = [
       },
       {
         "title": "NPS Withdrawal Rules and Amendments",
-        "content": "At age 60 (Normal Exit), you can withdraw up to 60% of the corpus as a tax-free lump sum. The remaining 40% must be used to purchase a pension annuity. If the total corpus is less than ₹5 Lakhs, PFRDA permits a 100% lump-sum withdrawal."
+        "content": "At normal exit, non-government subscribers must buy an annuity with at least 20% of the corpus (up to 80% lump sum); government subscribers need at least 40% (up to 60% lump sum), per the PFRDA exit rules amended in December 2025. Lump sum up to 60% of the corpus is tax-free. Smaller corpuses can be withdrawn fully — check PFRDA's current limit."
       }
     ]
   },
@@ -748,7 +748,7 @@ export const financeTools: Tool[] = [
     name: 'Gratuity Calculator',
     category: 'finance',
     shortDescription: 'Calculate the gratuity amount you are entitled to receive upon leaving a job or retiring.',
-    metaDescription: 'Calculate your Gratuity payout in India online under the Payment of Gratuity Act. Enter basic salary, DA, and years of service to view estimated payouts instantly.',
+    metaDescription: 'Calculate gratuity in India under the Payment of Gratuity Act: 15/26 formula, service-year rounding, ₹20 lakh ceiling and tax-exempt amount.',
     keywords: ['Gratuity Calculator', 'Payment of Gratuity Act', 'Calculate gratuity online', 'Retirement gratuity formula', 'Gratuity eligibility India'],
     icon: 'Calculator',
     howToUse: [
@@ -787,7 +787,7 @@ export const financeTools: Tool[] = [
     name: 'HRA Calculator',
     category: 'finance',
     shortDescription: 'Calculate the tax-exempt portion of your House Rent Allowance (HRA) to reduce income tax.',
-    metaDescription: 'Calculate HRA tax exemptions under Section 10(13A) of the Income Tax Act. Compare metro vs non-metro exemptions based on basic salary, HRA received, and rent paid.',
+    metaDescription: 'Calculate HRA exemption under Section 10(13A). Compare metro vs non-metro limits from basic salary, HRA received and rent paid (old regime).',
     keywords: ['HRA Calculator', 'House Rent Allowance exemption', 'Calculate HRA tax rebate', 'Section 10(13A) HRA rules', 'Metro vs non metro HRA'],
     icon: 'Home',
     howToUse: [
@@ -828,14 +828,14 @@ export const financeTools: Tool[] = [
     name: 'CAGR Calculator',
     category: 'finance',
     shortDescription: 'Compute point-to-point CAGR, future value projections, reverse goal rates, and benchmark comparisons.',
-    metaDescription: 'Calculate Compound Annual Growth Rate (CAGR) online for mutual funds, stocks, real estate & gold. Includes inflation-adjusted real returns, LTCG tax impact, Rule of 72 doubling time, and PDF report export.',
+    metaDescription: 'Calculate CAGR for mutual funds, stocks, property and gold, with inflation-adjusted returns, equity STCG/LTCG tax impact and Rule of 72.',
     keywords: ['CAGR Calculator', 'Compound Annual Growth Rate', 'Calculate mutual fund CAGR', 'Annualized returns calculator', 'Investment growth calculator', 'Real return calculator', 'Rule of 72 calculator', 'Nifty 50 CAGR comparison', 'LTCG tax CAGR'],
     icon: 'Percent',
     howToUse: [
       'Select your calculation mode: Point-to-Point CAGR, Future Value Projector, Reverse Goal Rate, Multi-Year Series, or Asset Benchmarks.',
       'Enter your Initial Investment and Final Portfolio Valuation.',
       'Set the duration using Years & Months sliders or choose Exact Calendar Dates.',
-      'Optionally toggle Advanced Settings to adjust inflation rates and apply Indian Budget 2024 LTCG tax rules.',
+      'Optionally toggle Advanced Settings to adjust inflation rates and apply Indian equity capital gains tax (STCG 20% if held up to 1 year, LTCG 12.5% above ₹1.25 lakh — rules from 23 Jul 2024).',
       'View instant CAGR (%), Real CAGR, wealth multiplier (x), doubling time, year-by-year compounding trajectory, and download a professional PDF report.'
     ],
     faqs: [
@@ -863,7 +863,7 @@ export const financeTools: Tool[] = [
       },
       {
         title: 'Inflation Adjustment, Tax Implications & Doubling Rules',
-        content: 'To assess true real-world wealth accumulation, CAGR must be evaluated alongside:\\n\\n1. **Real Inflation-Adjusted Return**: High nominal returns can be eroded by inflation. If your portfolio generates 12% CAGR while CPI inflation runs at 6%, your real purchasing power expands at 5.66% p.a.\\n2. **Post-Tax In-Hand Returns**: Under Indian tax laws (Budget 2024), Equity LTCG is taxed at 12.5% on gains exceeding ₹1.25 Lakh per financial year, whereas Debt/FD returns are taxed at marginal income tax slabs.\\n3. **Rule of 72 & 114**: Dividing 72 by your CAGR gives the approximate number of years required to double your capital (e.g., 12% CAGR doubles wealth in ~6 years; 15% CAGR doubles wealth in ~4.8 years).'
+        content: 'To assess true real-world wealth accumulation, CAGR must be evaluated alongside:\\n\\n1. **Real Inflation-Adjusted Return**: High nominal returns can be eroded by inflation. If your portfolio generates 12% CAGR while CPI inflation runs at 6%, your real purchasing power expands at 5.66% p.a.\\n2. **Post-Tax In-Hand Returns**: Under Indian tax rules from 23 Jul 2024, listed equity gains are taxed at 20% if held up to 12 months (STCG) or 12.5% on long-term gains above ₹1.25 lakh per financial year (LTCG), plus cess, whereas Debt/FD returns are taxed at your slab rate.\\n3. **Rule of 72 & 114**: Dividing 72 by your CAGR gives the approximate number of years required to double your capital (e.g., 12% CAGR doubles wealth in ~6 years; 15% CAGR doubles wealth in ~4.8 years).'
       }
     ]
   },
@@ -873,7 +873,7 @@ export const financeTools: Tool[] = [
     name: 'Compound Interest Calculator',
     category: 'finance',
     shortDescription: 'Calculate compound interest and future investment maturity values across daily, monthly, quarterly, and annual compounding frequencies.',
-    metaDescription: 'Free online Compound Interest Calculator. Calculate future investment value, total interest earned, and effective annual rate (EAR) with year-by-year compounding schedules.',
+    metaDescription: 'Free Compound Interest Calculator: future value, total interest and effective annual rate (EAR) with a year-by-year compounding schedule.',
     keywords: [
       'compound interest calculator',
       'compound interest calculator india',
@@ -941,13 +941,13 @@ export const financeTools: Tool[] = [
     name: 'Income Tax Calculator',
     category: 'finance',
     shortDescription: 'Compare your income tax liabilities under the Old vs New Tax Regimes with the latest standard deduction, 80C, 80D, and HRA exemptions.',
-    metaDescription: 'Free online Indian Income Tax Calculator for FY 2024-25 and FY 2025-26. Compare Old vs New Tax Regimes, claim ₹75,000 standard deduction, 80C, 80D, and Section 87A rebates instantly.',
+    metaDescription: 'Indian Income Tax Calculator for FY 2024-25, 2025-26 and 2026-27. Compare old vs new regime with ₹75,000 standard deduction, 87A rebate and surcharge.',
     keywords: [
       'income tax calculator',
       'income tax calculator india',
       'old vs new tax regime calculator',
-      'income tax calculator fy 2024-25',
       'income tax calculator fy 2025-26',
+      'income tax calculator fy 2026-27',
       'new tax regime slabs',
       'standard deduction 75000',
       'section 87a rebate calculator',
@@ -957,26 +957,26 @@ export const financeTools: Tool[] = [
     icon: 'Landmark',
     howToUse: [
       'Enter your Gross Annual Salary and any Income from Other Sources (interest, dividends, rental income).',
-      'Select your Assessment Year / Financial Year (FY 2024-25 or FY 2025-26).',
+      'Select the Financial Year (FY 2024-25, FY 2025-26 or FY 2026-27) and your age group.',
       'Under the Old Regime tab, input eligible deductions under Section 80C (PPF, ELSS, EPF), Section 80D (Health Insurance), Section 24(b) (Home Loan Interest), and Section 10(13A) (HRA).',
       'Review the side-by-side comparison of Tax Payable, Cess, Section 87A Rebate, and identify the regime that saves you maximum tax.'
     ],
     faqs: [
       {
         question: 'What is the standard deduction for salaried employees under the New Tax Regime?',
-        answer: 'For FY 2024-25 and FY 2025-26 (AY 2025-26 / AY 2026-27), the standard deduction under the New Tax Regime has been increased to ₹75,000 for salaried employees and pensioners (up from ₹50,000). Under the Old Tax Regime, the standard deduction remains ₹50,000.'
+        answer: 'From FY 2024-25 onwards (including FY 2025-26 and FY 2026-27), the standard deduction under the New Tax Regime is ₹75,000 for salaried employees and pensioners. Under the Old Tax Regime it remains ₹50,000.'
       },
       {
         question: 'What is the Section 87A rebate limit under the New Tax Regime?',
-        answer: 'Under the New Tax Regime, resident individuals with total taxable income up to ₹7,00,000 are eligible for a full tax rebate of up to ₹25,000 under Section 87A. Combined with the ₹75,000 standard deduction, a salaried employee with a gross CTC of up to ₹7,75,000 pays ₹0 income tax.'
+        answer: 'From FY 2025-26, resident individuals in the New Tax Regime with taxable income up to ₹12,00,000 get a rebate of up to ₹60,000 under Section 87A, with marginal relief just above ₹12 lakh. With the ₹75,000 standard deduction, a salaried person earning up to ₹12,75,000 pays no tax on normal income. (FY 2024-25: rebate up to ₹25,000 for income up to ₹7 lakh.) The rebate does not apply to special-rate income such as capital gains.'
       },
       {
-        question: 'What are the New Tax Regime tax slabs for FY 2024-25 / FY 2025-26?',
-        answer: 'The revised New Tax Regime slabs are: (1) Up to ₹3,00,000: Nil; (2) ₹3,00,001 to ₹7,00,000: 5%; (3) ₹7,00,001 to ₹10,00,000: 10%; (4) ₹10,00,01 to ₹12,00,000: 15%; (5) ₹12,00,001 to ₹15,00,000: 20%; (6) Above ₹15,00,000: 30%. In addition, a 4% Health & Education Cess applies on the total tax payable.'
+        question: 'What are the New Tax Regime tax slabs for FY 2025-26 and FY 2026-27?',
+        answer: 'Under the Finance Act 2025 (unchanged by Budget 2026 for FY 2026-27): up to ₹4 lakh nil; ₹4–8 lakh 5%; ₹8–12 lakh 10%; ₹12–16 lakh 15%; ₹16–20 lakh 20%; ₹20–24 lakh 25%; above ₹24 lakh 30%. For FY 2024-25 the slabs were: up to ₹3 lakh nil; ₹3–7 lakh 5%; ₹7–10 lakh 10%; ₹10–12 lakh 15%; ₹12–15 lakh 20%; above ₹15 lakh 30%. Surcharge applies above ₹50 lakh and a 4% Health & Education Cess on the total.'
       },
       {
         question: 'Which tax regime should I choose: Old or New?',
-        answer: 'Choose the New Tax Regime if your total deductions (80C, 80D, HRA, home loan interest) are less than ₹3.75 Lakhs to ₹4.25 Lakhs, as the lower tax rates provide higher net take-home salary. Choose the Old Tax Regime if you have large deductions exceeding ₹4 Lakhs annually.'
+        answer: 'It depends on your income and deductions. With the FY 2025-26 slabs, the New Regime is cheaper for most people; the Old Regime wins only when deductions (80C, 80D, HRA, home loan interest, etc.) are large relative to income. Enter your figures in the calculator to compare both regimes.'
       },
       {
         question: 'Can I switch between the Old and New Tax Regimes every year?',
@@ -985,21 +985,21 @@ export const financeTools: Tool[] = [
     ],
     sections: [
       {
-        title: 'New vs. Old Tax Regime Comparison Table (FY 2024-25 & FY 2025-26)',
+        title: 'New vs. Old Tax Regime Comparison (FY 2025-26 & FY 2026-27)',
         content: 'Here is a quick side-by-side comparison of the core provisions:\n\n' +
           '• **Standard Deduction**: ₹75,000 (New Regime) vs. ₹50,000 (Old Regime)\n' +
-          '• **Tax-Free Income Threshold (Salaried)**: ₹7,75,000 (New Regime with 87A rebate) vs. ₹5,50,000 (Old Regime)\n' +
+          '• **Tax-Free Income Threshold (Salaried, normal income)**: ₹12,75,000 (New Regime with 87A rebate) vs. ₹5,50,000 (Old Regime, below 60)\n' +
           '• **Section 80C Deductions (PPF, ELSS, EPF)**: Not Allowed in New Regime | Up to ₹1,50,000 allowed in Old Regime\n' +
-          '• **Section 80D (Health Insurance)**: Not Allowed in New Regime | Up to ₹75,000 allowed in Old Regime\n' +
+          '• **Section 80D (Health Insurance)**: Not Allowed in New Regime | Up to ₹25,000 for self/family (₹50,000 if senior) plus up to ₹50,000 for senior-citizen parents in Old Regime\n' +
           '• **HRA Section 10(13A)**: Not Allowed in New Regime | Allowed in Old Regime\n' +
           '• **Home Loan Interest Sec 24(b)**: Not Allowed in New Regime | Up to ₹2,00,000 allowed in Old Regime'
       },
       {
         title: 'Breakeven Calculation: When Does Old Regime Win?',
-        content: 'For an individual earning ₹15 Lakhs gross salary:\n' +
-          '• Under the New Regime, tax payable is approximately ₹1,35,200 (including 4% cess).\n' +
-          '• Under the Old Regime with standard deduction (₹50k), Section 80C (₹1.5L), Section 80D (₹25k), and HRA (₹1.5L), total deductions = ₹3,75,000. Tax payable is approximately ₹1,53,400.\n' +
-          '• In this scenario, the New Regime saves over ₹18,000 in net taxes.'
+        content: 'For an individual (below 60) earning ₹15 lakh gross salary in FY 2025-26 / FY 2026-27:\n' +
+          '• Under the New Regime (taxable ₹14,25,000 after the ₹75,000 standard deduction), tax payable is ₹97,500 including 4% cess.\n' +
+          '• Under the Old Regime with standard deduction (₹50k), Section 80C (₹1.5L), Section 80D (₹25k), and HRA (₹1.5L), total deductions = ₹3,75,000 (taxable ₹11,25,000). Tax payable is ₹1,56,000 including cess.\n' +
+          '• In this scenario, the New Regime saves about ₹58,500.'
       }
     ]
   },
@@ -1010,7 +1010,7 @@ export const financeTools: Tool[] = [
     "category": "economics",
     "shortDescription": "Calculate economics formulas instantly, including elasticity, GDP growth, inflation, opportunity cost, marginal cost, marginal revenue, equilibrium price, and more.",
     "metaTitle": "Economics Calculator – Solve Economic Formulas Online",
-    "metaDescription": "Calculate economics formulas instantly, including elasticity, GDP growth, inflation, opportunity cost, marginal cost, marginal revenue, equilibrium price, and more. Free Economics Calculator with formulas and step-by-step explanations.",
+    "metaDescription": "Free Economics Calculator: elasticity, GDP growth, inflation, opportunity cost, marginal cost and revenue, equilibrium price — with formulas and steps.",
     "keywords": [
       "Economics Calculator",
       "Economic Calculator",
@@ -1090,8 +1090,8 @@ export const financeTools: Tool[] = [
       "name": "Price Elasticity of Demand Calculator",
       "category": "economics",
       "shortDescription": "Calculate consumer price responsiveness using standard percentage and midpoint arc formulas.",
-      "metaTitle": "Price Elasticity of Demand (PED) Calculator \u2013 Arc & Midpoint",
-      "metaDescription": "Calculate price elasticity of demand using standard percentage and midpoint formulas. Classify elastic, inelastic, and unitary demand with revenue impact analysis.",
+      "metaTitle": "Price Elasticity of Demand Calculator – Arc & Midpoint",
+      "metaDescription": "Calculate price elasticity of demand with percentage and midpoint formulas. Classify elastic, inelastic and unitary demand with revenue impact.",
       "keywords": [
           "price elasticity of demand calculator",
           "ped calculator",
@@ -1130,7 +1130,7 @@ export const financeTools: Tool[] = [
       "name": "Income Elasticity of Demand Calculator",
       "category": "economics",
       "shortDescription": "Classify goods as Normal Necessities, Luxury items, or Inferior goods based on income changes.",
-      "metaTitle": "Income Elasticity of Demand (YED) Calculator \u2013 Normal vs Luxury Goods",
+      "metaTitle": "Income Elasticity of Demand Calculator (YED)",
       "metaDescription": "Calculate income elasticity of demand (YED). Determine if goods are normal necessities, luxuries, or inferior products as household incomes rise.",
       "keywords": [
           "income elasticity of demand calculator",
@@ -1163,7 +1163,7 @@ export const financeTools: Tool[] = [
       "name": "Cross Price Elasticity of Demand Calculator",
       "category": "economics",
       "shortDescription": "Determine if two goods are Substitutes, Complements, or Unrelated based on cross-product price shifts.",
-      "metaTitle": "Cross Price Elasticity of Demand (XED) Calculator \u2013 Substitutes & Complements",
+      "metaTitle": "Cross Price Elasticity of Demand Calculator (XED)",
       "metaDescription": "Calculate Cross Price Elasticity of Demand (XED). Identify substitute vs complementary products and cross-market price elasticity.",
       "keywords": [
           "cross elasticity of demand calculator",
@@ -1196,7 +1196,7 @@ export const financeTools: Tool[] = [
       "name": "Price Elasticity of Supply Calculator",
       "category": "economics",
       "shortDescription": "Evaluate producer responsiveness and supply flexibility across market price changes.",
-      "metaTitle": "Price Elasticity of Supply (PES) Calculator \u2013 Supply Curve Elasticity",
+      "metaTitle": "Price Elasticity of Supply Calculator (PES)",
       "metaDescription": "Calculate Price Elasticity of Supply (PES) using arc and percentage formulas. Determine elastic, inelastic, and unitary supplier responses.",
       "keywords": [
           "price elasticity of supply calculator",
@@ -1262,8 +1262,8 @@ export const financeTools: Tool[] = [
       "name": "Marginal Revenue Calculator",
       "category": "economics",
       "shortDescription": "Calculate incremental revenue per unit sold, Average Revenue (AR = P), Amoroso-Robinson elasticity, and profit-maximizing output (MR = MC).",
-      "metaTitle": "Marginal Revenue Calculator (MR) & Average Revenue (AR) | Microeconomics Suite",
-      "metaDescription": "Calculate Marginal Revenue (MR = ΔTR/ΔQ), Average Revenue (AR = P), and Amoroso-Robinson elasticity bounds. Analyze dynamic pricing curves, profit maximization (MR = MC), and volume discount tiers.",
+      "metaTitle": "Marginal Revenue & Average Revenue Calculator",
+      "metaDescription": "Calculate marginal revenue (MR = ΔTR/ΔQ) and average revenue, find profit-maximising output where MR = MC, and analyse pricing and discount tiers.",
       "keywords": [
           "marginal revenue calculator",
           "mr calculator",
@@ -1317,8 +1317,8 @@ export const financeTools: Tool[] = [
       "name": "Economic Profit Calculator",
       "category": "economics",
       "shortDescription": "Calculate true economic profit vs accounting profit by factoring in implicit opportunity costs, forgone salary, and capital charges.",
-      "metaTitle": "Economic Profit vs Accounting Profit Calculator | Opportunity Cost Analysis",
-      "metaDescription": "Calculate Economic Profit (TR − Explicit Costs − Implicit Costs), Accounting Profit, and Economic Value Added (EVA). Evaluate true entrepreneurial returns vs corporate career alternatives.",
+      "metaTitle": "Economic Profit vs Accounting Profit Calculator",
+      "metaDescription": "Calculate economic profit (revenue minus explicit and implicit costs), accounting profit and EVA to compare true returns against your alternatives.",
       "keywords": [
           "economic profit calculator",
           "accounting profit vs economic profit",
@@ -1372,8 +1372,8 @@ export const financeTools: Tool[] = [
       "name": "Break-Even Point (BEP) Calculator",
       "category": "economics",
       "shortDescription": "Calculate sales volume in units and revenue needed to cover fixed and variable costs, Contribution Margin, and Margin of Safety.",
-      "metaTitle": "Break-Even Point (BEP) Calculator | Cost-Volume-Profit (CVP) Analysis",
-      "metaDescription": "Calculate Break-Even Point in units and sales revenue (Q_BEP = TFC / CM). Analyze Contribution Margin, Margin of Safety, Operating Leverage (DOL), and multi-product sales mix.",
+      "metaTitle": "Break-Even Point Calculator – CVP Analysis",
+      "metaDescription": "Calculate break-even point in units and revenue (TFC / CM), contribution margin, margin of safety, operating leverage and multi-product sales mix.",
       "keywords": [
           "break even point calculator",
           "bep calculator",
@@ -1427,8 +1427,8 @@ export const financeTools: Tool[] = [
       "name": "Opportunity Cost Calculator",
       "category": "economics",
       "shortDescription": "Quantify the value of forgone alternatives, time trade-offs, compounded returns, and career choices.",
-      "metaTitle": "Opportunity Cost Calculator | Investment & Career Tradeoff Analysis",
-      "metaDescription": "Calculate Opportunity Cost (OC = Return on Best Forgone Alternative) and Net Opportunity Value (ΔV). Compare multi-year compounded asset returns, higher education degrees, and capital allocation.",
+      "metaTitle": "Opportunity Cost Calculator – Investment & Career",
+      "metaDescription": "Calculate opportunity cost (return on the best forgone alternative) and net opportunity value for investments, education and capital allocation.",
       "keywords": [
           "opportunity cost calculator",
           "economic tradeoff calculator",
@@ -1482,8 +1482,8 @@ export const financeTools: Tool[] = [
       "name": "Production Function & Diminishing Returns Calculator",
       "category": "economics",
       "shortDescription": "Analyze Marginal Product of Labor (MPL), Average Product (APL), Cobb-Douglas output, and production stages.",
-      "metaTitle": "Production Function Calculator | Marginal & Average Product (MPL & APL)",
-      "metaDescription": "Calculate Total Product (TP), Marginal Product of Labor (MPL), Average Product (APL), and Cobb-Douglas production. Identify Stages I, II, and III of Diminishing Returns.",
+      "metaTitle": "Production Function Calculator – MPL & APL",
+      "metaDescription": "Calculate total, marginal and average product of labour and Cobb-Douglas output, and identify the three stages of diminishing returns.",
       "keywords": [
           "production function calculator",
           "marginal product of labor calculator",
@@ -1543,8 +1543,8 @@ export const financeTools: Tool[] = [
       "name": "Supply & Demand Market Equilibrium Solver",
       "category": "economics",
       "shortDescription": "Solve simultaneous demand and supply linear equations for market clearing price, quantity, and social surplus.",
-      "metaTitle": "Supply & Demand Market Equilibrium Calculator | Price, Quantity & Welfare",
-      "metaDescription": "Calculate market clearing price (P*) and quantity (Q*). Compute Consumer Surplus (CS), Producer Surplus (PS), Deadweight Loss (DWL), excise tax incidence, and price ceiling/floor shortages.",
+      "metaTitle": "Market Equilibrium Calculator – Price, Quantity & Surplus",
+      "metaDescription": "Find market-clearing price and quantity, consumer and producer surplus, deadweight loss, tax incidence and price ceiling/floor shortages.",
       "keywords": [
           "market equilibrium calculator",
           "supply and demand solver",
@@ -1604,8 +1604,8 @@ export const financeTools: Tool[] = [
       "name": "Total Revenue & Elasticity Test Calculator",
       "category": "economics",
       "shortDescription": "Compute Total Revenue (TR = P × Q) and evaluate total revenue test for price elasticity.",
-      "metaTitle": "Total Revenue Calculator | Pricing Elasticity Test & Revenue Optimization",
-      "metaDescription": "Calculate Total Revenue (TR = P × Q) and apply the Total Revenue Test for Price Elasticity of Demand. Model linear demand curves, constant iso-elasticity, and multi-tier SaaS product mix.",
+      "metaTitle": "Total Revenue Calculator – Total Revenue Test",
+      "metaDescription": "Calculate total revenue (TR = P × Q) and apply the total revenue test for price elasticity, with linear and constant-elasticity demand models.",
       "keywords": [
           "total revenue calculator",
           "total revenue test calculator",
@@ -1660,8 +1660,8 @@ export const financeTools: Tool[] = [
       "name": "GDP Growth Rate Calculator",
       "category": "economics",
       "shortDescription": "Calculate period-over-period national gross domestic product expansion, SAAR, and expenditure contributions.",
-      "metaTitle": "GDP Growth Rate Calculator | Real & Nominal Output Expansion & SAAR",
-      "metaDescription": "Calculate national GDP growth rate percentage across annual and quarterly periods (SAAR). Evaluate expenditure components (C+I+G+NX), inflation deflators, and per-capita living standards.",
+      "metaTitle": "GDP Growth Rate Calculator – Real, Nominal & SAAR",
+      "metaDescription": "Calculate GDP growth rates for annual and quarterly periods (SAAR), with expenditure components (C+I+G+NX), deflators and per-capita output.",
       "keywords": [
           "gdp growth rate calculator",
           "gdp calculator",
@@ -1720,8 +1720,8 @@ export const financeTools: Tool[] = [
       "name": "Real GDP vs Nominal GDP Calculator",
       "category": "economics",
       "shortDescription": "Deflate nominal GDP using the GDP Deflator to determine true constant-price economic output.",
-      "metaTitle": "Real GDP vs Nominal GDP Calculator | GDP Deflator & Price Indices",
-      "metaDescription": "Calculate Real GDP from Nominal GDP using the GDP Deflator index. Uncover true purchasing power output, decompose two-period inflation illusions, and aggregate multi-sector commodity baskets.",
+      "metaTitle": "Real GDP vs Nominal GDP Calculator – GDP Deflator",
+      "metaDescription": "Convert nominal GDP to real GDP with the GDP deflator, separate price effects from real output growth and combine multi-sector baskets.",
       "keywords": [
           "real gdp calculator",
           "nominal gdp vs real gdp",
@@ -1780,8 +1780,8 @@ export const financeTools: Tool[] = [
       "name": "Inflation Rate Calculator (CPI Based)",
       "category": "economics",
       "shortDescription": "Calculate price inflation rate from Consumer Price Index (CPI) changes, category baskets, and real wage impacts.",
-      "metaTitle": "Inflation Rate Calculator | CPI Changes, Category Baskets & Real Wages",
-      "metaDescription": "Calculate annual, monthly, and quarterly CPI inflation rates. Analyze Laspeyres weighted consumer baskets, historical purchasing power time-machine conversions, and real wage adjustments.",
+      "metaTitle": "Inflation Rate Calculator – CPI, Baskets & Real Wages",
+      "metaDescription": "Calculate annual, monthly and quarterly CPI inflation, weighted consumer baskets, purchasing power over time and real wage changes.",
       "keywords": [
           "inflation rate calculator",
           "cpi inflation calculator",
@@ -1840,8 +1840,8 @@ export const financeTools: Tool[] = [
         "name": "Purchasing Power Loss Calculator",
         "category": "economics",
         "shortDescription": "Simulate purchasing power loss of cash savings over 1 to 50 years under compound inflation.",
-        "metaTitle": "Purchasing Power Loss Calculator | Inflation Decay & Real Value Simulator",
-        "metaDescription": "Simulate compound inflation decay on cash savings, fixed pensions, and milestone targets over 1 to 50 years. Calculate purchasing power loss, replacement capital, Rule of 70 halving horizon, and cash drag opportunity costs.",
+        "metaTitle": "Purchasing Power Loss Calculator – Inflation Impact",
+        "metaDescription": "Simulate how inflation erodes savings and pensions over 1–50 years: purchasing power lost, capital needed to keep up and Rule of 70 halving time.",
         "keywords": [
             "purchasing power loss calculator",
             "inflation decay simulator",
@@ -1913,8 +1913,8 @@ export const financeTools: Tool[] = [
         "name": "Unemployment Rate & Labor Force Calculator",
         "category": "economics",
         "shortDescription": "Calculate official unemployment rate, Labor Force Participation Rate (LFPR), U-1 to U-6 slack, and Okun's Law GDP gaps.",
-        "metaTitle": "Unemployment Rate & Labor Force Calculator | U-1 to U-6 & LFPR Simulator",
-        "metaDescription": "Calculate official headline unemployment rate (U-3), Labor Force Participation Rate (LFPR), Employment-to-Population ratio (EPOP), and broad BLS underutilization (U-1 through U-6). Analyze Okun's Law GDP gaps and steady-state labor flow dynamics.",
+        "metaTitle": "Unemployment Rate Calculator – U-1 to U-6 & LFPR",
+        "metaDescription": "Calculate the unemployment rate (U-3), labour force participation, employment-to-population ratio and broader U-1 to U-6 measures, with Okun's Law.",
         "keywords": [
             "unemployment rate calculator",
             "labor force participation rate calculator",
@@ -1986,8 +1986,8 @@ export const financeTools: Tool[] = [
         "name": "Economic Growth & Rule of 70 Calculator",
         "category": "economics",
         "shortDescription": "Calculate GDP doubling time, Rule of 70/72 projections, two-country economic convergence, and required growth rates.",
-        "metaTitle": "Economic Growth & Rule of 70 Calculator | GDP Doubling Time & Projections",
-        "metaDescription": "Calculate exact GDP doubling times using the Rule of 70, Rule of 72, and exact logarithmic compounding. Simulate 1 to 50-year output growth, two-country economic convergence catch-up, and required growth milestone solvers.",
+        "metaTitle": "Rule of 70 Calculator – GDP Doubling Time",
+        "metaDescription": "Calculate GDP doubling time with the Rule of 70, Rule of 72 and exact logarithms, project long-run growth and model two-country convergence.",
         "keywords": [
             "rule of 70 calculator",
             "gdp doubling time calculator",
@@ -2059,8 +2059,8 @@ export const financeTools: Tool[] = [
       "name": "Keynesian National Income (Y = C + I + G + NX) Calculator",
       "category": "economics",
       "shortDescription": "Compute Gross Domestic Product via aggregate expenditure: Consumption, Investment, Government & Net Exports.",
-      "metaTitle": "Keynesian National Income Calculator \u2013 Y = C + I + G + NX & Keynesian Cross Suite",
-      "metaDescription": "Calculate national income (GDP) using the Keynesian aggregate expenditure model (Y = C + I + G + NX), Keynesian Cross equilibrium, fiscal multipliers, and output gap stimulus.",
+      "metaTitle": "Keynesian National Income Calculator – Y = C + I + G + NX",
+      "metaDescription": "Calculate national income with the Keynesian expenditure model (Y = C + I + G + NX), Keynesian cross equilibrium, multipliers and output gaps.",
       "keywords": [
             "keynesian national income calculator",
             "y c i g nx calculator",
@@ -2130,8 +2130,8 @@ export const financeTools: Tool[] = [
       "name": "Keynesian Multiplier Calculator",
       "category": "economics",
       "shortDescription": "Calculate fiscal spending multipliers (k = 1 / (1 - MPC)), tax multipliers, and total economic GDP expansion.",
-      "metaTitle": "Keynesian Multiplier Calculator \u2013 Fiscal Spending & Tax Multipliers (k = 1/(1-MPC))",
-      "metaDescription": "Calculate fiscal spending multipliers (k = 1/(1-MPC)), tax cut multipliers, balanced budget expansions, and total GDP ripple effects across multi-round geometric progressions.",
+      "metaTitle": "Keynesian Multiplier Calculator – Spending & Tax Multipliers",
+      "metaDescription": "Calculate spending multipliers k = 1/(1−MPC), tax multipliers, balanced-budget effects and total GDP impact round by round.",
       "keywords": [
             "keynesian multiplier calculator",
             "fiscal multiplier calculator",
@@ -2201,8 +2201,8 @@ export const financeTools: Tool[] = [
       "name": "Comparative Advantage & Trade Calculator",
       "category": "economics",
       "shortDescription": "Determine country specializations, opportunity cost ratios, and mutually beneficial terms of trade.",
-      "metaTitle": "Comparative Advantage Calculator \u2013 Opportunity Cost & Specialization Suite",
-      "metaDescription": "Calculate Comparative Advantage and Opportunity Cost in international trade using Ricardian output and input models. Determine specialization, terms of trade, and mutual gains.",
+      "metaTitle": "Comparative Advantage Calculator – Opportunity Cost",
+      "metaDescription": "Find comparative advantage and opportunity cost in trade with Ricardian output and input models: specialisation, terms of trade and gains.",
       "keywords": [
             "comparative advantage calculator",
             "ricardian trade model calculator",
@@ -2272,8 +2272,8 @@ export const financeTools: Tool[] = [
       "name": "Velocity of Money (M \u00d7 V = P \u00d7 Y) Calculator",
       "category": "economics",
       "shortDescription": "Calculate circulation turnover speed of money supply based on the Quantity Theory of Money.",
-      "metaTitle": "Velocity of Money Calculator \u2013 Quantity Theory of Money (MV = PY)",
-      "metaDescription": "Calculate the Velocity of Money using the Equation of Exchange (M \u00d7 V = P \u00d7 Y), Cambridge cash balance (k = 1/V), dynamic inflation rates, and monetary targeting rules.",
+      "metaTitle": "Velocity of Money Calculator – MV = PY",
+      "metaDescription": "Calculate the velocity of money with the equation of exchange (M × V = P × Y), Cambridge k = 1/V, implied inflation and monetary rules.",
       "keywords": [
             "velocity of money calculator",
             "quantity theory of money calculator",
@@ -2343,8 +2343,8 @@ export const financeTools: Tool[] = [
       "name": "Fisher Equation & Real Interest Rate Calculator",
       "category": "economics",
       "shortDescription": "Calculate inflation-adjusted real return on savings, bonds, and borrowing loans.",
-      "metaTitle": "Real Interest Rate Calculator \u2013 Exact Fisher Equation (r = (i-\u03c0)/(1+\u03c0))",
-      "metaDescription": "Calculate exact inflation-adjusted real interest rates using Irving Fisher's formula, linear approximations, after-tax real yields, borrower/lender shocks, and 30-year purchasing power compounding.",
+      "metaTitle": "Real Interest Rate Calculator – Exact Fisher Equation",
+      "metaDescription": "Calculate real interest rates with the exact Fisher equation and its approximation, after-tax real yields and long-run purchasing power.",
       "keywords": [
             "real interest rate calculator",
             "fisher equation calculator",

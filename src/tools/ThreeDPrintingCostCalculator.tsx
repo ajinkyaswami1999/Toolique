@@ -376,6 +376,9 @@ export default function ThreeDPrintingCostCalculator() {
     settings.filamentPrice
   ]);
 
+  // Actual net margin (markup on cost) after fees, GST and discount
+  const actualMarginPct = outputs.totalProductionCost > 0 ? (outputs.profitAmount / outputs.totalProductionCost) * 100 : 0;
+
   // Helper to add filament slot
   const handleAddFilamentSlot = () => {
     const nextNum = filamentSlots.length + 1;
@@ -764,7 +767,7 @@ Batch Quantity: ${batchQuantity} unit(s)
 Total Production Cost: ${currency}${outputs.totalProductionCost.toFixed(2)} (${currency}${outputs.unitProductionCost.toFixed(2)}/unit)
 Suggested Retail Price: ${currency}${outputs.suggestedSellingPrice.toFixed(2)}
 Final Net Selling Price: ${currency}${outputs.finalSellingPrice.toFixed(2)} (${currency}${outputs.unitSellingPrice.toFixed(2)}/unit)
-Estimated Net Profit: ${currency}${outputs.profitAmount.toFixed(2)} (${profitMargin}%)
+Estimated Net Profit: ${currency}${outputs.profitAmount.toFixed(2)} (${actualMarginPct.toFixed(1)}% of cost, after fees, GST & discount)
 
 --- PRODUCTION BREAKDOWN ---
 • Material Cost: ${currency}${outputs.materialCost.toFixed(2)} (${outputs.totalFilamentGrams.toFixed(1)}g total)
@@ -792,7 +795,7 @@ Calculated on Toolique (www.toolique.in/3d-printing-tools/3d-printing-cost-calcu
         {
           desc: 'Machine Run-Time & Power Utility',
           basis: `${(printDuration * batchQuantity).toFixed(1)} hrs`,
-          rate: `${currency}${(outputs.machineCost / printDuration).toFixed(2)}/hr`,
+          rate: printDuration * batchQuantity > 0 ? `${currency}${((outputs.electricityCost + outputs.machineCost) / (printDuration * batchQuantity)).toFixed(2)}/hr` : '-',
           total: `${currency}${(outputs.electricityCost + outputs.machineCost).toFixed(2)}`,
         },
         {
@@ -808,8 +811,8 @@ Calculated on Toolique (www.toolique.in/3d-printing-tools/3d-printing-cost-calcu
           total: `${currency}${(outputs.extraMaterialCost + outputs.customCostTotal).toFixed(2)}`,
         },
         {
-          desc: 'Commercial Margin & Studio Markup',
-          basis: `${profitMargin}% margin`,
+          desc: 'Net Profit (after fees, GST & discount)',
+          basis: `${actualMarginPct.toFixed(1)}% of cost`,
           rate: '-',
           total: `${currency}${outputs.profitAmount.toFixed(2)}`,
         },
@@ -957,7 +960,8 @@ Calculated on Toolique (www.toolique.in/3d-printing-tools/3d-printing-cost-calcu
 
   // Warnings
   const showMarginWarning = profitMargin < 15;
-  const showPriceWarning = outputs.finalSellingPrice < outputs.totalProductionCost;
+  const pricingImpossible = !Number.isFinite(outputs.suggestedSellingPrice);
+  const showPriceWarning = !pricingImpossible && outputs.profitAmount < 0;
   const showInputsMissingWarning = printDuration === 0 || outputs.totalFilamentGrams === 0;
 
   // Cost shares for graph visualization
@@ -2033,8 +2037,14 @@ Calculated on Toolique (www.toolique.in/3d-printing-tools/3d-printing-cost-calcu
             </div>
 
             {/* Warnings */}
-            {(showMarginWarning || showPriceWarning || showInputsMissingWarning) && (
+            {(showMarginWarning || showPriceWarning || showInputsMissingWarning || pricingImpossible) && (
               <div className="space-y-2">
+                {pricingImpossible && (
+                  <div className="flex gap-2 p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-[10px] font-semibold">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>Platform, payment and marketing fees plus GST consume 100% or more of the price, so no selling price can cover costs. Reduce the fee percentages.</span>
+                  </div>
+                )}
                 {showInputsMissingWarning && (
                   <div className="flex gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px] font-semibold">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -2050,7 +2060,7 @@ Calculated on Toolique (www.toolique.in/3d-printing-tools/3d-printing-cost-calcu
                 {showPriceWarning && (
                   <div className="flex gap-2 p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-[10px] font-semibold">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
-                    <span>Net selling price is lower than production cost due to high discounts.</span>
+                    <span>Net profit is negative: after the discount, platform/payment fees and GST, the price does not cover production cost.</span>
                   </div>
                 )}
               </div>
@@ -2084,9 +2094,21 @@ Calculated on Toolique (www.toolique.in/3d-printing-tools/3d-printing-cost-calcu
                   <span className="font-bold text-zinc-900 dark:text-zinc-100">{currency}{outputs.customCostTotal.toFixed(2)}</span>
                 </div>
               )}
+              {outputs.miscellaneousCost > 0 && (
+                <div className="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-900">
+                  <span>Miscellaneous (per batch):</span>
+                  <span className="font-bold text-zinc-900 dark:text-zinc-100">{currency}{outputs.miscellaneousCost.toFixed(2)}</span>
+                </div>
+              )}
+              {outputs.businessOverhead > 0 && (
+                <div className="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-900">
+                  <span>Platform, Payment & Marketing Fees:</span>
+                  <span className="font-bold text-zinc-900 dark:text-zinc-100">{currency}{outputs.businessOverhead.toFixed(2)}</span>
+                </div>
+              )}
               <div className="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-900 text-indigo-600 dark:text-indigo-400 font-bold">
                 <span>Estimated Net Profit:</span>
-                <span>{currency}{outputs.profitAmount.toFixed(2)} ({profitMargin}%)</span>
+                <span>{currency}{outputs.profitAmount.toFixed(2)} ({actualMarginPct.toFixed(1)}% of cost)</span>
               </div>
               <div className="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-900">
                 <span>GST Tax ({gst}%):</span>

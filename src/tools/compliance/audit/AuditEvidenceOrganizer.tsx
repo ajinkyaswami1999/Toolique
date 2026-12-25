@@ -1,3 +1,6 @@
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
+import { todayISO } from '../../../utils/dates';
+import { describeSha256, sha256Hex } from '../hashUtils';
 import { useState } from 'react';
 import {
   FolderArchive,
@@ -26,7 +29,7 @@ const INITIAL_EVIDENCE: EvidenceItem[] = [
     category: 'Policy Document',
     custodian: 'Priya Sharma (CISO)',
     framework: 'ISO 27001:2022 / RBI MD-IT',
-    hash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    hash: '',
     collectedAt: '2024-09-15'
   },
   {
@@ -35,7 +38,7 @@ const INITIAL_EVIDENCE: EvidenceItem[] = [
     category: 'Audit Report',
     custodian: 'Arun Verma (Lead SecOps)',
     framework: 'RBI Cyber Security / CERT-In',
-    hash: '8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4',
+    hash: '',
     collectedAt: '2024-08-30'
   },
   {
@@ -44,7 +47,7 @@ const INITIAL_EVIDENCE: EvidenceItem[] = [
     category: 'Audit Report',
     custodian: 'Deepak Rao (IAM Manager)',
     framework: 'ISO 27001 Annex A.9',
-    hash: '5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8',
+    hash: '',
     collectedAt: '2024-10-01'
   }
 ];
@@ -60,11 +63,22 @@ export default function AuditEvidenceOrganizer() {
 
   // Compute live hash of any string input
   const handleComputeCustomHash = async (content: string) => {
-    if (!content) return;
-    const enc = new TextEncoder();
-    const digest = await crypto.subtle.digest('SHA-256', enc.encode(content));
-    const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
-    setFileHashInput(hex);
+    // Empty input has no evidential value: clear the field instead of showing the empty-string hash.
+    if (!content) {
+      setFileHashInput('');
+      return;
+    }
+    setFileHashInput(await sha256Hex(new TextEncoder().encode(content)));
+  };
+
+  const handleHashFile = async (file: File) => {
+    if (file.size === 0) {
+      setFileHashInput('');
+      alert('This file is empty (0 bytes); its hash would not identify any evidence.');
+      return;
+    }
+    if (!newItemName.trim()) setNewItemName(file.name);
+    setFileHashInput(await sha256Hex(await file.arrayBuffer()));
   };
 
   const handleAddEvidence = () => {
@@ -75,8 +89,8 @@ export default function AuditEvidenceOrganizer() {
       category: newItemCategory,
       custodian: newItemCustodian.trim() || 'Internal Compliance Lead',
       framework: newItemFramework,
-      hash: fileHashInput.trim() || 'SHA256:pending_computation',
-      collectedAt: new Date().toISOString().split('T')[0]
+      hash: fileHashInput.trim(),
+      collectedAt: todayISO()
     };
     setEvidenceList(prev => [item, ...prev]);
     setNewItemName('');
@@ -91,7 +105,8 @@ export default function AuditEvidenceOrganizer() {
   const handleCopyManifest = () => {
     const text = `=====================================================
 AUDIT EVIDENCE CHAIN OF CUSTODY MANIFEST
-Bharatiya Sakshya Adhiniyam 2023 Sec 63 / Sec 65B
+Supporting record for a certificate under s.63, Bharatiya Sakshya Adhiniyam 2023
+(in force 1 July 2024; replaced s.65B, Indian Evidence Act 1872)
 =====================================================
 Manifest Timestamp: ${new Date().toISOString()}
 Total Artifacts Packaged: ${evidenceList.length}
@@ -103,10 +118,10 @@ ${evidenceList.map((e, idx) => `[Artifact ${idx + 1}]
 - Custodian / Owner: ${e.custodian}
 - Regulatory Mapping: ${e.framework}
 - Collection Date: ${e.collectedAt}
-- Cryptographic SHA-256 Hash: ${e.hash}`).join('\n\n')}
+- SHA-256 Hash: ${describeSha256(e.hash)}`).join('\n\n')}
 =====================================================`;
 
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -117,7 +132,7 @@ ${evidenceList.map((e, idx) => `[Artifact ${idx + 1}]
         manifestTitle: 'Audit Evidence Chain of Custody Package',
         generatedAt: new Date().toISOString(),
         totalItems: evidenceList.length,
-        evidence: evidenceList
+        evidence: evidenceList.map((e) => ({ ...e, hash: describeSha256(e.hash) }))
       },
       null,
       2
@@ -134,6 +149,7 @@ ${evidenceList.map((e, idx) => `[Artifact ${idx + 1}]
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="s.63 of the Bharatiya Sakshya Adhiniyam, 2023 (certificate in the Schedule records the hash of the electronic record). A manifest does not by itself make evidence admissible" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-purple-500/5 dark:bg-purple-500/10 border-purple-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
@@ -144,7 +160,7 @@ ${evidenceList.map((e, idx) => `[Artifact ${idx + 1}]
         </div>
         <div className="flex items-center gap-2 text-xs font-medium text-purple-700 dark:text-purple-300 bg-purple-500/10 px-3 py-1.5 rounded-full border border-purple-500/20">
           <ShieldCheck className="w-4 h-4" />
-          <span>BSA 2023 Sec 63 Defensible</span>
+          <span>Supports a BSA 2023 s.63 certificate</span>
         </div>
       </div>
 
@@ -175,7 +191,7 @@ ${evidenceList.map((e, idx) => `[Artifact ${idx + 1}]
             </label>
             <select
               value={newItemCategory}
-              onChange={e => setNewItemCategory(e.target.value as any)}
+              onChange={e => setNewItemCategory(e.target.value as EvidenceItem['category'])}
               className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-hidden"
             >
               <option value="Policy Document">Policy Document</option>
@@ -216,8 +232,13 @@ ${evidenceList.map((e, idx) => `[Artifact ${idx + 1}]
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
           <div>
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-              Paste Sample Text / Content to Generate SHA-256 Hash
+              Hash a local file (stays in your browser) or type text
             </label>
+            <input
+              type="file"
+              onChange={e => { const f = e.target.files?.[0]; if (f) void handleHashFile(f); }}
+              className="w-full mb-2 text-xs text-slate-600 dark:text-slate-300"
+            />
             <input
               type="text"
               onChange={e => handleComputeCustomHash(e.target.value)}
@@ -303,7 +324,7 @@ ${evidenceList.map((e, idx) => `[Artifact ${idx + 1}]
                   <span>Date: {e.collectedAt}</span>
                 </div>
                 <div className="font-mono text-[11px] text-slate-400 break-all">
-                  SHA-256: {e.hash}
+                  SHA-256: {describeSha256(e.hash)}
                 </div>
               </div>
 

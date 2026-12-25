@@ -24,7 +24,8 @@ import {
   FileCheck,
   Shield,
   Layers,
-  Settings2
+  Settings2,
+  AlertTriangle
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { pdfjs } from '../utils/pdfWorker';
@@ -251,7 +252,8 @@ export default function PDFPasswordProtect() {
       const numPages = pdf.numPages;
 
       // Scale factor according to resolution preset
-      const scaleMultiplier = resolutionPreset === 'ultra' ? 2.5 : resolutionPreset === 'high' ? 2.0 : 1.5;
+      // PDF user space is 72 units per inch, so scale = targetDPI / 72.
+      const scaleMultiplier = (resolutionPreset === 'ultra' ? 300 : resolutionPreset === 'high' ? 200 : 150) / 72;
       const imageQuality = resolutionPreset === 'ultra' ? 0.95 : 0.9;
 
       // Permissions mapping for jsPDF
@@ -261,9 +263,14 @@ export default function PDFPasswordProtect() {
       if (allowModifying) permissions.push('modify');
       if (allowAnnotating) permissions.push('annot-forms');
 
-      const finalOwnerPassword = useSeparateOwnerPassword && ownerPassword.trim()
-        ? ownerPassword.trim()
-        : userPassword + '_owner_' + Math.random().toString(36).substring(2, 7);
+      // When no owner password is supplied, generate an unguessable random one
+      // (CSPRNG) so the permission restrictions can't be lifted with the open password.
+      let finalOwnerPassword = useSeparateOwnerPassword ? ownerPassword.trim() : '';
+      if (!finalOwnerPassword || finalOwnerPassword === userPassword) {
+        const bytes = new Uint8Array(24);
+        crypto.getRandomValues(bytes);
+        finalOwnerPassword = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      }
 
       let encryptedDoc: jsPDF | null = null;
 
@@ -324,7 +331,7 @@ export default function PDFPasswordProtect() {
       setProgress({
         current: numPages,
         total: numPages,
-        stage: 'Finalizing 128-bit security headers...',
+        stage: 'Writing encryption dictionary...',
         percent: 98
       });
 
@@ -374,12 +381,12 @@ export default function PDFPasswordProtect() {
         <div className="flex items-center gap-2.5 text-indigo-950 dark:text-indigo-200">
           <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
           <span>
-            <strong className="font-semibold text-indigo-900 dark:text-indigo-100">100% Client-Side Encryption:</strong> Your document and password never leave your device. Encrypted in browser memory with standard ISO 32000 128-bit security.
+            <strong className="font-semibold text-indigo-900 dark:text-indigo-100">100% Client-Side Encryption:</strong> Your document and password never leave your device. Uses the PDF Standard Security Handler with RC4 40-bit encryption (revision 2) &mdash; a weak, legacy cipher that deters casual opening only. Do not rely on it for truly sensitive documents.
           </span>
         </div>
         <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 font-medium shrink-0">
           <Lock className="w-3.5 h-3.5 text-indigo-500" />
-          <span>RC4-128 Standard Cryptography</span>
+          <span>RC4 40-bit (legacy, weak)</span>
         </div>
       </div>
 
@@ -750,7 +757,7 @@ export default function PDFPasswordProtect() {
 
               <div className="space-y-2">
                 {[
-                  { id: 'standard', title: 'Standard (150 DPI)', desc: 'Fast rendering, compact file size, sharp text' },
+                  { id: 'standard', title: 'Standard (150 DPI)', desc: 'Fast rendering, smaller file size' },
                   { id: 'high', title: 'High (200 DPI)', desc: 'Recommended for reports and detailed diagrams' },
                   { id: 'ultra', title: 'Ultra (300 DPI)', desc: 'Maximum print-ready resolution' }
                 ].map((item) => (
@@ -781,6 +788,15 @@ export default function PDFPasswordProtect() {
             {/* Actions & Execution Card */}
             <div className="saas-card p-6 space-y-4">
               <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Execute Encryption</h3>
+
+              <div className="flex items-start gap-2 p-3 rounded-xl border border-amber-200 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/20 text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
+                <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                <span>
+                  <strong>Before you encrypt:</strong> each page is rendered to an image and re-assembled. Text in the protected PDF will
+                  not be selectable or searchable, links/form fields/bookmarks are dropped, and the file is usually larger than the
+                  original. Encryption is RC4 40-bit, which can be cracked with freely available tools &mdash; it deters casual opening only.
+                </span>
+              </div>
 
               <button
                 type="button"
@@ -846,7 +862,7 @@ export default function PDFPasswordProtect() {
                     </div>
                     <div className="flex justify-between">
                       <span>Security:</span>
-                      <span className="font-bold text-zinc-900 dark:text-white">RC4-128 Standard</span>
+                      <span className="font-bold text-zinc-900 dark:text-white">RC4 40-bit (weak)</span>
                     </div>
                   </div>
 

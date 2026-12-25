@@ -7,7 +7,7 @@ export const electricalTools: Tool[] = [
     name: 'Voltage Drop Calculator',
     category: 'electrical',
     shortDescription: "Calculate voltage drop percentage, terminal receiving voltage, conductor impedance, power loss, and maximum distance for DC, 1-Phase, and 3-Phase AC circuits.",
-    metaDescription: "Free online Voltage Drop Calculator (NEC 210.19, IS 732, BS 7671). Calculate line-to-line and line-to-neutral voltage drop, conductor loop impedance, receiving voltage, solar DC string loss, and motor starting dip.",
+    metaDescription: "Free Voltage Drop Calculator for DC, 1-phase and 3-phase circuits. Get drop %, receiving voltage, power loss and max cable length (IEC 60364 / IS 732).",
     keywords: [
       "voltage drop calculator",
       "calculate voltage drop",
@@ -31,7 +31,7 @@ export const electricalTools: Tool[] = [
     faqs: [
       {
         "question": "What are the standard regulatory limits for allowable voltage drop?",
-        "answer": "Under National Electrical Code (NEC 210.19(A) & NEC 215.2(A)) and international standards (IS 732, BS 7671): Maximum allowable voltage drop is 3% for branch circuits supplying power to final utilization equipment, and 5% total combined across the entire feeder and branch circuit system. For solar PV string arrays and battery inverter feeds, a stricter limit of 1.0% to 1.5% is recommended to prevent energy yield loss."
+        "answer": "IEC 60364-5-52 (Annex G) and IS 732 guidance give typical maximum voltage drops, measured from the origin of the installation, of 3% for lighting circuits and 5% for other uses (higher values apply to installations fed from a private supply, and motor starting is treated separately). NEC 210.19 / 215.2 informational notes recommend a similar 3% branch / 5% total. For solar PV DC strings and battery-inverter feeds, 1% to 1.5% is commonly targeted to limit energy loss. These are design guidance values; always follow your local code and a licensed electrician."
       },
       {
         "question": "How do 1-Phase AC, 3-Phase AC, and DC voltage drop formulas differ?",
@@ -47,7 +47,7 @@ export const electricalTools: Tool[] = [
       },
       {
         "question": "Why is voltage drop critical during motor starting (inrush transient)?",
-        "answer": "Direct-On-Line (DOL) 3-phase induction motors draw 6.0× to 7.5× their full-load current (FLA) during startup. This surge causes a severe transient voltage drop along feeder cables. If the motor terminal voltage dips below 80% of nominal rating, electromagnetic contactors may chatter or drop out, and the motor may fail to develop sufficient breakaway torque and stall."
+        "answer": "Direct-On-Line (DOL) 3-phase induction motors draw roughly 6× to 7.5× their full-load current (FLA) during startup, causing a transient voltage dip along the feeder. As a rule of thumb (not a code limit), starting dips above about 15% at the motor terminals, or about 10% where lighting and electronics share the supply, can make contactors chatter or drop out and may stall the motor. Star-delta, soft starters and VFDs reduce the dip."
       },
       {
         "question": "How does voltage drop cause financial loss through active conductor heat dissipation?",
@@ -71,7 +71,7 @@ export const electricalTools: Tool[] = [
     name: 'Cable Size Calculator',
     category: 'electrical',
     shortDescription: "Determine the minimum required cable conductor size (mm² / AWG) based on load current, installation method, deratings, and voltage drop limits.",
-    metaDescription: "Free online Electrical Cable Sizing Calculator (IEC 60364, IS 732, BS 7671, NEC). Calculate required conductor cross-section (mm² & AWG), derated ampacity, voltage drop, motor starting inrush, parallel runs, and conduit fill.",
+    metaDescription: "Free Cable Size Calculator. Estimate conductor size (mm² & AWG) with derating, voltage drop, motor starting and parallel runs. Indicative, IEC 60364 / IS 732.",
     keywords: [
       "cable size calculator",
       "electrical wire sizing calculator",
@@ -163,7 +163,7 @@ export const electricalTools: Tool[] = [
     name: 'Power Consumption Calculator',
     category: 'electrical',
     shortDescription: "Estimate energy consumption in kWh and monthly electricity costs for home or office appliances.",
-    metaDescription: "Free online Power Consumption & Electricity Cost Calculator. Estimate daily, monthly, and yearly kWh units, calculate tiered telescopic slab utility bills, compare 5-star appliance ROI, and simulate rooftop solar PV sizing.",
+    metaDescription: "Free Power Consumption Calculator. Estimate daily, monthly and yearly kWh, slab-wise electricity bills, 5-star appliance savings and rooftop solar size.",
     keywords: [
       "power consumption calculator",
       "electricity cost calculator",
@@ -227,7 +227,7 @@ export const electricalTools: Tool[] = [
     name: 'UPS Capacity Calculator',
     category: 'electrical',
     shortDescription: "Calculate required commercial UPS capacity (VA/kVA), battery bank Ah rating, series-parallel string wiring, and generator pairing ratios.",
-    metaDescription: "Free online UPS Capacity & Battery Sizing Calculator. Calculate required UPS rating in VA/kVA, battery bank Ah & kWh with Peukert compensation, series-parallel strings, DC breaker sizing, and data center rack cooling loads.",
+    metaDescription: "Free UPS & Battery Sizing Calculator. Get UPS rating in VA/kVA, battery Ah & kWh with Peukert correction, series-parallel strings and DC breaker size.",
     keywords: [
       "ups capacity calculator",
       "ups sizing calculator",
@@ -308,7 +308,7 @@ export const electricalTools: Tool[] = [
     sections: [
       {
         "title": "Planning a Roof Solar Installation",
-        "content": "When installing solar panels, ensure the roof has shadow-free space facing South (in the northern hemisphere) to maximize sun absorption. A standard 1kW rooftop solar system requires approximately 80 to 100 square feet of area."
+        "content": "When installing solar panels, ensure the roof has shadow-free space facing South (in the northern hemisphere) to maximize sun absorption. A typical 1 kWp rooftop system with mono-PERC panels needs about 10 m² (≈100 sq ft) of shadow-free area including row spacing and walkways; the panels themselves cover roughly half of that."
       }
     ]
   },
@@ -318,7 +318,7 @@ export const electricalTools: Tool[] = [
     name: 'Battery Backup Calculator',
     category: 'electrical',
     shortDescription: "Calculate battery backup runtime hours or required Ah capacity for a given electrical load.",
-    metaDescription: "Free online Battery Backup & Inverter Sizing Calculator. Calculate backup runtime hours, required Ah capacity with Peukert's law, inverter efficiency, solar recharging, and 10-year Lead-Acid vs LiFePO4 TCO.",
+    metaDescription: "Free Battery Backup Calculator. Estimate inverter backup time, required Ah with Peukert's law, solar recharge needs and Lead-Acid vs LiFePO4 cost.",
     keywords: [
       "battery backup calculator",
       "battery runtime calculator",
@@ -410,7 +410,7 @@ export const electricalTools: Tool[] = [
     name: 'Transformer Calculator',
     category: 'electrical',
     shortDescription: "Calculate primary/secondary currents, turns ratio, and coil windings for single and three-phase transformers.",
-    metaDescription: "Free online Transformer Calculator. Calculate primary and secondary winding full-load currents based on kVA rating.",
+    metaDescription: "Free Transformer Calculator. Get primary and secondary full-load currents, star/delta winding voltages and currents, turns ratio and winding turns from kVA.",
     keywords: ["transformer calculator","calculate transformer current","turns ratio calculator","transformer coil winding","kva rating calculator"],
     icon: 'Zap',
     howToUse: [
@@ -422,7 +422,11 @@ export const electricalTools: Tool[] = [
     faqs: [
       {
         "question": "How is turns ratio related to voltages?",
-        "answer": "The turns ratio (Np / Ns) of a transformer is directly proportional to the primary and secondary voltage ratio (Vp / Vs) under ideal conditions."
+        "answer": "The turns ratio (Np / Ns) equals the ratio of the voltages across the windings (phase voltages) under ideal conditions. For a single-phase transformer that is simply Vp / Vs. For three-phase units the winding connection matters: in star, V_line = √3 × V_phase; in delta, V_line = V_phase. A Dyn11 11 kV / 415 V transformer therefore has a turns ratio of 11000 / (415 / √3) ≈ 45.9, not 11000 / 415."
+      },
+      {
+        "question": "How do I calculate three-phase transformer current?",
+        "answer": "Line current I_L = kVA × 1000 / (√3 × V_L), whatever the connection. Winding (phase) current equals the line current in a star winding, and I_L / √3 in a delta winding. Values are indicative; confirm with the transformer nameplate or manufacturer."
       }
     ],
     sections: [

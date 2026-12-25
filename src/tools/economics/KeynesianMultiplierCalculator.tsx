@@ -145,7 +145,9 @@ export default function KeynesianMultiplierCalculator() {
 
     // 2. Open Economy Complex Multiplier (with t and m)
     // PE slope = c * (1 - t) - m
-    const peSlope = Math.max(0, mpc * (1 - taxRate) - mpi);
+    // Not clamped at 0: when imports exceed induced consumption the slope is
+    // negative and the open-economy multiplier is legitimately below 1.
+    const peSlope = mpc * (1 - taxRate) - mpi;
     const marginalPropensityToLeak = 1 - peSlope; // s + c*t + m
     const openSpendingMultiplier = marginalPropensityToLeak > 0.001 ? 1 / marginalPropensityToLeak : 0;
     const openTaxMultiplier = marginalPropensityToLeak > 0.001 ? -mpc / marginalPropensityToLeak : 0;
@@ -248,7 +250,7 @@ export default function KeynesianMultiplierCalculator() {
     return mpcList.map((mVal) => {
       const row = injectionList.map((inj) => {
         const isComplex = mode === 'open_economy_complex';
-        const slope = isComplex ? Math.max(0, mVal * (1 - taxRate) - mpi) : mVal;
+        const slope = isComplex ? mVal * (1 - taxRate) - mpi : mVal;
         const leakage = 1 - slope;
         const mult = leakage > 0.001 ? 1 / leakage : 0;
         const totalExpansion = mult * inj;

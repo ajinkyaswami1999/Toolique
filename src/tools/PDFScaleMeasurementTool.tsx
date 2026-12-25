@@ -1,55 +1,200 @@
 import { useState } from 'react';
-import { Copy, Check } from 'lucide-react';
+import { Ruler } from 'lucide-react';
+import {
+  ToolLayout,
+  Card,
+  NumField,
+  SelectField,
+  Segmented,
+  CopyButton,
+  BigResult,
+  ResultRow,
+  ErrorBox,
+  HowItWorks,
+  Notice,
+  AddRowButton,
+  RemoveRowButton,
+  TextField,
+} from './architecture/ArchUI';
+import {
+  SCALE_PRESETS,
+  LENGTH_UNITS,
+  LENGTH_UNIT_LABELS,
+  METERS_PER_UNIT,
+  calibrateScale,
+  effectiveScale,
+  feetInches,
+  fmt,
+  isPos,
+  lengthToMeters,
+  parseNum,
+  type LengthUnit,
+} from '../utils/architectureCalc';
+
+type MeasureUnit = LengthUnit | 'pt' | 'px';
+type Mode = 'calibrate' | 'nominal';
+
+const MEASURE_UNITS: { value: MeasureUnit; label: string }[] = [
+  { value: 'mm', label: 'Millimetres (ruler / PDF measure tool)' },
+  { value: 'cm', label: 'Centimetres' },
+  { value: 'in', label: 'Inches' },
+  { value: 'pt', label: 'PDF points (1/72 in)' },
+  { value: 'px', label: 'Screen pixels' },
+];
+
+interface Row {
+  id: number;
+  label: string;
+  value: string;
+}
+
+let nextId = 4;
 
 export default function PDFScaleMeasurementTool() {
-  const [val1, setVal1] = useState<number>(100);
-  const [val2, setVal2] = useState<number>(10);
-  const [copied, setCopied] = useState(false);
+  const [mode, setMode] = useState<Mode>('calibrate');
+  const [measureUnit, setMeasureUnit] = useState<MeasureUnit>('mm');
+  const [pxPerInch, setPxPerInch] = useState('96');
+  const [refMeasured, setRefMeasured] = useState('42');
+  const [refReal, setRefReal] = useState('4.2');
+  const [refRealUnit, setRefRealUnit] = useState<LengthUnit>('m');
+  const [presetId, setPresetId] = useState('1:100');
+  const [printPct, setPrintPct] = useState('100');
+  const [outUnit, setOutUnit] = useState<LengthUnit>('m');
+  const [rows, setRows] = useState<Row[]>([
+    { id: 1, label: 'Living room length', value: '55' },
+    { id: 2, label: 'Living room width', value: '38' },
+    { id: 3, label: 'Corridor', value: '12.5' },
+  ]);
+  const [areaW, setAreaW] = useState('55');
+  const [areaH, setAreaH] = useState('38');
 
-  const result = Math.round(val1 * val2 * 10) / 10;
+  const ppi = parseNum(pxPerInch);
+  const errors: string[] = [];
+  if (measureUnit === 'px' && !isPos(ppi)) errors.push('Pixels per inch must be greater than 0.');
 
-  const copyReport = () => {
-    const text = `PDF Scale Measurement Tool Report\nParameter 1: ${val1}\nParameter 2: ${val2}\nCalculated Result: ${result}`;
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  let n = NaN;
+  if (mode === 'calibrate') {
+    n = calibrateScale(parseNum(refMeasured), measureUnit, parseNum(refReal), refRealUnit, ppi);
+    if (!isPos(n)) errors.push('Enter a positive measured reference length and its real length.');
+  } else {
+    const base = SCALE_PRESETS.find((p) => p.id === presetId)?.n ?? NaN;
+    n = effectiveScale(base, parseNum(printPct));
+    if (!isPos(n)) errors.push('Print / zoom percentage must be greater than 0.');
+  }
+  const ok = isPos(n) && errors.length === 0;
+
+  /** measured (in measureUnit) → real length in outUnit */
+  const toReal = (v: number) => (lengthToMeters(v, measureUnit, ppi) * n) / METERS_PER_UNIT[outUnit];
+
+  const measured = rows.map((r) => ({ ...r, num: parseNum(r.value) }));
+  const aw = parseNum(areaW);
+  const ah = parseNum(areaH);
+  const areaReal = ok && isPos(aw) && isPos(ah) ? toReal(aw) * toReal(ah) : NaN;
+
+  const report = ok
+    ? [
+        'Drawing Scale Measurement (Toolique)',
+        `Scale (derived) : 1:${fmt(n, 2)}`,
+        ...measured.map((r) => `${r.label || 'Measurement'} : ${isPos(r.num) ? `${fmt(r.num, 3)} ${measureUnit} → ${fmt(toReal(r.num), 3)} ${outUnit}` : 'invalid'}`),
+        Number.isFinite(areaReal) ? `Area : ${fmt(areaReal, 3)} ${outUnit}²` : '',
+      ]
+        .filter(Boolean)
+        .join('\n')
+    : '';
 
   return (
-    <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 text-left">
-      <div className="md:col-span-7 p-6 saas-card space-y-4">
-        <h3 className="font-bold text-sm">Design Parameters</h3>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-zinc-450 dark:text-zinc-500 mb-1.5">Value 1 (Input)</label>
-            <input type="number" value={val1} onChange={e => setVal1(parseFloat(e.target.value) || 0)} className="saas-input" />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-zinc-455 dark:text-zinc-500 mb-1.5">Value 2 (Multiplier)</label>
-            <input type="number" value={val2} onChange={e => setVal2(parseFloat(e.target.value) || 0)} className="saas-input" />
-          </div>
-        </div>
-      </div>
-      <div className="md:col-span-5 p-6 saas-card flex flex-col justify-between">
-        <div>
-          <div className="flex justify-between items-center mb-4">
-            <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-widest">Results</span>
-            <button onClick={copyReport} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">
-              {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-              <span>{copied ? 'Copied' : 'Copy'}</span>
-            </button>
-          </div>
-          <div className="space-y-4">
-            <div>
-              <span className="text-xs text-zinc-450">Total Calculated output</span>
-              <div className="text-2xl font-black mt-1 font-mono text-zinc-950 dark:text-white">{result.toLocaleString()}</div>
+    <ToolLayout
+      inputs={
+        <>
+          <Notice tone="warn">
+            This tool does not open PDF files. Measure lengths on your drawing with a ruler, or with the measure tool in your PDF viewer
+            (most report in mm, inches or points), then enter them here to convert to real-world sizes.
+          </Notice>
+          <Card title="1. Establish the scale" icon={<Ruler className="w-4 h-4" />}>
+            <Segmented
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: 'calibrate', label: 'Calibrate from a known dimension' },
+                { value: 'nominal', label: 'Nominal scale + print %' },
+              ]}
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <SelectField label="I measure in" value={measureUnit} onChange={setMeasureUnit} options={MEASURE_UNITS} />
+              {measureUnit === 'px' ? (
+                <NumField label="Pixels per inch at current zoom" value={pxPerInch} onChange={setPxPerInch} hint="Pixels are unreliable; prefer calibration." />
+              ) : (
+                <div />
+              )}
             </div>
-            <div className="mt-4 pt-4 border-t border-zinc-100 dark:border-zinc-800 text-[10px] text-zinc-400 leading-relaxed">
-              <p>Calculations conform to standard architectural formulas for PDF Scale Measurement Tool under subcategory Drawing & Scale Tools.</p>
+            {mode === 'calibrate' ? (
+              <div className="grid grid-cols-3 gap-3">
+                <NumField label="Reference measured" unit={measureUnit} value={refMeasured} onChange={setRefMeasured} hint="e.g. a dimensioned wall" />
+                <NumField label="Its real length" unit={refRealUnit} value={refReal} onChange={setRefReal} />
+                <SelectField label="Real unit" value={refRealUnit} onChange={setRefRealUnit} options={LENGTH_UNITS.map((x) => ({ value: x, label: LENGTH_UNIT_LABELS[x] }))} />
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <SelectField label="Scale printed on sheet" value={presetId} onChange={setPresetId} options={SCALE_PRESETS.map((p) => ({ value: p.id, label: p.label, group: p.group }))} />
+                <NumField label="Print / view scaling" unit="%" value={printPct} onChange={setPrintPct} hint="100% = actual size. 'Fit to page' changes this." />
+              </div>
+            )}
+          </Card>
+          <Card title="2. Convert measurements">
+            <SelectField label="Show real lengths in" value={outUnit} onChange={setOutUnit} options={LENGTH_UNITS.map((x) => ({ value: x, label: LENGTH_UNIT_LABELS[x] }))} />
+            <div className="space-y-2">
+              {rows.map((r, i) => (
+                <div key={r.id} className="grid grid-cols-12 gap-2 items-end">
+                  <div className="col-span-6">
+                    <TextField label={i === 0 ? 'Label' : ''} value={r.label} onChange={(v) => setRows(rows.map((x) => (x.id === r.id ? { ...x, label: v } : x)))} />
+                  </div>
+                  <div className="col-span-5">
+                    <NumField label={i === 0 ? `Measured (${measureUnit})` : ''} value={r.value} onChange={(v) => setRows(rows.map((x) => (x.id === r.id ? { ...x, value: v } : x)))} />
+                  </div>
+                  <div className="col-span-1">
+                    <RemoveRowButton onClick={() => setRows(rows.filter((x) => x.id !== r.id))} disabled={rows.length <= 1} />
+                  </div>
+                </div>
+              ))}
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
+            <AddRowButton onClick={() => setRows([...rows, { id: nextId++, label: '', value: '' }])} label="Add measurement" />
+            <div className="grid grid-cols-2 gap-3 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+              <NumField label="Rectangle width on drawing" unit={measureUnit} value={areaW} onChange={setAreaW} />
+              <NumField label="Rectangle depth on drawing" unit={measureUnit} value={areaH} onChange={setAreaH} />
+            </div>
+            <ErrorBox messages={errors} />
+          </Card>
+          <HowItWorks
+            items={[
+              'Calibration: N = real reference length ÷ measured reference length (both converted to metres). Every other measurement × N gives its real size.',
+              'Nominal scale: if a 1:N sheet is printed or viewed at p %, the effective scale is 1:(N ÷ p/100) — e.g. 1:100 printed at 50% becomes 1:200.',
+              'PDF points are 1/72 inch. Screen pixels depend on zoom and display, so calibrate against a known dimension whenever possible.',
+              'Areas scale with N²: real area = (width × N) × (depth × N).',
+            ]}
+          />
+        </>
+      }
+      results={
+        <Card title="Results" actions={<CopyButton text={report} disabled={!ok} />}>
+          {ok ? (
+            <div className="space-y-4">
+              <BigResult label="Effective scale" value={`1 : ${fmt(n, 2)}`} sub={`1 ${measureUnit} on the drawing = ${fmt(toReal(1), 4)} ${outUnit}`} />
+              <div>
+                {measured.map((r) => (
+                  <ResultRow
+                    key={r.id}
+                    label={r.label || 'Measurement'}
+                    value={isPos(r.num) ? `${fmt(toReal(r.num), 3)} ${outUnit}${outUnit === 'ft' ? ` (${feetInches(toReal(r.num))})` : ''}` : 'enter a positive value'}
+                  />
+                ))}
+                <ResultRow label="Rectangle area" value={Number.isFinite(areaReal) ? `${fmt(areaReal, 3)} ${outUnit}²` : '—'} strong />
+              </div>
+            </div>
+          ) : (
+            <Notice>Set up a valid scale to convert measurements.</Notice>
+          )}
+        </Card>
+      }
+    />
   );
 }

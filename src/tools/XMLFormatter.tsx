@@ -1,6 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from 'react';
 import { Copy, Sparkles, AlertCircle, CheckCircle2, Trash2 } from 'lucide-react';
+import { formatMarkup, minifyMarkup } from '../utils/devformat/markup';
 
 export default function XMLFormatter() {
   const [xmlInput, setXmlInput] = useState(`<?xml version="1.0" encoding="UTF-8"?>\n<note>\n<to>Tove</to>\n<from>Jani</from>\n<heading>Reminder</heading>\n<body>Don't forget me this weekend!</body>\n</note>`);
@@ -11,60 +11,14 @@ export default function XMLFormatter() {
   } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const serializeNode = (node: Node, depth: number, indent: number): string => {
-    const spacer = ' '.repeat(depth * indent);
-
-    if (node.nodeType === Node.ELEMENT_NODE) {
-      const element = node as Element;
-      let attrs = '';
-      for (let i = 0; i < element.attributes.length; i++) {
-        const attr = element.attributes[i];
-        attrs += ` ${attr.name}="${attr.value}"`;
-      }
-
-      if (element.childNodes.length === 0) {
-        return `${spacer}<${element.tagName}${attrs} />\n`;
-      }
-
-      let childrenStr = '';
-      let hasTextOnly = false;
-
-      if (element.childNodes.length === 1 && element.childNodes[0].nodeType === Node.TEXT_NODE) {
-        const val = element.childNodes[0].nodeValue?.trim();
-        if (val) {
-          childrenStr = val;
-          hasTextOnly = true;
-        }
-      } else {
-        element.childNodes.forEach((child) => {
-          if (child.nodeType === Node.TEXT_NODE) {
-            const val = child.nodeValue?.trim();
-            if (val) {
-              childrenStr += `${spacer}${' '.repeat(indent)}${val}\n`;
-            }
-          } else {
-            childrenStr += serializeNode(child, depth + 1, indent);
-          }
-        });
-      }
-
-      if (hasTextOnly) {
-        return `${spacer}<${element.tagName}${attrs}>${childrenStr}</${element.tagName}>\n`;
-      } else {
-        return `${spacer}<${element.tagName}${attrs}>\n${childrenStr}${spacer}</${element.tagName}>\n`;
-      }
+  /** Well-formedness check via the browser's XML parser. Returns an error message or null. */
+  const validateXml = (xml: string): string | null => {
+    const xmlDoc = new DOMParser().parseFromString(xml, 'application/xml');
+    const parserError = xmlDoc.getElementsByTagName('parsererror');
+    if (parserError.length > 0) {
+      return (parserError[0].textContent || 'XML parsing error').trim();
     }
-
-    if (node.nodeType === Node.TEXT_NODE) {
-      const val = node.nodeValue?.trim();
-      return val ? `${spacer}${val}\n` : '';
-    }
-
-    if (node.nodeType === Node.COMMENT_NODE) {
-      return `${spacer}<!-- ${node.nodeValue?.trim()} -->\n`;
-    }
-
-    return '';
+    return null;
   };
 
   const handleFormat = () => {
@@ -72,30 +26,13 @@ export default function XMLFormatter() {
       setResult({ success: false, message: 'XML input is empty.' });
       return;
     }
-
-    try {
-      const parser = new DOMParser();
-      const xmlDoc = parser.parseFromString(xmlInput, 'application/xml');
-
-      const parserError = xmlDoc.getElementsByTagName('parsererror');
-      if (parserError.length > 0) {
-        throw new Error(parserError[0].textContent || 'XML Parsing Error');
-      }
-
-      let formatted = '';
-      xmlDoc.childNodes.forEach((node) => {
-        if (node.nodeType === Node.PROCESSING_INSTRUCTION_NODE) {
-          formatted += `<?xml version="1.0" encoding="UTF-8"?>\n`;
-        } else {
-          formatted += serializeNode(node, 0, indentSize);
-        }
-      });
-
-      setXmlInput(formatted.trim());
-      setResult({ success: true, message: 'XML parsed and formatted successfully!' });
-    } catch (err: any) {
-      setResult({ success: false, message: err.message || 'Malformed XML structure detected.' });
+    const err = validateXml(xmlInput);
+    if (err) {
+      setResult({ success: false, message: err });
+      return;
     }
+    setXmlInput(formatMarkup(xmlInput, { indent: indentSize, mode: 'xml' }));
+    setResult({ success: true, message: 'XML is well-formed and was formatted. CDATA, comments, entities and xml:space="preserve" content were kept as-is.' });
   };
 
   const handleMinify = () => {
@@ -103,26 +40,13 @@ export default function XMLFormatter() {
       setResult({ success: false, message: 'XML input is empty.' });
       return;
     }
-
-    try {
-      const parser = new DOMParser();
-      const xmlDoc = parser.parseFromString(xmlInput, 'application/xml');
-      
-      const parserError = xmlDoc.getElementsByTagName('parsererror');
-      if (parserError.length > 0) {
-        throw new Error(parserError[0].textContent || 'XML Parsing Error');
-      }
-
-      const minified = xmlInput
-        .replace(/>\s+</g, '><')
-        .replace(/<!--[\s\S]*?-->/g, '')
-        .trim();
-
-      setXmlInput(minified);
-      setResult({ success: true, message: 'XML minified successfully!' });
-    } catch (err: any) {
-      setResult({ success: false, message: err.message || 'Malformed XML structure detected.' });
+    const err = validateXml(xmlInput);
+    if (err) {
+      setResult({ success: false, message: err });
+      return;
     }
+    setXmlInput(minifyMarkup(xmlInput, { mode: 'xml', removeComments: true }));
+    setResult({ success: true, message: 'XML minified (whitespace between tags and comments removed; CDATA and text content kept).' });
   };
 
   const handleCopy = () => {

@@ -1,43 +1,39 @@
 import { useState } from 'react';
 import { Copy, Check, Info, Shield, Construction } from 'lucide-react';
+import { ibcEgressWidths, ibcMinimumCorridorWidthIn, type IbcCorridorUse } from '../utils/egress';
 
 type UnitType = 'in' | 'cm';
-type UseType = 'business' | 'residential' | 'educational' | 'healthcare';
+type UseType = IbcCorridorUse;
 
-interface UseConfig {
-  label: string;
-  baseWidth: number; // inches
-  baseWidthUnder50: number; // inches
-}
-
-const USE_PRESETS: Record<UseType, UseConfig> = {
-  business: { label: 'Business / Commercial Office (IBC 1020)', baseWidth: 44, baseWidthUnder50: 36 },
-  residential: { label: 'Residential Apartments / Hotels', baseWidth: 44, baseWidthUnder50: 36 },
-  educational: { label: 'Educational (Schools / Academies)', baseWidth: 72, baseWidthUnder50: 72 },
-  healthcare: { label: 'Healthcare (Hospitals / Care Facilities)', baseWidth: 96, baseWidthUnder50: 96 }
+const USE_LABELS: Record<UseType, string> = {
+  general: 'General (business, mercantile, residential corridors) — IBC Table 1020.3',
+  dwelling_unit: 'Within a dwelling unit — 36 in',
+  educational: 'Group E (educational) — 72 in if serving > 100 occupants',
+  ambulatory_care: 'Group B ambulatory care (stretcher movement) — 72 in',
+  i2_bed_movement: 'Group I-2 areas requiring bed movement — 96 in',
 };
 
 export default function CorridorWidthCalculator() {
   const [unit, setUnit] = useState<UnitType>('in');
-  const [useType, setUseType] = useState<UseType>('business');
+  const [useType, setUseType] = useState<UseType>('general');
   const [occupants, setOccupants] = useState<number>(120);
   const [sprinklered, setSprinklered] = useState<boolean>(true);
   const [doorProjection, setDoorProjection] = useState<boolean>(true);
   const [copied, setCopied] = useState(false);
 
   const calculate = () => {
-    const preset = USE_PRESETS[useType];
-    
-    // 1. Determine baseline code minimum based on occupant threshold
-    const baselineMin = occupants >= 50 ? preset.baseWidth : preset.baseWidthUnder50;
+    const load = Number.isFinite(occupants) && occupants > 0 ? occupants : 0;
 
-    // 2. Capacity-based calculation (inches per occupant)
-    // IBC Section 1005.3.2: 0.2 inches/occupant (0.15 inches if sprinklered)
-    const factor = sprinklered ? 0.15 : 0.2;
-    const capacityMin = occupants * factor;
+    // 1. Code minimum: IBC 2021 Table 1020.3 (44 in general; 36 in below 50 occupants)
+    const baselineMin = ibcMinimumCorridorWidthIn(useType, load).widthIn;
 
-    // 3. Door projection adjustment
-    // IBC requires that door swings cannot encroach more than 7 inches into required clear width
+    // 2. Capacity: IBC 2021 §1005.3.2 — 0.2 in/occupant for other egress components
+    //    (0.15 in only if sprinklered AND with emergency voice/alarm communication)
+    const factor = ibcEgressWidths(load, sprinklered).otherFactorIn;
+    const capacityMin = load * factor;
+
+    // 3. Door projection: IBC §1005.7.1 — a fully open door may project ≤ 7 in into the
+    //    required width. Adding 7 in here is a conservative design allowance, not a code minimum.
     const doorBuffer = doorProjection ? 7 : 0;
 
     // Final clear width
@@ -54,6 +50,7 @@ export default function CorridorWidthCalculator() {
       codeMin: Number(codeMin.toFixed(1)),
       finalWidth: Number(finalWidth.toFixed(1)),
       finalInches,
+      baselineMin,
       visualScale
     };
   };
@@ -63,13 +60,15 @@ export default function CorridorWidthCalculator() {
   const copyReport = () => {
     const text = `Corridor Egress & Accessibility Width Audit
 ----------------------------------------
-Occupancy Classification: ${USE_PRESETS[useType].label}
+Corridor Use: ${USE_LABELS[useType]}
 Occupant Load: ${occupants} Persons
-Sprinkler System: ${sprinklered ? 'Yes' : 'No'}
+Sprinklered + Voice Alarm: ${sprinklered ? 'Yes' : 'No'}
 Door Encroachment Buffer: ${doorProjection ? 'Yes (7" added)' : 'No'}
 
 Base Code Minimum Width: ${results.codeMin} ${unit}
-Required Clear Egress Width: ${results.finalWidth} ${unit}`;
+Required Clear Egress Width: ${results.finalWidth} ${unit}
+
+Basis: IBC 2021 Table 1020.3 & §1005.3.2 — indicative; verify with the local fire authority.`;
 
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -112,9 +111,9 @@ Required Clear Egress Width: ${results.finalWidth} ${unit}`;
                 onChange={(e) => setUseType(e.target.value as UseType)}
                 className="saas-input"
               >
-                {Object.keys(USE_PRESETS).map((k) => (
+                {(Object.keys(USE_LABELS) as UseType[]).map((k) => (
                   <option key={k} value={k}>
-                    {USE_PRESETS[k as UseType].label}
+                    {USE_LABELS[k]}
                   </option>
                 ))}
               </select>
@@ -126,7 +125,7 @@ Required Clear Egress Width: ${results.finalWidth} ${unit}`;
               <input
                 type="number"
                 value={occupants}
-                onChange={(e) => setOccupants(parseInt(e.target.value) || 0)}
+                onChange={(e) => setOccupants(Math.max(0, parseInt(e.target.value) || 0))}
                 className="saas-input"
               />
             </div>
@@ -142,7 +141,7 @@ Required Clear Egress Width: ${results.finalWidth} ${unit}`;
                 className="rounded border-zinc-300 text-indigo-650 focus:ring-indigo-500"
               />
               <label htmlFor="sprinkler" className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
-                Sprinkler System Present
+                Sprinklered AND emergency voice/alarm (0.15 in/occ, IBC §1005.3.2 exception)
               </label>
             </div>
 
@@ -155,7 +154,7 @@ Required Clear Egress Width: ${results.finalWidth} ${unit}`;
                 className="rounded border-zinc-300 text-indigo-650 focus:ring-indigo-500"
               />
               <label htmlFor="door" className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
-                Include Door Swing Projection (+7")
+                Add door projection allowance (+7" design allowance)
               </label>
             </div>
           </div>
@@ -262,10 +261,10 @@ Required Clear Egress Width: ${results.finalWidth} ${unit}`;
                 <div className="text-3xl font-black mt-1 font-mono text-zinc-950 dark:text-white">
                   {results.finalWidth} {unit}
                 </div>
-                {results.finalInches < 44 && (
+                {results.finalInches < 60 && (
                   <div className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded bg-amber-500/10 text-amber-500 mt-2 border border-amber-500/20">
                     <Info className="w-3.5 h-3.5" />
-                    <span>Wheelchair passing restrictions may apply</span>
+                    <span>Below 60": provide wheelchair passing spaces (ADA §403.5.3: 60" × 60" at ≤ 200 ft intervals)</span>
                   </div>
                 )}
               </div>
@@ -287,7 +286,7 @@ Required Clear Egress Width: ${results.finalWidth} ${unit}`;
                 <div className="flex justify-between">
                   <span className="text-zinc-400">Capacity Load Factor</span>
                   <span className="font-bold font-mono">
-                    {sprinklered ? '0.15' : '0.20'}" / person
+                    {sprinklered ? '0.15' : '0.20'}" / person (IBC §1005.3.2)
                   </span>
                 </div>
                 {doorProjection && (
@@ -301,7 +300,7 @@ Required Clear Egress Width: ${results.finalWidth} ${unit}`;
               <div className="border-t border-zinc-100 dark:border-zinc-800 pt-4 text-[11px] text-zinc-400 leading-relaxed flex gap-2">
                 <Info className="w-5 h-5 text-indigo-500 shrink-0" />
                 <p>
-                  Corridor widths are regulated by life safety code guidelines to prevent structural bottlenecks during emergency panic evacuations. ADA mandates a minimum of 36 inches for general wheelchair passage, with 60-inch passing alcoves every 200 feet.
+                  IBC 2021 Table 1020.3: 44 in general, 36 in for fewer than 50 occupants or within a dwelling unit, 72 in for Group E corridors serving more than 100 occupants, 96 in for I-2 bed-movement corridors. Accessible routes need 36 in clear with 60 in passing spaces at most every 200 ft (ADA §403.5). Indian projects follow NBC 2016 Part 4. Indicative only — verify with the local fire authority.
                 </p>
               </div>
             </div>

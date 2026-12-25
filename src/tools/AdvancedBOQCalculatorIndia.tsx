@@ -4260,12 +4260,13 @@ export default function AdvancedBOQCalculator() {
                       onChange={(e) => handleUpdateItemCell(activeMaterialSettingsItem.id, 'concreteMix', e.target.value)}
                       className="w-full px-3 py-2 border border-zinc-200 dark:border-zinc-700 rounded-xl bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-white font-bold"
                     >
-                      <option value="pcc_1_5_10">M7.5 PCC (1:5:10)</option>
-                      <option value="pcc_1_4_8">M10 PCC (1:4:8 Lean Bed)</option>
-                      <option value="pcc_1_3_6">M15 PCC (1:3:6)</option>
-                      <option value="m20">M20 Standard (1:1.5:3 Slab/Beam)</option>
-                      <option value="m25">M25 Design Mix (1:1:2 Columns/Footings)</option>
-                      <option value="m30">M30 High Strength (1:0.75:1.5)</option>
+                      <option value="pcc_1_5_10">M5 PCC (1:5:10)</option>
+                      <option value="pcc_1_4_8">M7.5 PCC (1:4:8 Lean Bed)</option>
+                      <option value="pcc_1_3_6">M10 PCC (1:3:6)</option>
+                      <option value="pcc_1_2_4">M15 (1:2:4)</option>
+                      <option value="m20">M20 Nominal (1:1.5:3 Slab/Beam)</option>
+                      <option value="m25">M25 Design Mix per IS 10262 (1:1:2 indicative)</option>
+                      <option value="m30">M30 Design Mix per IS 10262 (1:0.75:1.5 indicative)</option>
                     </select>
                   </div>
                   <div>

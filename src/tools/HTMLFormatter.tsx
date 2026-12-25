@@ -1,64 +1,20 @@
 import { useState } from 'react';
 import { Copy, Sparkles, Code, Trash2 } from 'lucide-react';
+import { formatMarkup, minifyMarkup } from '../utils/devformat/markup';
 
 export default function HTMLFormatter() {
   const [htmlInput, setHtmlInput] = useState(`<div class="container">\n<h1>Welcome to Toolique</h1>\n<p>Format your <b>HTML</b> codebase online easily.</p>\n<img src="logo.png" alt="Logo" />\n<!-- Quick comment -->\n</div>`);
   const [indentSize, setIndentSize] = useState<number>(2);
   const [copied, setCopied] = useState(false);
 
-  const formatHTML = (html: string, indent: number): string => {
-    if (!html.trim()) return '';
-    
-    let formatted = '';
-    const reg = /(<\/?[a-zA-Z0-9-]+(?:\s+[a-zA-Z0-9-]+(?:=(?:"[^"]*"|'[^']*'|[^>\s]+))?)*\s*\/?>)|([^<>]+)/g;
-    let pad = 0;
-    
-    // List of standard self-closing tags in HTML
-    const selfClosingTags = /^(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/i;
-
-    let match;
-    while ((match = reg.exec(html)) !== null) {
-      const tag = match[1];
-      const text = match[2];
-
-      if (text && text.trim()) {
-        formatted += ' '.repeat(pad * indent) + text.trim() + '\n';
-      } else if (tag) {
-        const isClosing = tag.startsWith('</');
-        const isSelfClosingInline = tag.endsWith('/>');
-
-        // Extract tag name
-        const tagNameMatch = tag.match(/<\/?([a-zA-Z0-9-]+)/);
-        const tagName = tagNameMatch ? tagNameMatch[1] : '';
-        const isStandardSelfClosing = selfClosingTags.test(tagName);
-
-        if (isClosing) {
-          pad = Math.max(0, pad - 1);
-          formatted += ' '.repeat(pad * indent) + tag + '\n';
-        } else if (isSelfClosingInline || isStandardSelfClosing) {
-          formatted += ' '.repeat(pad * indent) + tag + '\n';
-        } else {
-          formatted += ' '.repeat(pad * indent) + tag + '\n';
-          pad++;
-        }
-      }
-    }
-    
-    return formatted.trim();
-  };
-
   const handleFormat = () => {
-    const formatted = formatHTML(htmlInput, indentSize);
-    setHtmlInput(formatted);
+    if (!htmlInput.trim()) return;
+    setHtmlInput(formatMarkup(htmlInput, { indent: indentSize, mode: 'html' }));
   };
 
   const handleMinify = () => {
-    const minified = htmlInput
-      .replace(/>\s+</g, '><')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-    setHtmlInput(minified);
+    if (!htmlInput.trim()) return;
+    setHtmlInput(minifyMarkup(htmlInput, { mode: 'html' }));
   };
 
   const handleCopy = () => {
@@ -76,7 +32,7 @@ export default function HTMLFormatter() {
               <Code className="w-5 h-5 text-indigo-500" />
               <span>HTML Formatter</span>
             </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Format markup trees, clean spaces, and minify HTML text payloads.</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Format or minify HTML. Tags, attributes, comments and &lt;pre&gt;/&lt;textarea&gt;/&lt;script&gt;/&lt;style&gt; content are preserved exactly.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800 px-2 py-1 rounded-lg text-xs font-semibold">

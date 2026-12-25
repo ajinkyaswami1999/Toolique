@@ -21,6 +21,7 @@ import {
   Info,
   Zap
 } from 'lucide-react';
+import { insuranceIdv, IDV_SCHEDULE } from '../utils/tax/idv';
 
 // --- Types & Interfaces ---
 export type VehicleCategory = 'car' | 'bike' | 'truck' | 'taxi' | 'auto' | 'van' | 'ev';
@@ -60,7 +61,7 @@ export interface VehicleCategoryConfig {
   allowedFuelTypes: FuelType[];
 }
 
-export const VEHICLE_CATEGORIES: VehicleCategoryConfig[] = [
+const VEHICLE_CATEGORIES: VehicleCategoryConfig[] = [
   {
     id: 'car',
     label: 'Car / SUV',
@@ -379,6 +380,8 @@ export default function CarDepreciationCalculator() {
   const [customDepreciationRate, setCustomDepreciationRate] = useState<number>(15); // % annual for DBM
   const [depreciationMethod, setDepreciationMethod] = useState<DepreciationMethod>('standard_curve');
   const [currency, setCurrency] = useState('₹');
+  // Insurance IDV uses the vehicle's age in months (IRDAI / India Motor Tariff schedule) — separate from market value.
+  const [idvAgeMonths, setIdvAgeMonths] = useState<number | null>(null);
 
   // Condition & Usage Modifiers for Used Vehicle Evaluation
   const [odometerKm, setOdometerKm] = useState<number>(36000);
@@ -416,7 +419,8 @@ export default function CarDepreciationCalculator() {
   };
 
   // --- Depreciation Schedule Engine ---
-  // Standard IRDAI / Industry baseline schedule:
+  // Market-value estimate curve (industry/resale benchmark by category). This is NOT the IRDAI
+  // IDV schedule — see insuranceIdv() for insurance IDV.
   const getStandardDepreciationPct = (year: number, category: VehicleCategory): number => {
     if (year <= 0) return 0;
     
@@ -959,7 +963,7 @@ Generated via Toolique India (https://toolique.com/automobile/car-depreciation-c
                 onChange={(e) => setDepreciationMethod(e.target.value as DepreciationMethod)}
                 className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs font-semibold text-zinc-900 dark:text-white"
               >
-                <option value="standard_curve">Industry Standard Market Curve (IRDAI / Category Benchmarked)</option>
+                <option value="standard_curve">Market Value Estimate Curve (category resale benchmark)</option>
                 <option value="declining_balance">Declining Balance Method (DBM - Fixed Annual %)</option>
                 <option value="straight_line">Straight Line Method (SLM - Commercial Fleet)</option>
               </select>
@@ -1404,6 +1408,56 @@ Generated via Toolique India (https://toolique.com/automobile/car-depreciation-c
               </div>
             </div>
           )}
+
+          {/* Insurance IDV (IRDAI schedule) — kept separate from the market value estimate */}
+          {(() => {
+            const ageMonths = idvAgeMonths ?? vehicleAgeYears * 12;
+            const idv = insuranceIdv(originalPrice, ageMonths);
+            return (
+              <div className="p-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl space-y-3 text-xs">
+                <p className="font-bold text-zinc-900 dark:text-white">Insurance IDV (IRDAI depreciation schedule)</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="text-zinc-500">
+                    Vehicle age (months){' '}
+                    <input
+                      type="number"
+                      min={0}
+                      value={ageMonths}
+                      onChange={(e) => setIdvAgeMonths(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+                      className="w-20 ml-1 px-2 py-1 border border-zinc-200 dark:border-zinc-700 rounded-lg bg-transparent font-mono"
+                    />
+                  </label>
+                  <span className="text-zinc-500">Band: <strong>{idv.band}</strong></span>
+                </div>
+                <p className="text-zinc-700 dark:text-zinc-300">
+                  {idv.idv !== null ? (
+                    <>
+                      IDV ≈ <strong className="font-mono">{currency}{idv.idv.toLocaleString('en-IN')}</strong> (ex-showroom price less {idv.depreciationPct}%)
+                    </>
+                  ) : (
+                    'For vehicles older than 5 years, IDV is agreed between you and the insurer (often based on market value).'
+                  )}
+                </p>
+                <table className="w-full text-[11px]">
+                  <tbody>
+                    {IDV_SCHEDULE.map((b) => (
+                      <tr key={b.maxMonths} className="border-t border-zinc-100 dark:border-zinc-800">
+                        <td className="py-0.5 text-zinc-500">{b.label}</td>
+                        <td className="py-0.5 text-right font-mono">{b.pct}%</td>
+                      </tr>
+                    ))}
+                    <tr className="border-t border-zinc-100 dark:border-zinc-800">
+                      <td className="py-0.5 text-zinc-500">Above 5 years</td>
+                      <td className="py-0.5 text-right">Negotiated</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p className="text-[10px] text-zinc-400">
+                  IDV is what the insurer pays on total loss/theft; it is calculated on the ex-showroom price and differs from the resale (market) value estimate above.
+                </p>
+              </div>
+            );
+          })()}
 
           {/* Legal / Insurance Disclaimer */}
           <div className="p-4 bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/30 rounded-2xl flex items-start gap-3">

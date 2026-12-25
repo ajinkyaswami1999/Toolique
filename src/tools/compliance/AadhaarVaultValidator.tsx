@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import ComplianceDisclaimer from '../../components/compliance/ComplianceDisclaimer';
 import {
   Fingerprint,
   ShieldCheck,
@@ -70,6 +71,13 @@ export default function AadhaarVaultValidator() {
   const [aadhaarInput, setAadhaarInput] = useState<string>('3675 9834 6012');
   const [maskType, setMaskType] = useState<'spaced' | 'continuous' | 'asterisk'>('spaced');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  // Random reference key: never derived from the Aadhaar number.
+  const [referenceKey, setReferenceKey] = useState<string>(() => crypto.randomUUID());
+
+  const updateAadhaarInput = (value: string) => {
+    setAadhaarInput(value);
+    setReferenceKey(crypto.randomUUID());
+  };
 
   // Clean numeric string
   const cleanDigits = useMemo(() => {
@@ -93,25 +101,24 @@ export default function AadhaarVaultValidator() {
   // Masked Outputs
   const maskedOutputs = useMemo(() => {
     if (cleanDigits.length < 4) {
-      return { spaced: 'XXXX-XXXX-XXXX', continuous: 'XXXXXXXXXXXX', asterisk: '************' };
+      return { spaced: 'XXXX XXXX XXXX', continuous: 'XXXXXXXXXXXX', asterisk: '************' };
     }
     const last4 = cleanDigits.slice(-4);
     return {
-      spaced: `XXXX-XXXX-${last4}`,
+      spaced: `XXXX XXXX ${last4}`,
       continuous: `XXXXXXXX${last4}`,
       asterisk: `********${last4}`
     };
   }, [cleanDigits]);
 
-  // Simulated Aadhaar Data Vault (ADV) Reference Token
-  const vaultToken = useMemo(() => {
-    if (cleanDigits.length !== 12) return 'Enter valid 12-digit Aadhaar to simulate ADV token';
-    // Generate deterministic reference UUID representation
-    return `ADV-REF-${cleanDigits.slice(0, 4)}-${cleanDigits.slice(4, 8)}-${cleanDigits.slice(8)}`;
-  }, [cleanDigits]);
+  // Simulated Aadhaar Data Vault (ADV) reference key: a random UUID with no
+  // mathematical relationship to the Aadhaar number (it must not be derivable).
+  const vaultToken = cleanDigits.length === 12
+    ? `ADV-REF-${referenceKey}`
+    : 'Enter a 12-digit Aadhaar to simulate an ADV reference key';
 
   const handleCopy = (text: string, key: string) => {
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(null), 2000);
   };
@@ -120,11 +127,12 @@ export default function AadhaarVaultValidator() {
     // Generate a valid Verhoeff 12-digit sample (UIDAI test format)
     const base11 = '36759834601';
     const checkDigit = computeVerhoeffChecksumDigit(base11);
-    setAadhaarInput(`${base11}${checkDigit}`);
+    updateAadhaarInput(`${base11}${checkDigit}`);
   };
 
   return (
     <div className="space-y-8 text-left">
+      <ComplianceDisclaimer sources="UIDAI's Aadhaar Data Vault circular No. 11020/205/2017-UIDAI and the Aadhaar Act 2016. A checksum check does not confirm that an Aadhaar number exists or belongs to anyone" />
       {/* Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="saas-card p-6 space-y-3">
@@ -140,7 +148,7 @@ export default function AadhaarVaultValidator() {
             {validationResults.overallValid ? (
               <>
                 <CheckCircle2 className="w-6 h-6" />
-                <span>Valid Aadhaar Format</span>
+                <span>Checksum &amp; format OK</span>
               </>
             ) : (
               <>
@@ -150,14 +158,14 @@ export default function AadhaarVaultValidator() {
             )}
           </div>
           <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
-            Evaluates the mathematical Dihedral Group D5 checksum used by UIDAI central servers.
+            Checks length, first digit (2-9) and the Verhoeff checksum. It cannot confirm the number was issued.
           </p>
         </div>
 
         <div className="saas-card p-6 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black uppercase tracking-wider text-zinc-400">
-              Masked Output (Statutory)
+              Masked Output
             </span>
             <Lock className="w-4 h-4 text-indigo-500" />
           </div>
@@ -165,7 +173,7 @@ export default function AadhaarVaultValidator() {
             {maskedOutputs[maskType]}
           </div>
           <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
-            First 8 digits strictly masked; only last 4 visible under UIDAI Circular &amp; Supreme Court judgment.
+            First 8 digits masked; only the last 4 are visible, as in UIDAI's masked Aadhaar format.
           </p>
         </div>
 
@@ -180,7 +188,7 @@ export default function AadhaarVaultValidator() {
             {vaultToken}
           </div>
           <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
-            Stores an encrypted surrogate token in transactional DBs, isolating raw Aadhaar in HSM.
+            Random reference key (UUID) for business tables; the Aadhaar number itself stays encrypted in the vault. A new key is generated each time the input changes.
           </p>
         </div>
       </div>
@@ -214,7 +222,7 @@ export default function AadhaarVaultValidator() {
                   type="text"
                   maxLength={16}
                   value={aadhaarInput}
-                  onChange={(e) => setAadhaarInput(e.target.value)}
+                  onChange={(e) => updateAadhaarInput(e.target.value)}
                   placeholder="e.g. 3675 9834 6012"
                   className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-mono font-bold text-zinc-900 dark:text-white focus:outline-none focus:border-indigo-500 shadow-inner"
                 />
@@ -279,7 +287,7 @@ export default function AadhaarVaultValidator() {
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => setMaskType(m.id as any)}
+                      onClick={() => setMaskType(m.id as typeof maskType)}
                       className={`p-2 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${
                         maskType === m.id
                           ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 shadow-xs'
@@ -317,28 +325,28 @@ export default function AadhaarVaultValidator() {
 
             <div className="space-y-3 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
               <p>
-                Under UIDAI Circular <strong>11020/205/2017-UIDAI</strong>, any agency (AUA, KUA, Sub-AUA, Bank, NBFC, or Fintech) storing Aadhaar must strictly implement an <strong>Aadhaar Data Vault (ADV)</strong>:
+                Under UIDAI Circular <strong>11020/205/2017-UIDAI</strong>, entities permitted to collect and store Aadhaar numbers (e.g. AUAs / KUAs, Sub-AUAs and other permitted agencies) must store them in an <strong>Aadhaar Data Vault (ADV)</strong>. Key points (verify with the current circular):
               </p>
 
               <div className="space-y-2 p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800">
                 <div className="flex items-start gap-2">
                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0"></div>
                   <div>
-                    <strong className="text-zinc-900 dark:text-white">Strict Enclave Separation:</strong> Raw 12-digit Aadhaar numbers and e-KYC XML packages MUST be encrypted (AES-256) inside a dedicated, isolated server enclave.
+                    <strong className="text-zinc-900 dark:text-white">Separate encrypted vault:</strong> Aadhaar numbers and connected data (e.g. e-KYC XML) are stored encrypted in a separate, access-controlled vault.
                   </div>
                 </div>
 
                 <div className="flex items-start gap-2">
                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0"></div>
                   <div>
-                    <strong className="text-zinc-900 dark:text-white">Surrogate Reference Keys:</strong> All business and transactional database tables must only reference the customer via a random <code>Reference_Key</code> (UUID token).
+                    <strong className="text-zinc-900 dark:text-white">Reference keys:</strong> Business databases refer to the customer through a reference key that maps to the Aadhaar number only inside the vault and cannot be used to derive it.
                   </div>
                 </div>
 
                 <div className="flex items-start gap-2">
                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0"></div>
                   <div>
-                    <strong className="text-zinc-900 dark:text-white">FIPS 140-2 Level 3 HSM:</strong> Encryption keys must be stored in hardware security modules, not software configuration files.
+                    <strong className="text-zinc-900 dark:text-white">HSM key storage:</strong> Encryption keys are stored in a Hardware Security Module, not in software configuration files.
                   </div>
                 </div>
 

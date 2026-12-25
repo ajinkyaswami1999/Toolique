@@ -9,6 +9,11 @@ export type AuthorityType =
   | 'industrial_authority'
   | 'urban_local_body';
 
+/**
+ * Editorial coverage status. 'verified' = the governing bye-law for this jurisdiction has been
+ * identified and its public source cited by the editors; values remain compiled and indicative —
+ * NOT officially verified. Always verify with the local development authority.
+ */
 export type JurisdictionStatus = 'verified' | 'partially_verified' | 'coming_soon';
 
 export interface JurisdictionAuthority {

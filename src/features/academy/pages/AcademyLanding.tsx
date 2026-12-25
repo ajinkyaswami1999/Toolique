@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -28,6 +28,7 @@ import LucideIcon from '../../../components/LucideIcon';
 import { academyCategories } from '../data/categories';
 import { allQuestions } from '../data/questions/qa';
 import { useAcademyProgress } from '../hooks/useAcademyProgress';
+import { countSolvedInTrack, trackForQuestionId } from '../utils/trackIds';
 import type { Question } from '../types';
 
 import JoinVisualizer from '../components/JoinVisualizer';
@@ -60,7 +61,7 @@ export default function AcademyLanding() {
   // Filter questions based on query and filters
   const filteredQuestions = useMemo(() => {
     return allQuestions.filter((q: Question) => {
-      const qTrack = q.id.startsWith('sql') ? 'sql' : q.id.startsWith('py') ? 'python' : q.id.startsWith('js') ? 'javascript' : q.id.startsWith('react') ? 'react' : 'qa';
+      const qTrack = trackForQuestionId(q.id) ?? 'qa';
       
       if (selectedTrack !== 'all' && qTrack !== selectedTrack) {
         return false;
@@ -91,10 +92,10 @@ export default function AcademyLanding() {
   const allTopics = useMemo(() => Array.from(new Set(allQuestions.map((q: Question) => q.topic))), []);
 
   // Today's Daily Challenge pick (deterministic based on day of year)
-  const dailyChallenge = useMemo(() => {
+  const [dailyChallenge] = useState(() => {
     const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
     return allQuestions[dayOfYear % allQuestions.length] || allQuestions[0];
-  }, []);
+  });
 
   const isDailySolved = progress.completedQuestions.includes(dailyChallenge.id);
 
@@ -168,14 +169,14 @@ export default function AcademyLanding() {
   };
 
   // Restore backup data
-  const handleRestore = (event: any) => {
-    const file = event.target.files[0];
+  const handleRestore = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (e: any) => {
+    reader.onload = (e: ProgressEvent<FileReader>) => {
       try {
-        const parsed = JSON.parse(e.target.result);
+        const parsed = JSON.parse(String(e.target?.result ?? ""));
         if (parsed.progress) localStorage.setItem('toolique_academy_progress', parsed.progress);
         if (parsed.spacedRepetition) localStorage.setItem('toolique_spaced_repetition', parsed.spacedRepetition);
         showToast('Restore completed successfully! Reloading...');
@@ -422,7 +423,7 @@ export default function AcademyLanding() {
 
           <div className="shrink-0 w-full md:w-auto">
             {(() => {
-              const track = dailyChallenge.id.startsWith('sql') ? 'sql' : dailyChallenge.id.startsWith('py') ? 'python' : dailyChallenge.id.startsWith('js') ? 'javascript' : dailyChallenge.id.startsWith('react') ? 'react' : 'qa';
+              const track = trackForQuestionId(dailyChallenge.id) ?? 'qa';
               return (
                 <Link
                   to={`/academy/${track}/question/${dailyChallenge.slug}`}
@@ -647,7 +648,7 @@ export default function AcademyLanding() {
                   </div>
                   {filteredQuestions.length > 0 ? (
                     filteredQuestions.map(q => {
-                      const track = q.id.startsWith('sql') ? 'sql' : q.id.startsWith('py') ? 'python' : q.id.startsWith('js') ? 'javascript' : q.id.startsWith('react') ? 'react' : 'qa';
+                      const track = trackForQuestionId(q.id) ?? 'qa';
                       const isSolved = progress.completedQuestions.includes(q.id);
 
                       return (
@@ -712,7 +713,7 @@ export default function AcademyLanding() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {academyCategories.map((cat) => {
-                  const solvedCount = progress.completedQuestions.filter(id => id.startsWith(cat.id)).length;
+                  const solvedCount = countSolvedInTrack(progress.completedQuestions, cat.id);
                   const isTrackSoon = cat.id !== 'sql' && cat.id !== 'python' && cat.id !== 'javascript' && cat.id !== 'react' && cat.id !== 'qa';
                   const theme = getTrackColor(cat.id);
 

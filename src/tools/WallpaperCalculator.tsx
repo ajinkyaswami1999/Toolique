@@ -1,29 +1,31 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Compass, Copy, Check, RotateCcw } from 'lucide-react';
 import { getStoredArchRates, saveStoredArchRates, DEFAULT_ARCH_RATES } from '../data/civilRatesData';
 import MaterialTrendGraph from '../components/MaterialTrendGraph';
+import { METERS_PER_FOOT, MM_PER_INCH, SQFT_PER_SQM } from '../utils/civilMath';
+
+type WpUnit = 'feet' | 'meters';
+type RollPreset = 'standard' | 'large' | 'custom';
+
+// Roll presets in display units: feet mode → length ft, width in, repeat in; metric → m, cm, cm
+const ROLL_PRESETS: Record<Exclude<RollPreset, 'custom'>, Record<WpUnit, { length: number; width: number; repeat: number }>> = {
+  standard: { feet: { length: 33, width: 21, repeat: 12 }, meters: { length: 10, width: 53, repeat: 30 } },
+  large: { feet: { length: 33, width: 41, repeat: 18 }, meters: { length: 10, width: 106, repeat: 45 } },
+};
+
+/** Trim allowance added to each drop (top + bottom), ~100 mm — standard hanging practice. */
+const TRIM_ALLOWANCE_M = 0.1;
 
 export default function WallpaperCalculator() {
-  const [unit, setUnit] = useState<'feet' | 'meters'>('feet');
+  const [unit, setUnit] = useState<WpUnit>('feet');
   const [wallWidth, setWallWidth] = useState<number>(15); // Width of the wall
   const [wallHeight, setWallHeight] = useState<number>(10); // Height of the wall
-  const [rollPreset, setRollPreset] = useState<'standard' | 'large' | 'custom'>('standard');
-  const [rollLength, setRollLength] = useState<number>(33); // feet
-  const [rollWidth, setRollWidth] = useState<number>(21); // inches
-  const [patternRepeat, setPatternRepeat] = useState<number>(12); // inches (0 for solid/no repeat)
+  const [rollPreset, setRollPreset] = useState<RollPreset>('standard');
+  const [rollLength, setRollLength] = useState<number>(33); // feet (or m)
+  const [rollWidth, setRollWidth] = useState<number>(21); // inches (or cm)
+  const [patternRepeat, setPatternRepeat] = useState<number>(12); // inches (or cm); 0 = no repeat
   const [copied, setCopied] = useState<boolean>(false);
   const [prices, setPrices] = useState(getStoredArchRates());
-
-  const [results, setResults] = useState({
-    wallArea: 0,
-    rollArea: 0,
-    netRolls: 0,
-    wastePercentage: 0,
-    totalRolls: 0,
-    materialCost: 0,
-    laborCost: 0,
-    totalCost: 0,
-  });
 
   // Sync rates via storage
   useEffect(() => {
@@ -34,72 +36,74 @@ export default function WallpaperCalculator() {
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
-  // Manage Presets
-  useEffect(() => {
-    if (unit === 'feet') {
-      if (rollPreset === 'standard') {
-        setRollLength(33); // 33 feet
-        setRollWidth(21); // 21 inches
-        setPatternRepeat(12); // 12 inches
-      } else if (rollPreset === 'large') {
-        setRollLength(33); // 33 feet
-        setRollWidth(41); // 41 inches
-        setPatternRepeat(18); // 18 inches
-      }
+  const applyPreset = (preset: RollPreset, forUnit: WpUnit = unit) => {
+    setRollPreset(preset);
+    if (preset === 'custom') return;
+    const p = ROLL_PRESETS[preset][forUnit];
+    setRollLength(p.length);
+    setRollWidth(p.width);
+    setPatternRepeat(p.repeat);
+  };
+
+  // Switching units converts every entered value (wall, roll and pattern repeat)
+  const changeUnit = (next: WpUnit) => {
+    if (next === unit) return;
+    const toMetric = next === 'meters';
+    const len = (v: number) => Number((toMetric ? v * METERS_PER_FOOT : v / METERS_PER_FOOT).toFixed(2)); // ft ↔ m
+    const small = (v: number) => Number((toMetric ? (v * MM_PER_INCH) / 10 : (v * 10) / MM_PER_INCH).toFixed(1)); // in ↔ cm
+    setWallWidth(len(wallWidth));
+    setWallHeight(len(wallHeight));
+    setUnit(next);
+    if (rollPreset === 'custom') {
+      setRollLength(len(rollLength));
+      setRollWidth(small(rollWidth));
+      setPatternRepeat(small(patternRepeat));
     } else {
-      // Metric
-      if (rollPreset === 'standard') {
-        setRollLength(10); // 10 meters
-        setRollWidth(53); // 53 cm
-        setPatternRepeat(30); // 30 cm
-      } else if (rollPreset === 'large') {
-        setRollLength(10); // 10 meters
-        setRollWidth(106); // 106 cm
-        setPatternRepeat(45); // 45 cm
-      }
+      applyPreset(rollPreset, next);
     }
-  }, [rollPreset, unit]);
+  };
 
-  useEffect(() => {
-    const wallArea = wallWidth * wallHeight; // sq ft or sq m
-    let rollArea = 0; // sq ft or sq m
-    let repeatWasteFactor = 0;
+  // Strip (drop) method: drops per roll × strips across the wall
+  const results = useMemo(() => {
+    const empty = { wallArea: 0, rollArea: 0, netRolls: 0, wastePercentage: 0, totalRolls: 0, materialCost: 0, laborCost: 0, totalCost: 0, stripsNeeded: 0, dropsPerRoll: 0, valid: false };
+    const isFt = unit === 'feet';
+    const wallWM = isFt ? wallWidth * METERS_PER_FOOT : wallWidth;
+    const wallHM = isFt ? wallHeight * METERS_PER_FOOT : wallHeight;
+    const rollLenM = isFt ? rollLength * METERS_PER_FOOT : rollLength;
+    const rollWidM = isFt ? (rollWidth * MM_PER_INCH) / 1000 : rollWidth / 100;
+    const repeatM = Math.max(0, isFt ? (patternRepeat * MM_PER_INCH) / 1000 : patternRepeat / 100);
+    if (![wallWM, wallHM, rollLenM, rollWidM].every((v) => Number.isFinite(v) && v > 0)) return empty;
 
-    if (unit === 'feet') {
-      // rollLength is in feet, rollWidth is in inches
-      rollArea = (rollLength * rollWidth) / 12; // sq ft
-      // Pattern repeat waste: standard estimate
-      repeatWasteFactor = patternRepeat > 0 ? (patternRepeat / 12) * 0.15 : 0.08;
-    } else {
-      // rollLength is in meters, rollWidth is in cm
-      rollArea = (rollLength * rollWidth) / 100; // sq m
-      repeatWasteFactor = patternRepeat > 0 ? (patternRepeat / 100) * 0.15 : 0.08;
-    }
+    // Each drop is the wall height rounded up to a whole pattern repeat, plus trim allowance
+    const dropM = (repeatM > 0 ? Math.ceil(wallHM / repeatM - 1e-9) * repeatM : wallHM) + TRIM_ALLOWANCE_M;
+    const dropsPerRoll = Math.floor(rollLenM / dropM);
+    if (dropsPerRoll < 1) return { ...empty, dropsPerRoll: 0 };
+    const stripsNeeded = Math.ceil(wallWM / rollWidM - 1e-9);
+    const totalRolls = Math.ceil(stripsNeeded / dropsPerRoll);
 
-    if (rollArea <= 0 || wallArea <= 0) return;
+    const wallAreaM2 = wallWM * wallHM;
+    const rollAreaM2 = rollLenM * rollWidM;
+    const areaFactor = isFt ? SQFT_PER_SQM : 1;
+    const wastePercentage = Math.max(0, Math.round((1 - wallAreaM2 / (totalRolls * rollAreaM2)) * 100));
 
-    const netRolls = wallArea / rollArea;
-    // Gross rolls required incorporates the waste factor for patterns
-    const totalRolls = Math.ceil(netRolls * (1 + repeatWasteFactor));
-    const wastePercentage = Math.round(repeatWasteFactor * 100);
-
-    // Calculate costs
     const rollPrice = prices.wallpaper || DEFAULT_ARCH_RATES.wallpaper;
     const laborPrice = prices.wallpaperLabor || DEFAULT_ARCH_RATES.wallpaperLabor;
     const materialCost = totalRolls * rollPrice;
     const laborCost = totalRolls * laborPrice;
-    const totalCost = materialCost + laborCost;
 
-    setResults({
-      wallArea: Number(wallArea.toFixed(2)),
-      rollArea: Number(rollArea.toFixed(2)),
-      netRolls: Number(netRolls.toFixed(2)),
+    return {
+      wallArea: Number((wallAreaM2 * areaFactor).toFixed(2)),
+      rollArea: Number((rollAreaM2 * areaFactor).toFixed(2)),
+      netRolls: Number((wallAreaM2 / rollAreaM2).toFixed(2)),
       wastePercentage,
       totalRolls,
       materialCost: Math.round(materialCost),
       laborCost: Math.round(laborCost),
-      totalCost: Math.round(totalCost),
-    });
+      totalCost: Math.round(materialCost + laborCost),
+      stripsNeeded,
+      dropsPerRoll,
+      valid: true,
+    };
   }, [wallWidth, wallHeight, rollLength, rollWidth, patternRepeat, prices, unit]);
 
   const handlePriceChange = (key: keyof typeof DEFAULT_ARCH_RATES, val: number) => {
@@ -120,7 +124,8 @@ Roll Specification: ${rollLength} x ${rollWidth} ${rollDimUnit} Preset: ${rollPr
 Pattern Repeat    : ${patternRepeat} ${unit === 'feet' ? 'inches' : 'cm'}
 ----------------------------------------
 Net Rolls Needed  : ${results.netRolls}
-Wastage Allowance : ${results.wastePercentage}%
+Strips / Drops    : ${results.stripsNeeded} strips, ${results.dropsPerRoll} drops per roll
+Resulting Waste   : ${results.wastePercentage}%
 Total Rolls Req   : ${results.totalRolls}
 ----------------------------------------
 Wallpaper Rolls   : ₹${results.materialCost.toLocaleString('en-IN')} (at ₹${prices.wallpaper}/roll)
@@ -136,7 +141,8 @@ Calculated based on standard wall pattern alignment norms.`;
   const handleReset = () => {
     setWallWidth(15);
     setWallHeight(10);
-    setRollPreset('standard');
+    setUnit('feet');
+    applyPreset('standard', 'feet');
     const defaults = DEFAULT_ARCH_RATES;
     setPrices(defaults);
     saveStoredArchRates(defaults);
@@ -163,8 +169,7 @@ Calculated based on standard wall pattern alignment norms.`;
               <div className="flex rounded-lg bg-zinc-100 dark:bg-zinc-800 p-0.5 text-xs font-bold border border-zinc-200/40 dark:border-zinc-700/60">
                 <button
                   onClick={() => {
-                    setUnit('feet');
-                    setRollPreset('standard');
+                    changeUnit('feet');
                   }}
                   className={`px-2 py-1 rounded-md transition ${unit === 'feet' ? 'bg-white dark:bg-zinc-700 text-violet-600 shadow-sm' : 'text-slate-400'}`}
                 >
@@ -172,8 +177,7 @@ Calculated based on standard wall pattern alignment norms.`;
                 </button>
                 <button
                   onClick={() => {
-                    setUnit('meters');
-                    setRollPreset('standard');
+                    changeUnit('meters');
                   }}
                   className={`px-2 py-1 rounded-md transition ${unit === 'meters' ? 'bg-white dark:bg-zinc-700 text-violet-600 shadow-sm' : 'text-slate-400'}`}
                 >
@@ -223,7 +227,7 @@ Calculated based on standard wall pattern alignment norms.`;
             </label>
             <div className="grid grid-cols-3 gap-2">
               <button
-                onClick={() => setRollPreset('standard')}
+                onClick={() => applyPreset('standard')}
                 className={`px-2 py-1.5 rounded-lg text-xs font-bold border transition ${
                   rollPreset === 'standard'
                     ? 'border-violet-500 bg-violet-500/5 text-violet-600 dark:text-violet-400'
@@ -233,7 +237,7 @@ Calculated based on standard wall pattern alignment norms.`;
                 Standard Roll
               </button>
               <button
-                onClick={() => setRollPreset('large')}
+                onClick={() => applyPreset('large')}
                 className={`px-2 py-1.5 rounded-lg text-xs font-bold border transition ${
                   rollPreset === 'large'
                     ? 'border-violet-500 bg-violet-500/5 text-violet-600 dark:text-violet-400'
@@ -380,7 +384,9 @@ Calculated based on standard wall pattern alignment norms.`;
 
           <div className="mt-8 pt-4 border-t border-zinc-150 dark:border-zinc-800/60 text-[10px] text-zinc-450 dark:text-zinc-550 leading-relaxed">
             <p>
-              A standard wallpaper roll covers approximately 57 sq ft. Wastage calculations accommodate standard repeats.
+              {results.valid
+                ? `Strip method: each drop = wall height rounded up to the pattern repeat + ~100 mm trim; ${results.stripsNeeded} strips needed, ${results.dropsPerRoll} drop(s) per roll. Openings are not deducted.`
+                : 'The roll is shorter than one drop (wall height + pattern + trim) or an input is zero — check the dimensions.'}
             </p>
           </div>
         </div>

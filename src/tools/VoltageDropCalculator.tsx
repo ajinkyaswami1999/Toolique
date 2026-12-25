@@ -29,7 +29,7 @@ export interface StandardConductorProfile {
   rAluminum20: number; // Ohm/km at 20C
 }
 
-export const CABLE_PROFILES: StandardConductorProfile[] = [
+const CABLE_PROFILES: StandardConductorProfile[] = [
   { sizeMm2: 1.0, awgEquivalent: '18 AWG', rCopper20: 18.1, rAluminum20: 29.5 },
   { sizeMm2: 1.5, awgEquivalent: '16 AWG', rCopper20: 12.1, rAluminum20: 19.7 },
   { sizeMm2: 2.5, awgEquivalent: '14 AWG', rCopper20: 7.41, rAluminum20: 12.1 },
@@ -214,7 +214,7 @@ export default function VoltageDropCalculator() {
     const cosPhi = phase === 'dc' ? 1.0 : powerFactor;
     const sinPhi = phase === 'dc' ? 0.0 : Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi));
 
-    let vDrop = 0;
+    let vDrop: number;
     if (phase === 'dc') {
       vDrop = 2 * current * rTotalOhms;
     } else if (phase === '1phase') {
@@ -306,7 +306,7 @@ export default function VoltageDropCalculator() {
       inrushDrop,
       inrushDropPercent,
       startingTerminalVolts,
-      isSevereDip: inrushDropPercent > 15 // >15% causes contactor drops or motor stall
+      isSevereDip: inrushDropPercent > 15 // rule of thumb: >15% starting dip risks contactor drop-out / stall (not a code limit)
     };
   }, [calculationResults.vDrop, current, motorFlaAmps, inrushMultiplier, voltage]);
 
@@ -364,7 +364,8 @@ TOOLIQUE VOLTAGE DROP ENGINEERING REPORT
 - Total Conductor Reactance (X): ${res.xTotalOhms.toFixed(4)} Ω
 - Active Conductor Heat Loss (I²R): ${res.powerLossWatts.toFixed(1)} W
 - Max Allowable Distance for ${targetMaxDropPercent}% Drop: ${res.maxDistanceMeters.toFixed(1)} m (${res.maxDistanceFeet.toFixed(0)} ft)
-- Code Compliance: ${res.vDropPercent <= 3.0 ? 'PASSED NEC/IS Branch Target (<3.0%)' : res.vDropPercent <= 5.0 ? 'PASSED Feeder Limit (<5.0%)' : 'FAILED - Excessive Drop (>5.0%)'}
+- Code Compliance: ${res.vDropPercent <= 3.0 ? 'Within 3% (typical limit for lighting circuits)' : res.vDropPercent <= 5.0 ? 'Within 5% (typical limit for other / power circuits); exceeds 3% lighting guidance' : 'Exceeds 5% typical limit - upsize conductor or shorten run'}
+- Basis: IEC 60364-5-52 Annex G / IS 732 guidance (3% lighting, 5% other uses, from origin of installation). Indicative only - consult a licensed electrician.
 ===================================================`;
 
     navigator.clipboard.writeText(summary);
@@ -430,7 +431,7 @@ TOOLIQUE VOLTAGE DROP ENGINEERING REPORT
                 <Zap className="w-3 h-3 fill-current" /> AEO Voltage Drop Insights
               </span>
               <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
-                NEC 210.19(A) / IS 732 / BS 7671 Criteria
+                IEC 60364-5-52 / IS 732 guidance: 3% lighting · 5% other
               </span>
             </div>
             <div className="text-sm font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-2 flex-wrap">
@@ -753,7 +754,7 @@ TOOLIQUE VOLTAGE DROP ENGINEERING REPORT
                   Voltage Drop Compliance
                 </span>
                 <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${calculationResults.vDropPercent <= 3.0 ? 'bg-emerald-500 text-white' : calculationResults.vDropPercent <= 5.0 ? 'bg-amber-500 text-white' : 'bg-red-500 text-white'}`}>
-                  {calculationResults.vDropPercent <= 3.0 ? '✓ Safe (<3% NEC Branch)' : calculationResults.vDropPercent <= 5.0 ? '⚠ Acceptable (<5% Feeder)' : '✕ Critical (>5% Limit)'}
+                  {calculationResults.vDropPercent <= 3.0 ? '✓ ≤3% (OK for lighting)' : calculationResults.vDropPercent <= 5.0 ? '⚠ ≤5% (OK for power, not lighting)' : '✕ >5% (exceeds typical limit)'}
                 </span>
               </div>
 
@@ -785,8 +786,8 @@ TOOLIQUE VOLTAGE DROP ENGINEERING REPORT
                 </div>
                 <div className="flex justify-between text-[10px] text-zinc-400 font-mono">
                   <span>0% (Ideal)</span>
-                  <span>3% (NEC Target)</span>
-                  <span>5% (Max Limit)</span>
+                  <span>3% (Lighting)</span>
+                  <span>5% (Other circuits)</span>
                 </div>
               </div>
 
@@ -861,8 +862,8 @@ TOOLIQUE VOLTAGE DROP ENGINEERING REPORT
                 >
                   <option value="1.0">1.0% (Ultra Strict)</option>
                   <option value="2.0">2.0% (Solar / Data Center)</option>
-                  <option value="3.0">3.0% (NEC Branch Standard)</option>
-                  <option value="5.0">5.0% (Feeder Max Limit)</option>
+                  <option value="3.0">3.0% (Lighting circuits)</option>
+                  <option value="5.0">5.0% (Other / power circuits)</option>
                 </select>
               </div>
             </div>
@@ -894,7 +895,7 @@ TOOLIQUE VOLTAGE DROP ENGINEERING REPORT
                     const sinPhi = phase === 'dc' ? 0.0 : Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi));
                     const factor = phase === '3phase' ? Math.sqrt(3) : 2;
 
-                    let dropV = phase === 'dc'
+                    const dropV = phase === 'dc'
                       ? 2 * current * rTotal
                       : factor * current * (rTotal * cosPhi + xTotal * sinPhi);
                     const dropPct = (dropV / voltage) * 100;
@@ -1098,7 +1099,7 @@ TOOLIQUE VOLTAGE DROP ENGINEERING REPORT
 
               <div className="p-3.5 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 rounded-xl text-xs text-blue-800 dark:text-blue-300 space-y-1">
                 <span className="font-bold">Transient Stability Warning:</span>
-                <p>If transient terminal voltage drops below 80% (dip &gt; 20%), contactors may release, controls may reset, and induction motors may stall without reaching synchronous speed.</p>
+                <p>Rule of thumb (not a code limit): starting dips above ~15% at the motor terminals (≈10% where lighting or sensitive electronics share the supply) can make contactors release, controls reset and motors stall. Steady-state running drop should still stay within the 3% (lighting) / 5% (other) guidance of IEC 60364-5-52 / IS 732. Indicative only — consult a licensed electrician.</p>
               </div>
             </div>
           </div>
@@ -1219,6 +1220,13 @@ TOOLIQUE VOLTAGE DROP ENGINEERING REPORT
           </div>
         </div>
       )}
+
+      <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 rounded-xl p-3">
+        <strong>Basis &amp; disclaimer:</strong> Typical voltage-drop limits are 3% for lighting and 5% for other uses,
+        measured from the origin of the installation (IEC 60364-5-52 Annex G; IS 732 guidance). Results use tabulated
+        conductor resistance/reactance and simplified temperature correction. Figures are indicative — verify against
+        manufacturer data and IS 732 / IS 3961 and consult a licensed electrician before installation.
+      </p>
     </div>
   );
 }

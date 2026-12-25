@@ -7,8 +7,8 @@ export const complianceTools: Tool[] = [
     name: 'Biometric Device Tester & UIDAI RD Service Diagnostics (L0 & L1)',
     category: 'uidai-aadhaar',
     shortDescription: 'Test Aadhaar biometric fingerprint and iris scanners (Mantra, Morpho, Startek, SecuGen, Precision), verify RD Service loopback connectivity on Windows 10/11, test capture in Production & Pre-Production (P/PP), and troubleshoot UIDAI errors.',
-    metaTitle: 'Mantra & Morpho RD Service Test Online | UIDAI L1/L0 Biometric Device Tester',
-    metaDescription: 'Free online Mantra (MFS110 L1 / MFS100), Morpho (MSO 1300 E3), Startek & SecuGen RD Service tester for Windows 10/11 & Android. Check loopback ports 11100–11105, test capture in P/PP environment, resolve Error 1140, 720, 1001, and verify STQC L1 certification for AePS, PM-KISAN & eKYC.',
+    metaTitle: "RD Service Test Online: Mantra, Morpho L1 Tester",
+    metaDescription: "Test Mantra, Morpho, Startek and SecuGen RD Service on ports 11100-11105, run P/PP captures and troubleshoot common biometric device errors in your browser.",
     keywords: [
       'Mantra RD service test online',
       'Morpho RD service test page online',
@@ -38,7 +38,7 @@ export const complianceTools: Tool[] = [
       'Click "Run All Diagnostics" or "Trigger Biometric Capture" to test RD Service connectivity, USB detection, and sensor response.',
       'Use the Interactive Port Matrix Radar (11100–11105) to detect active daemons and verify socket latency.',
       'Review real-time Pass, Fail, Inconclusive, and Skipped badges, and inspect protocol XML telemetry or troubleshooting steps.',
-      'Click "Export Health Report" to copy or print a verified hardware diagnostic certificate for banking support.'
+      'Click "Export Health Report" to copy or print a diagnostic report for banking support.'
     ],
     faqs: [
       {
@@ -117,7 +117,7 @@ export const complianceTools: Tool[] = [
       },
       {
         title: 'Privacy and Zero-Retention Architecture: Protecting Citizen Biometric Data',
-        content: 'In strict alignment with the Digital Personal Data Protection (DPDP) Act 2023 and UIDAI Information Security Regulations, Toolique does not capture, store, log, or forward biometric information. The Biometric Device Tester is strictly designed for hardware health checks, driver verification, port reachability audits, and technician troubleshooting. Biometric capture is intentionally locked in this stage to guarantee complete user privacy and compliance.'
+        content: 'In strict alignment with the Digital Personal Data Protection (DPDP) Act 2023 and UIDAI Information Security Regulations, Toolique does not capture, store, log, or forward biometric information. The Biometric Device Tester is strictly designed for hardware health checks, driver verification, port reachability audits, and technician troubleshooting. Biometric capture is intentionally locked in this stage to protect user privacy.'
       }
     ]
   },
@@ -126,9 +126,9 @@ export const complianceTools: Tool[] = [
     slug: 'dpdp-readiness-evaluator',
     name: 'DPDP Act 2023 Readiness Evaluator & SDF Assessment',
     category: 'dpdp-privacy',
-    shortDescription: 'Assess enterprise compliance with the Digital Personal Data Protection (DPDP) Act 2023, calculate Significant Data Fiduciary (SDF) status under Section 10, simulate Section 33 statutory penalties up to ₹250 Crores, and generate Section 5 bilingual consent notices.',
-    metaTitle: 'DPDP Act 2023 Readiness Evaluator & SDF Assessment | Toolique',
-    metaDescription: 'Free DPDP Act 2023 readiness assessment tool. Audit enterprise data governance across 8 statutory pillars, determine Significant Data Fiduciary (SDF) status, simulate DPDP penalties up to ₹250 Cr, and draft Section 5 consent notices.',
+    shortDescription: 'Assess enterprise compliance with the Digital Personal Data Protection (DPDP) Act 2023, review factors relevant to Significant Data Fiduciary (SDF) notification under Section 10 (only the Central Government notifies SDFs), see Schedule penalty ceilings, and draft a Section 5 notice.',
+    metaTitle: "DPDP Act 2023 Readiness Self-Assessment | Toolique",
+    metaDescription: "Self-assess DPDP Act 2023 readiness: notice, consent, safeguards, breach intimation, children's data and rights, with SDF factors and Schedule penalty ceilings.",
     keywords: [
       'DPDP Act 2023',
       'Digital Personal Data Protection Act India',
@@ -145,7 +145,7 @@ export const complianceTools: Tool[] = [
     howToUse: [
       'Review the 8 statutory DPDP compliance pillars and mark the implementation status of each obligation in your organization.',
       'Navigate to the "Significant Data Fiduciary (SDF) Calculator" tab to evaluate volume, sensitivity, and systemic risk criteria under Section 10.',
-      'Use the "Section 33 Penalty Simulator" to calculate statutory financial exposures (up to ₹250 Crores per breach incident) based on severity factors.',
+      'Use the penalty panel to see which Schedule items (maximum penalties) your facts may engage. The Board decides any actual penalty.',
       'Open the "Section 5 Consent Notice Generator" to configure data processing purposes, DPO contacts, and grievance mechanisms in itemized, bilingual format.',
       'Export the complete Readiness Audit Report and copy the generated Consent Notice directly into your production application.'
     ],
@@ -160,7 +160,7 @@ export const complianceTools: Tool[] = [
       },
       {
         question: 'What are the maximum statutory penalties under DPDP Section 33?',
-        answer: 'The Schedule to Section 33 of the DPDP Act sets significant monetary penalties based on violation category: Failure to take reasonable security safeguards to prevent a personal data breach carries a penalty up to ₹250 Crores; Failure to notify the Board and affected data principals of a breach carries up to ₹200 Crores; Non-compliance with additional obligations regarding children\'s data carries up to ₹200 Crores; Non-compliance with SDF obligations carries up to ₹150 Crores.'
+        answer: 'The Schedule to Section 33 of the DPDP Act sets significant monetary penalties based on violation category: Failure to take reasonable security safeguards to prevent a personal data breach carries a penalty up to ₹250 Crores; Failure to notify the Board and affected data principals of a breach carries up to ₹200 Crores; Non-compliance with additional obligations regarding children\'s data carries up to ₹200 Crores; Non-compliance with SDF obligations carries up to ₹150 Crores; breach of Data Principal duties up to ₹10,000; breach of any other provision (residual, item 7) up to ₹50 Crores. These are maximums; the Board fixes the amount under Section 33(2).'
       },
       {
         question: 'What are the mandatory elements of a Section 5 Consent Notice?',
@@ -182,7 +182,7 @@ export const complianceTools: Tool[] = [
       },
       {
         title: 'Statutory Penalty Enforcement Mechanism under Section 33',
-        content: 'The Data Protection Board of India is empowered to adjudicate complaints, order inquiries, issue directions, and impose monetary penalties up to ₹250 Crores per violation. In determining penalty quantum, the Board evaluates the nature, gravity, and duration of the breach, the type of data affected, repetitive nature of infractions, degree of financial gain or loss avoided, and whether the fiduciary took timely mitigation and notification actions.'
+        content: 'The Data Protection Board of India is empowered to adjudicate complaints, order inquiries, issue directions, and impose monetary penalties up to the maximum in the Schedule (highest: ₹250 Crores, item 1). In determining penalty quantum, the Board evaluates the nature, gravity, and duration of the breach, the type of data affected, repetitive nature of infractions, degree of financial gain or loss avoided, and whether the fiduciary took timely mitigation and notification actions.'
       },
       {
         title: 'Section 5 Notice Architecture and Eighth Schedule Multi-Lingual Delivery',
@@ -196,8 +196,8 @@ export const complianceTools: Tool[] = [
     name: 'RBI Digital Lending Guidelines & FLDG Compliance Checker',
     category: 'rbi-financial',
     shortDescription: 'Audit FinTech and Lending Service Provider (LSP) compliance with the RBI Digital Lending Guidelines (DLG), calculate the statutory 5% First Loss Default Guarantee (FLDG) portfolio cap, and compute transparent Key Fact Statement (KFS) True APR.',
-    metaTitle: 'RBI Digital Lending Guidelines & FLDG Compliance Checker | Toolique',
-    metaDescription: 'Audit FinTech & RE operations against RBI Digital Lending Guidelines. Calculate FLDG 5% portfolio limits, verify direct escrow disbursement routing, and compute Key Fact Statement (KFS) True APR.',
+    metaTitle: "RBI Digital Lending Checker & KFS APR | Toolique",
+    metaDescription: "Self-check against the RBI (Digital Lending) Directions, 2025: DLG 5% cap, fund flow, cooling-off, and KFS APR computed by the IRR of actual cash flows.",
     keywords: [
       'RBI Digital Lending Guidelines',
       'FLDG calculator',
@@ -213,7 +213,7 @@ export const complianceTools: Tool[] = [
     icon: 'Landmark',
     howToUse: [
       'Navigate to the "DLG Compliance Checklist" to audit operations across direct fund disbursement, borrower consent, privacy, and grievance redressal.',
-      'Open the "5% FLDG Portfolio Calculator" and enter the total outstanding loan portfolio to calculate maximum permissible guarantee exposure under the June 2023 circular.',
+      'Open the "5% FLDG Portfolio Calculator" and enter the total outstanding loan portfolio to calculate maximum permissible DLG exposure (5% of the loan portfolio) under the RBI (Digital Lending) Directions, 2025.',
       'Check guarantee structures against RBI guidelines: Fixed Deposit lien, Bank Guarantee, or cash margin held with the lending RE.',
       'Use the "KFS True APR Calculator" to compute the annualized all-inclusive borrowing cost, incorporating processing fees, verification charges, insurance, and statutory taxes.',
       'Export the generated DLG Audit Sheet and KFS APR Breakdown for credit committees, internal audit, and statutory RBI inspections.'
@@ -247,7 +247,7 @@ export const complianceTools: Tool[] = [
       },
       {
         title: 'Statutory 5% FLDG Ceiling and Risk Underwriting Restrictions',
-        content: 'The RBI circular on Default Loss Guarantee (DLG) issued on June 8, 2023 formalized risk-sharing arrangements between REs and FinTech LSPs. The total contractual guarantee exposure is capped strictly at 5% of the outstanding portfolio. Implicit or unbacked guarantees are prohibited, and REs must verify invocation timelines, capital adequacy recognition, and credit bureau reporting under individual borrower identifiers.'
+        content: 'The RBI circular on Default Loss Guarantee (DLG) issued on June 8, 2023 formalized risk-sharing arrangements between REs and FinTech LSPs. DLG cover is capped at 5% of the amount of the loan portfolio. These provisions now sit in the RBI (Digital Lending) Directions, 2025 (8 May 2025), which repealed the 2022 digital lending and 2023 DLG guidelines.'
       },
       {
         title: 'Annual Percentage Rate (APR) Transparency in Key Fact Statements',
@@ -264,9 +264,9 @@ export const complianceTools: Tool[] = [
     slug: 'aadhaar-data-vault-validator',
     name: 'UIDAI Aadhaar Data Vault & Verhoeff Checksum Validator',
     category: 'uidai-aadhaar',
-    shortDescription: 'Validate 12-digit Aadhaar numbers using the official UIDAI Dihedral D5 Verhoeff checksum algorithm, format statutory masked Aadhaar (XXXX-XXXX-1234), and simulate Aadhaar Data Vault (ADV) surrogate tokenization with zero server storage.',
-    metaTitle: 'UIDAI Aadhaar Data Vault & Verhoeff Checksum Validator | Toolique',
-    metaDescription: 'Validate Aadhaar numbers with the official Verhoeff D5 dihedral algorithm, generate masked Aadhaar (XXXX-XXXX-1234), and simulate Aadhaar Data Vault (ADV) tokenization with zero server retention.',
+    shortDescription: 'Validate 12-digit Aadhaar numbers using the official UIDAI Dihedral D5 Verhoeff checksum algorithm, format masked Aadhaar (XXXX XXXX 1234), and simulate a random Aadhaar Data Vault (ADV) reference key, all in your browser.',
+    metaTitle: "Aadhaar Verhoeff Checker & Data Vault Guide | Toolique",
+    metaDescription: "Check Aadhaar format and Verhoeff checksum, mask to XXXX XXXX 1234, and simulate a random Aadhaar Data Vault reference key. Runs in your browser.",
     keywords: [
       'Aadhaar validator',
       'Verhoeff algorithm Aadhaar',
@@ -283,7 +283,7 @@ export const complianceTools: Tool[] = [
     howToUse: [
       'Enter or paste a 12-digit Aadhaar number into the validator input.',
       'The engine immediately runs the official Dihedral Group D5 Verhoeff checksum algorithm to verify structural and mathematical validity.',
-      'View the real-time Masked Aadhaar format (XXXX-XXXX-1234) required for public storage and display under UIDAI regulations.',
+      'View the masked Aadhaar format (XXXX XXXX 1234), where only the last 4 digits are visible.',
       'Navigate to the "Aadhaar Data Vault (ADV)" tab to simulate surrogate token generation (UUIDv4 ADV Reference Key) and inspect vault encryption specifications.',
       'Explore UIDAI compliance guidelines regarding Hardware Security Modules (HSM), AES-256 key management, and statutory audit readiness.'
     ],
@@ -298,11 +298,11 @@ export const complianceTools: Tool[] = [
       },
       {
         question: 'What is the legal mandate for Masked Aadhaar?',
-        answer: 'Under UIDAI regulations and RBI/IRDAI KYC circulars, entities that are not permitted to retain raw Aadhaar numbers must redact or mask the first 8 digits of the Aadhaar number, leaving only the last 4 digits visible (formatted as XXXX-XXXX-1234). Storing unmasked Aadhaar numbers on un-vaulted drives is a punishable offense under Section 42 of the Aadhaar Act, 2016.'
+        answer: 'Under UIDAI regulations and RBI/IRDAI KYC circulars, entities that are not permitted to retain raw Aadhaar numbers must redact or mask the first 8 digits of the Aadhaar number, leaving only the last 4 digits visible (XXXX XXXX 1234). Section 29(4) of the Aadhaar Act, 2016 bars publishing or displaying Aadhaar numbers publicly, and requesting entities must store full numbers only in an Aadhaar Data Vault. Verify with the current text.'
       },
       {
         question: 'What encryption standards are required for the Aadhaar Data Vault?',
-        answer: 'The Aadhaar Data Vault must employ AES-256 encryption with GCM or CBC mode, using cryptographic keys managed inside a FIPS 140-2 Level 3 validated Hardware Security Module (HSM). The vault database must reside in a restricted network zone (VLAN/DMZ) with no direct internet access.'
+        answer: 'UIDAI circular 11020/205/2017-UIDAI requires Aadhaar numbers and connected data to be stored encrypted in a separate, access-controlled vault, referenced by reference keys, with encryption keys held in a Hardware Security Module (HSM). Check the current circular for exact technical requirements.'
       },
       {
         question: 'Does Toolique store or transmit the Aadhaar numbers entered here?',
@@ -319,8 +319,8 @@ export const complianceTools: Tool[] = [
         content: 'UIDAI circular No. 11020/205/2017-UIDAI mandated the Aadhaar Data Vault for all ecosystem partners. The vault functions as an isolated enclave: business applications send the raw Aadhaar to the vault over mutual TLS (mTLS), which encrypts the number using an HSM-backed master key, generates a non-deterministic surrogate reference token, and returns the token to the application.'
       },
       {
-        title: 'Statutory Penalties under Section 42 of the Aadhaar Act, 2016',
-        content: 'Unauthorized storage, transmission, or disclosure of raw identity information or Aadhaar numbers is an offense under Section 42 and 43 of the Aadhaar (Targeted Delivery of Financial and Other Subsidies, Benefits and Services) Act, 2016, carrying imprisonment up to 3 years and substantial financial penalties.'
+        title: 'Consequences under the Aadhaar Act, 2016',
+        content: 'Contraventions of the Aadhaar (Targeted Delivery of Financial and Other Subsidies, Benefits and Services) Act, 2016 and its regulations can attract civil penalties (Section 33A, inserted in 2019) and offences under Chapter VII. Verify penalty amounts and applicability with the current text.'
       },
       {
         title: 'Masked Aadhaar Implementation for KYC Intermediaries',
@@ -333,9 +333,9 @@ export const complianceTools: Tool[] = [
     slug: 'cert-in-incident-calculator',
     name: 'CERT-In 6-Hour Incident Reporter & Evidence Manifest Generator',
     category: 'audit-evidence',
-    shortDescription: 'Calculate the mandatory 6-hour CERT-In incident reporting countdown under IT Act § 70B, verify 180-day ICT logs retention compliance with India NPL NTP stratum, and generate Section 65B / BSA 2023 Digital Evidence Certificates.',
-    metaTitle: 'CERT-In 6-Hour Incident Reporter & Section 65B Evidence Generator | Toolique',
-    metaDescription: 'Track mandatory 6-hour CERT-In cybersecurity incident reporting deadlines under IT Act § 70B, audit 180-day log retention capacity with NPL NTP, and generate Section 65B / BSA 2023 evidence certificates.',
+    shortDescription: 'Calculate the mandatory 6-hour CERT-In incident reporting countdown under IT Act § 70B, plan 180-day ICT log retention and NIC / NPL clock synchronisation, and draft a Section 63 BSA 2023 electronic evidence certificate (Part A).',
+    metaTitle: "CERT-In 6-Hour Incident Reporting Timer | Toolique",
+    metaDescription: "Track the CERT-In 6-hour reporting deadline for Annexure I incidents, plan 180-day log retention and NIC/NPL clock sync, and draft a BSA s.63 certificate.",
     keywords: [
       'CERT-In incident reporting',
       '6 hour incident reporting clock',
@@ -343,7 +343,7 @@ export const complianceTools: Tool[] = [
       'IT Act Section 70B',
       '180 days log retention India',
       'NPL India NTP synchronization',
-      'Section 65B Indian Evidence Act',
+      'Section 63 BSA electronic evidence certificate',
       'Bharatiya Sakshya Adhiniyam Section 63',
       'BSA 2023 digital evidence certificate',
       'Cybersecurity compliance India'
@@ -355,7 +355,7 @@ export const complianceTools: Tool[] = [
       'Select the statutory incident classification from the 20 official Annexure I types under CERT-In Directions 2022.',
       'Review and customize the pre-filled CERT-In Statutory Incident Report draft, and copy or email directly to incident@cert-in.org.in.',
       'Navigate to the "180-Day Log Retention" tab to calculate storage capacity and generate Linux/Windows NTP configuration for NPL-India clock sync.',
-      'Open the "Sec 65B / BSA 63 Evidence Certificate" tab to compute SHA-256 hashes of digital logs client-side and generate court-admissible electronic evidence certificates.'
+      'Open the "BSA Sec 63 Evidence Certificate" tab to compute SHA-256 hashes of files client-side and draft Part A of the Section 63(4) certificate (Part B is signed by an expert). Admissibility is for the court to decide.'
     ],
     faqs: [
       {
@@ -375,8 +375,8 @@ export const complianceTools: Tool[] = [
         answer: 'ICT systems must synchronize their system clocks with the Network Time Protocol (NTP) servers of the National Physical Laboratory (NPL) or Inter-University Centre for Astronomy and Astrophysics (IUCAA), or servers traceable to them. This ensures legal defensibility and forensic synchronization of timestamps across logs during incident investigation.'
       },
       {
-        question: 'What is the difference between Section 65B (Evidence Act) and Section 63 (BSA 2023)?',
-        answer: 'Section 65B of the Indian Evidence Act, 1872 required a written certificate confirming lawful custody, normal device operation, and cryptographic integrity for electronic records to be admissible in court. Effective July 1, 2024, the Bharatiya Sakshya Adhiniyam, 2023 (BSA) replaced the Evidence Act, with Section 63 now governing electronic evidence admissibility under identical high standards of custodial certification and cryptographic verification.'
+        question: 'What replaced Section 65B of the Evidence Act?',
+        answer: 'From 1 July 2024 the Bharatiya Sakshya Adhiniyam, 2023 (BSA) replaced the Indian Evidence Act, 1872. Section 63 of the BSA corresponds to the old Section 65B. Its certificate, in the form in the Schedule, has Part A (filled by the party) and Part B (filled by an expert) and records the hash value of the electronic record.'
       }
     ],
     sections: [
@@ -389,8 +389,8 @@ export const complianceTools: Tool[] = [
         content: 'Discrepancies in system time between distributed microservices, firewalls, and cloud load balancers can invalidate forensic timelines. CERT-In Directions 2022 mandate time synchronization with the National Physical Laboratory (NPL-India, time.nplindia.org) or IUCAA (time.iucaa.in). Enterprise infrastructure must configure Chrony or NTP daemons to synchronize with Indian Stratum-1 time servers.'
       },
       {
-        title: 'Admissibility of Digital Evidence under BSA 2023 Section 63 / Sec 65B',
-        content: 'In legal proceedings before Indian courts, digital logs, database exports, and packet captures are classified as secondary electronic evidence. Under the Supreme Court landmark ruling in Arjun Panditrao Khotkar v. Kailash Kushanrao Gorantyal (2020), a formal certificate signed by the person in lawful control of the computer system is mandatory for admissibility. The certificate identifies the device, affirms normal operational integrity, and provides cryptographic SHA-256 digests.'
+        title: 'Admissibility of Electronic Records under BSA 2023 Section 63',
+        content: 'In legal proceedings before Indian courts, digital logs, database exports, and packet captures are classified as secondary electronic evidence. Under the Supreme Court landmark ruling in Arjun Panditrao Khotkar v. Kailash Kushanrao Gorantyal (2020), a formal certificate signed by the person in lawful control of the computer system is mandatory for admissibility. That ruling was under Section 65B of the Evidence Act; Section 63 of the BSA now applies, and its Schedule certificate identifies the device, affirms proper operation and records the hash of the electronic record.'
       },
       {
         title: '180-Day Rolling Log Retention Strategies and Cold Storage Archival',
@@ -403,9 +403,9 @@ export const complianceTools: Tool[] = [
     "slug": "dpdp-compliance-checklist",
     "name": "DPDP Compliance Checklist & Statutory Penalty Simulator",
     "category": "dpdp-privacy",
-    "shortDescription": "Audit organizational compliance against the 8 statutory pillars of the Digital Personal Data Protection (DPDP) Act 2023, calculate Significant Data Fiduciary (SDF) status under Section 10, and simulate Section 33 statutory penalties up to ₹250 Crores.",
-    "metaTitle": "DPDP Compliance Checklist & Penalty Simulator | Toolique",
-    "metaDescription": "Free online DPDP Act 2023 compliance checklist. Audit your enterprise against 8 statutory pillars, determine Significant Data Fiduciary (SDF) criteria, simulate DPDP penalties, and draft Section 5 bilingual notices.",
+    "shortDescription": "Audit organizational compliance against the 8 statutory pillars of the Digital Personal Data Protection (DPDP) Act 2023, review factors relevant to Significant Data Fiduciary (SDF) notification under Section 10, and see Section 33 Schedule penalty ceilings.",
+    "metaTitle": "DPDP Compliance Checklist & Penalty Ceilings | Toolique",
+    "metaDescription": "Self-assess DPDP Act 2023 obligations, review SDF factors (only the Centre notifies SDFs), see Schedule penalty ceilings and draft a Section 5 notice.",
     "keywords": [
       "DPDP compliance checklist",
       "DPDP Act 2023 checklist",
@@ -417,7 +417,7 @@ export const complianceTools: Tool[] = [
     "howToUse": [
       "Evaluate your organization against the 8 statutory DPDP compliance pillars.",
       "Navigate to the SDF Assessment tab to determine if heightened Section 10 obligations apply.",
-      "Use the Penalty Simulator to calculate financial exposure under DPDP Section 33 based on severity factors.",
+      "Use the penalty panel to see which Schedule items (statutory maximums) your facts may engage.",
       "Generate a customized, multi-lingual Section 5 notice and export the Readiness Audit Report."
     ],
     "faqs": [
@@ -427,7 +427,7 @@ export const complianceTools: Tool[] = [
       },
       {
         "question": "What are the maximum penalties under Section 33?",
-        "answer": "Penalties range up to ₹250 Crores for failure to take reasonable security safeguards, ₹200 Crores for failure to report breaches to DPBI, and ₹200 Crores for children's data violations."
+        "answer": "Penalties range up to ₹250 Crores for failure to take reasonable security safeguards, ₹200 Crores for failure to report breaches to DPBI, ₹200 Crores for children's data obligations, ₹150 Crores for SDF obligations, ₹10,000 for Data Principal duties and ₹50 Crores for any other breach (item 7). These are maximums; the Board decides the actual amount."
       }
     ],
     "sections": [
@@ -444,7 +444,7 @@ export const complianceTools: Tool[] = [
     "category": "dpdp-privacy",
     "shortDescription": "Scan text, logs, and database extracts for Personally Identifiable Information (PII) including 12-digit Aadhaar numbers with Verhoeff dihedral D5 checksum verification, PAN, Passport, Voter ID, Phone numbers, and payment cards with Luhn check.",
     "metaTitle": "PII & Aadhaar Data Scanner (Verhoeff & Luhn) | Toolique",
-    "metaDescription": "Client-side PII detector. Scan logs and files for Aadhaar numbers verified via Verhoeff D5 algorithm, PAN, Voter ID, Passport, Phone, Email, and Luhn payment cards.",
+    "metaDescription": "Scan text and logs in your browser for Aadhaar, VID, PAN, card, phone and email data with Verhoeff and Luhn checks, and get a masked copy.",
     "keywords": [
       "PII scanner India",
       "Aadhaar Verhoeff scanner",
@@ -477,9 +477,9 @@ export const complianceTools: Tool[] = [
     "slug": "personal-data-masking-tool",
     "name": "Personal Data Masking & Redaction Tool",
     "category": "dpdp-privacy",
-    "shortDescription": "Transform sensitive personal identity records into compliant masked formats: Aadhaar (XXXX-XXXX-1234), PAN (ABCDE****F), Email (u***r@domain.com), Phone (+91-******3210), and Card (****-****-****-1234).",
+    "shortDescription": "Mask personal identifiers in your browser: Aadhaar (XXXX XXXX 1234), VID (last 4 of 16), PAN (ABCDEXXXXF), email (u***r@domain.com), phone (XXXXXX3210) and card (XXXX XXXX XXXX 1234).",
     "metaTitle": "Personal Data Masking & Redaction Tool | Toolique",
-    "metaDescription": "Mask personal data client-side under DPDP and UIDAI rules. Mask Aadhaar to XXXX-XXXX-1234, PAN to ABCDE****F, credit cards, phones, and emails with live side-by-side preview.",
+    "metaDescription": "Mask personal data in your browser: Aadhaar and VID to last 4 digits, PAN, card numbers, phones and emails, with card numbers matched before Aadhaar.",
     "keywords": [
       "personal data masking tool",
       "Aadhaar masking XXXX",
@@ -497,7 +497,7 @@ export const complianceTools: Tool[] = [
     "faqs": [
       {
         "question": "What is the statutory requirement for masked Aadhaar?",
-        "answer": "Under UIDAI regulations and RBI/SEBI KYC circulars, entities without authorized Aadhaar Data Vaults must mask the initial 8 digits of Aadhaar (XXXX-XXXX-1234)."
+        "answer": "Under UIDAI regulations and RBI/SEBI KYC circulars, Aadhaar numbers shown or stored outside an Aadhaar Data Vault should be masked so only the last 4 digits remain (XXXX XXXX 1234). Verify the rules that apply to you."
       }
     ],
     "sections": [
@@ -513,8 +513,8 @@ export const complianceTools: Tool[] = [
     "name": "DPDP Consent Record & Section 5 Notice Validator",
     "category": "dpdp-privacy",
     "shortDescription": "Validate digital consent records against DPDP Act Section 5 & 6 standards. Verify itemized purpose specification, withdrawal mechanisms, DPO contact details, absence of dark patterns, and cryptographic tamper-proof hashes.",
-    "metaTitle": "DPDP Consent Record & Section 5 Validator | Toolique",
-    "metaDescription": "Audit consent notices and records against DPDP Act 2023 Section 5 & 6. Verify itemized purposes, clear withdrawal mechanisms, absence of pre-ticked dark patterns, and SHA-256 integrity.",
+    "metaTitle": "DPDP Consent Record Checker (Sec 5 & 6) | Toolique",
+    "metaDescription": "Check consent records against DPDP Act Sections 5 and 6: itemised purposes, withdrawal, contact details and notice language (English or 22 scheduled).",
     "keywords": [
       "DPDP consent record validator",
       "Section 5 consent notice audit",
@@ -547,8 +547,8 @@ export const complianceTools: Tool[] = [
     "name": "DPDP Privacy Policy Statutory Checklist",
     "category": "dpdp-privacy",
     "shortDescription": "Evaluate corporate privacy policies against 12 mandatory statutory clauses required by the Digital Personal Data Protection Act 2023, score policy readiness, and generate standardized legal boilerplate clauses.",
-    "metaTitle": "DPDP Privacy Policy Statutory Checklist | Toolique",
-    "metaDescription": "Audit your company privacy policy against DPDP Act 2023 mandatory clauses. Verify children's data clauses, DPO contact details, cross-border transfer disclosures, and grievance mechanisms.",
+    "metaTitle": "DPDP Privacy Notice Checklist | Toolique",
+    "metaDescription": "Check a privacy notice against DPDP Act 2023 and DPDP Rules 2025 items: purposes, rights, grievance period, children's data and transfers, with sample clauses.",
     "keywords": [
       "DPDP privacy policy checklist",
       "privacy policy audit India",
@@ -582,7 +582,7 @@ export const complianceTools: Tool[] = [
     "category": "dpdp-privacy",
     "shortDescription": "Plan statutory data retention schedules and deletion timelines across DPDP Section 8(7), CERT-In 180-day ICT logs, Income Tax 7-year records, and PMLA 5-year rules. Generate signed Certificates of Data Destruction.",
     "metaTitle": "Data Retention & Section 8(7) Erasure Planner | Toolique",
-    "metaDescription": "Calculate data retention limits under DPDP Section 8(7), CERT-In 180 days, PMLA, and Income Tax Act. Schedule automated deletion policies and generate Certificates of Data Destruction.",
+    "metaDescription": "Plan minimum retention and erasure: DPDP s.8(7) and Rules 2025 (1-year logs, 48-hour notice), CERT-In 180-day logs, PMLA, GST and Companies Act.",
     "keywords": [
       "data retention planner India",
       "DPDP Section 8(7) erasure",
@@ -594,7 +594,7 @@ export const complianceTools: Tool[] = [
       "Select data classification (Financial, Customer PII, Employee Data, Server Logs).",
       "View conflicting statutory limits (DPDP purpose fulfillment vs PMLA/IT Act minimums).",
       "Set disposal target dates and calculate retention countdowns.",
-      "Generate court-admissible signed Certificate of Secure Data Destruction."
+      "Generate a draft record of data destruction to complete and sign."
     ],
     "faqs": [
       {
@@ -612,11 +612,11 @@ export const complianceTools: Tool[] = [
   {
     "id": "DataBreachAssessment",
     "slug": "data-breach-assessment",
-    "name": "DPDP Data Breach Severity & DPBI Notification Evaluator",
+    "name": "DPDP Data Breach Intimation Planner (Section 8(6) & Rule 7)",
     "category": "dpdp-privacy",
-    "shortDescription": "Assess personal data breach incidents under DPDP Section 8(6), calculate statutory penalty exposures up to ₹250 Crores under Section 33, and generate statutory breach notification drafts for the Data Protection Board of India (DPBI).",
-    "metaTitle": "DPDP Data Breach Severity & DPBI Notification Evaluator | Toolique",
-    "metaDescription": "Assess data breach severity under DPDP Act 2023. Calculate Section 33 fine exposures up to ₹250 Cr, determine notification mandates, and draft statutory DPBI and user breach notices.",
+    "shortDescription": "Every personal data breach must be intimated to the Data Protection Board and affected Data Principals (DPDP s.8(6)). Track the Rule 7 72-hour report and draft notices from your facts.",
+    "metaTitle": "DPDP Breach Intimation Helper (72-Hour) | Toolique",
+    "metaDescription": "Every personal data breach must be intimated under DPDP s.8(6). Track the Rule 7 72-hour Board report and draft notices from your own facts.",
     "keywords": [
       "DPDP data breach assessment",
       "DPBI breach notification draft",
@@ -625,15 +625,15 @@ export const complianceTools: Tool[] = [
     ],
     "icon": "AlertTriangle",
     "howToUse": [
-      "Enter breach details: Volume of records, data sensitivity, and containment status.",
-      "Inspect statutory penalty exposure simulation under Section 33 (Schedule entries 1 and 2).",
-      "Generate standardized breach notification letters for the Data Protection Board of India.",
+      "Enter the breach facts: when you became aware, what happened, data categories, affected count, impact and mitigation.",
+      "Review the Schedule items (1: safeguards, up to ₹250 Crores; 2: breach intimation, up to ₹200 Crores) your facts may engage.",
+      "Copy the draft intimation to the Data Protection Board (initial intimation and 72-hour detailed report).",
       "Copy affected Data Principal communication templates."
     ],
     "faqs": [
       {
         "question": "Is it mandatory to notify affected users of a data breach under DPDP?",
-        "answer": "Yes. Section 8(6) mandates notifying both the Data Protection Board of India and each affected Data Principal in the form and manner prescribed."
+        "answer": "Yes. Section 8(6) requires intimation of every personal data breach to the Data Protection Board and each affected Data Principal; there is no severity threshold. Rule 7 of the DPDP Rules, 2025 requires intimation without delay and a detailed report to the Board within 72 hours of becoming aware (Rule 7 commences 18 months after notification on 13 Nov 2025)."
       }
     ],
     "sections": [
@@ -646,11 +646,11 @@ export const complianceTools: Tool[] = [
   {
     "id": "DataPrincipalRightsTracker",
     "slug": "data-principal-rights-tracker",
-    "name": "Data Principal Rights (DPR) & 30-Day SLA Tracker",
+    "name": "Data Principal Rights (DPR) Request Tracker",
     "category": "dpdp-privacy",
-    "shortDescription": "Manage and track Data Principal Rights (DPR) intake under DPDP Act Sections 11, 12, and 13. Track statutory 30-day resolution countdowns, categorize access/correction/erasure requests, and generate formal response letters.",
-    "metaTitle": "Data Principal Rights (DPR) & 30-Day SLA Tracker | Toolique",
-    "metaDescription": "Manage DPDP Data Principal rights requests. Track 30-day statutory resolution SLAs for Section 11 access, Section 12 correction/erasure, and generate response letters.",
+    "shortDescription": "Track Data Principal requests under DPDP Act Sections 11-14 against your published response period (not more than 90 days under Rule 14), and draft response letters.",
+    "metaTitle": "Data Principal Rights Request Tracker | Toolique",
+    "metaDescription": "Track DPDP access, correction, erasure, nomination and grievance requests against your published response period (max 90 days under Rule 14).",
     "keywords": [
       "Data Principal Rights tracker",
       "DPDP access correction erasure",
@@ -683,8 +683,8 @@ export const complianceTools: Tool[] = [
     "name": "RBI Compliance Checklist & Digital Lending Guidelines (DLG)",
     "category": "rbi-financial",
     "shortDescription": "Audit NBFC and FinTech digital lending operations against the RBI Digital Lending Guidelines (DLG), test the statutory 5% First Loss Default Guarantee (FLDG) ceiling, and compute Key Fact Statement (KFS) True APR.",
-    "metaTitle": "RBI Compliance Checklist & Digital Lending Guidelines | Toolique",
-    "metaDescription": "Audit FinTech and NBFC compliance with RBI Digital Lending Guidelines (DLG). Calculate 5% FLDG portfolio limits, verify direct account-to-account escrow routing, and simulate KFS True APR.",
+    "metaTitle": "RBI Digital Lending Compliance Checklist | Toolique",
+    "metaDescription": "Self-assess against the RBI (Digital Lending) Directions, 2025 and the KFS circular: DLG cap, fund flow, cooling-off, recovery and grievance norms.",
     "keywords": [
       "RBI compliance checklist",
       "RBI Digital Lending Guidelines DLG",
@@ -695,7 +695,7 @@ export const complianceTools: Tool[] = [
     "icon": "Landmark",
     "howToUse": [
       "Review operations against the DLG statutory checklist across direct fund routing, borrower consent, and privacy.",
-      "Use the 5% FLDG Portfolio Calculator to check if contractual guarantee exposures breach statutory limits.",
+      "Use the 5% FLDG Portfolio Calculator to check whether DLG exposure stays within the 5% cap.",
       "Simulate True APR using the KFS calculator, factoring in all processing fees and third-party charges.",
       "Export the complete RBI Digital Lending Audit Report."
     ],
@@ -718,8 +718,8 @@ export const complianceTools: Tool[] = [
     "name": "RBI KYC/AML Control Assessment & 10% UBO Identifier",
     "category": "rbi-financial",
     "shortDescription": "Audit Customer Due Diligence (CDD), Politically Exposed Persons (PEP) controls, 10% Ultimate Beneficial Ownership (UBO) thresholds under PMLA 2023, V-CIP video KYC guidelines, and Small Account limits.",
-    "metaTitle": "RBI KYC/AML Control Assessment & 10% UBO Identifier | Toolique",
-    "metaDescription": "Evaluate KYC/AML compliance under RBI Master Direction & PMLA 2023. Test 10% corporate UBO thresholds, audit V-CIP video onboarding controls, and verify Small Account ceiling limits.",
+    "metaTitle": "RBI KYC/AML Control Self-Assessment | Toolique",
+    "metaDescription": "Self-assess KYC/AML controls against the RBI KYC Master Direction and PMLA: CDD, beneficial ownership, V-CIP, periodic updation and reporting.",
     "keywords": [
       "RBI KYC AML assessment",
       "10 percent UBO calculator PMLA",
@@ -753,8 +753,8 @@ export const complianceTools: Tool[] = [
     "name": "RBI Digital Payment Security Controls (MD-DPSC) Checklist",
     "category": "rbi-financial",
     "shortDescription": "Audit digital payment systems against the RBI Master Direction on Digital Payment Security Controls (MD-DPSC). Evaluate AFA 2-factor authentication, Card-on-File Tokenization (CoFT), mobile app root detection, and SSL pinning.",
-    "metaTitle": "RBI Digital Payment Security Controls (MD-DPSC) Checklist | Toolique",
-    "metaDescription": "Audit payment gateways and mobile banking against RBI MD-DPSC 2021. Check AFA 2FA, Card-on-File Tokenization (CoFT), 5-min auto-logout, root detection, and SSL pinning.",
+    "metaTitle": "RBI Digital Payment Security Checklist | Toolique",
+    "metaDescription": "Self-assess payment apps and gateways against the RBI Master Direction on Digital Payment Security Controls 2021: AFA, tokenisation, fraud monitoring.",
     "keywords": [
       "RBI digital payment security checklist",
       "MD-DPSC 2021 audit",
@@ -778,7 +778,7 @@ export const complianceTools: Tool[] = [
     "sections": [
       {
         "title": "Mobile Application Security Standards in Indian Banking",
-        "content": "RBI MD-DPSC Section 27 requires banking apps to actively detect rooted/jailbroken devices, modified bootloaders, and enforce SSL certificate pinning against MITM proxies."
+        "content": "The RBI Master Direction on Digital Payment Security Controls, 2021 expects mobile apps to resist tampering, for example by detecting rooted or jailbroken devices and protecting against man-in-the-middle attacks. Verify the exact requirements in the current text."
       }
     ]
   },
@@ -788,8 +788,8 @@ export const complianceTools: Tool[] = [
     "name": "RBI Transaction Reversal SLA & ₹100/Day Compensation Calculator",
     "category": "rbi-financial",
     "shortDescription": "Calculate statutory turnaround time (TAT) deadlines and ₹100/day customer delayed compensation for failed transactions across UPI (T+1), ATM (T+5), IMPS (T+1), and Card POS/E-Com under RBI Circular DPSS.CO.PD No.629.",
-    "metaTitle": "RBI Transaction Reversal SLA & ₹100/Day Compensation Calculator | Toolique",
-    "metaDescription": "Calculate turnaround deadlines and statutory ₹100 per day compensation for failed UPI, ATM, IMPS, and card transactions under RBI TAT Harmonisation Circular DPSS.CO.PD No.629.",
+    "metaTitle": "RBI Failed Transaction TAT & Compensation | Toolique",
+    "metaDescription": "Calculate RBI TAT deadlines (calendar days) and Rs 100/day compensation for failed UPI, IMPS, ATM, card, AePS, NACH and PPI transactions per the 2019 circular.",
     "keywords": [
       "RBI transaction reversal calculator",
       "UPI failed transaction compensation",
@@ -813,7 +813,7 @@ export const complianceTools: Tool[] = [
     "sections": [
       {
         "title": "Statutory Harmonisation of Turn Around Time (TAT)",
-        "content": "RBI established strict harmonized TAT timelines (T+1 for UPI/IMPS, T+5 for ATM/POS) to eliminate customer grievance friction across interconnected payment rails."
+        "content": "RBI circular DPSS.CO.PD No.629/02.01.014/2019-20 (20 Sep 2019) harmonised TATs: e.g. T+1 for UPI funds transfer and IMPS, T+5 for UPI payments to merchants, ATM, PoS and e-commerce card transactions, with ₹100 per day compensation beyond the TAT. T is the calendar date of the transaction."
       }
     ]
   },
@@ -824,7 +824,7 @@ export const complianceTools: Tool[] = [
     "category": "rbi-financial",
     "shortDescription": "Audit Open Banking, UPI switches, and Account Aggregator APIs against RBI Master Direction on IT Governance 2023. Generate and verify client-side HMAC-SHA256 payload signatures and mTLS 1.2+ controls.",
     "metaTitle": "RBI API Security & FinTech Gateway Checklist | Toolique",
-    "metaDescription": "Audit financial APIs against RBI Master Direction on IT Governance 2023. Verify mTLS 1.2+, OAuth 2.0 PKCE, 90-day secret rotation, and test in-browser HMAC-SHA256 payload signing.",
+    "metaDescription": "Self-assess financial APIs against RBI IT governance and cyber security directions: mTLS, OAuth 2.0, key management, rate limiting and logging.",
     "keywords": [
       "RBI API security checklist",
       "mTLS financial gateway",
@@ -842,7 +842,7 @@ export const complianceTools: Tool[] = [
     "faqs": [
       {
         "question": "Is mutual TLS (mTLS) mandatory for partner integrations in Indian banking?",
-        "answer": "Yes. RBI MD-IT Governance 2023 mandates two-way mutual TLS using SHA-256 certificates from certified CAs for all B2B partner integrations."
+        "answer": "Mutual TLS is a widely used control for B2B API integrations and supports the RBI IT governance and cyber security expectations on secure communication; the directions do not prescribe mTLS by name, so treat it as good practice."
       }
     ],
     "sections": [
@@ -859,7 +859,7 @@ export const complianceTools: Tool[] = [
     "category": "rbi-financial",
     "shortDescription": "Evaluate vendor materiality under Chapter III of the RBI Master Direction on Outsourcing of IT Services (April 2023), audit mandatory Right-to-Audit clauses, data localization, and BCP failover drills.",
     "metaTitle": "RBI IT Outsourcing & Vendor Risk Assessment | Toolique",
-    "metaDescription": "Assess third-party FinTech vendors against RBI Outsourcing Master Direction 2023. Evaluate Material Outsourcing criteria, audit contractual Right-to-Audit clauses, and sub-contracting safeguards.",
+    "metaDescription": "Self-assess IT vendors against the RBI Master Direction on Outsourcing of IT Services 2023: materiality, audit rights, data localisation and exit plans.",
     "keywords": [
       "RBI IT outsourcing assessment",
       "Vendor risk assessment RBI",
@@ -894,7 +894,7 @@ export const complianceTools: Tool[] = [
     "category": "rbi-financial",
     "shortDescription": "Audit Segregation of Duties (SoD), Maker-Checker dual authorization for financial disbursements, Privileged Access Management (PAM), quarterly User Access Reviews (UAR), and 24-hour offboarding SLAs.",
     "metaTitle": "RBI Access Control & Maker-Checker Audit | Toolique",
-    "metaDescription": "Audit access governance against RBI Cyber Security Framework. Simulate Maker-Checker dual control for financial transactions, evaluate PAM controls, and review quarterly UAR schedules.",
+    "metaDescription": "Self-assess access governance against the RBI Cyber Security Framework: MFA, PAM, access reviews, and a maker-checker segregation of duties check.",
     "keywords": [
       "RBI access control audit",
       "Maker checker segregation of duties",
@@ -929,7 +929,7 @@ export const complianceTools: Tool[] = [
     "category": "rbi-financial",
     "shortDescription": "Track landmark directions, circulars, and compliance implementation deadlines across RBI, NPCI, and SEBI (MD-IT Governance, DLG, KFS APR, CoFT, and E-Mandates).",
     "metaTitle": "RBI & Financial Regulatory Circular Tracker | Toolique",
-    "metaDescription": "Track RBI, NPCI, and SEBI regulatory circulars and compliance deadlines. Monitor implementation status for MD-IT 2023, DLG June 2023, KFS 2024, and CoFT Tokenization.",
+    "metaDescription": "Track selected RBI, NPCI, SEBI and CERT-In circulars and your implementation status. Summaries are indicative; always read the official circular.",
     "keywords": [
       "RBI regulatory circular tracker",
       "RBI circular compliance deadlines",
@@ -961,9 +961,9 @@ export const complianceTools: Tool[] = [
     "slug": "aadhaar-data-masking-tool",
     "name": "UIDAI Aadhaar Data Masking & Batch Redaction Tool",
     "category": "uidai-aadhaar",
-    "shortDescription": "Generate statutory XXXX-XXXX-1234 masked Aadhaar numbers with official Dihedral D5 Verhoeff checksum validation. Redact raw 12-digit numbers in batch text, CSV, and SQL dumps with zero server retention.",
-    "metaTitle": "UIDAI Aadhaar Data Masking & Batch Redaction Tool | Toolique",
-    "metaDescription": "Mask Aadhaar numbers client-side under UIDAI regulations. Validate 12-digit numbers with Verhoeff D5 algorithm, mask to XXXX-XXXX-1234, and batch redact SQL and CSV logs.",
+    "shortDescription": "Mask Aadhaar numbers and VIDs to the last 4 digits (XXXX XXXX 1234) with Verhoeff checksum checks, singly or in batch text, CSV and SQL dumps, in your browser.",
+    "metaTitle": "Aadhaar Masking & Batch Redaction Tool | Toolique",
+    "metaDescription": "Mask Aadhaar numbers and VIDs to the last 4 digits in your browser, singly or in bulk text, with Verhoeff checks and card numbers left intact.",
     "keywords": [
       "Aadhaar data masking tool",
       "Masked Aadhaar generator XXXX",
@@ -981,7 +981,7 @@ export const complianceTools: Tool[] = [
     "faqs": [
       {
         "question": "What is the penalty for storing unmasked Aadhaar numbers?",
-        "answer": "Storing or publishing unmasked Aadhaar numbers without an authorized Aadhaar Data Vault is an offense under Section 42 of the Aadhaar Act, 2016 carrying up to 3 years imprisonment."
+        "answer": "Section 29(4) of the Aadhaar Act, 2016 bars publishing or displaying Aadhaar numbers publicly, and UIDAI requires full numbers to be stored only in an Aadhaar Data Vault. Contraventions can attract civil penalties and offences under the Act; verify with the current text."
       }
     ],
     "sections": [
@@ -997,8 +997,8 @@ export const complianceTools: Tool[] = [
     "name": "UIDAI Paperless Offline e-KYC (XML / ZIP) Validator",
     "category": "uidai-aadhaar",
     "shortDescription": "Validate UIDAI Paperless Offline e-KYC XML and ZIP payloads. Inspect Proof of Identity (Poi), Proof of Address (Poa), Base64 photo blocks, XML-DSig digital signatures, and test 4-character Share Code hashing.",
-    "metaTitle": "UIDAI Paperless Offline e-KYC (XML / ZIP) Validator | Toolique",
-    "metaDescription": "Validate Offline Aadhaar XML payloads client-side. Inspect Poi, Poa, Base64 portraits, verify XML-DSig enveloped signatures, and validate 4-character Share Code hashing.",
+    "metaTitle": "Aadhaar Offline e-KYC XML Checker | Toolique",
+    "metaDescription": "Inspect Aadhaar Paperless Offline e-KYC XML in your browser: Poi, Poa and photo fields. The digital signature is detected but not verified.",
     "keywords": [
       "UIDAI offline eKYC validator",
       "Aadhaar offline XML validator",
@@ -1031,8 +1031,8 @@ export const complianceTools: Tool[] = [
     "name": "UIDAI Auth 2.5 & e-KYC 2.5 XML Schema Validator",
     "category": "uidai-aadhaar",
     "shortDescription": "Lint and validate UIDAI Authentication 2.5 & e-KYC 2.5 request XML payloads against official XSD schemas. Check mandatory attributes: ac, sa, ver=\"2.5\", txn, lk, <Uses>, and <Skey ci=\"...\">.",
-    "metaTitle": "UIDAI Auth 2.5 & e-KYC 2.5 XML Schema Validator | Toolique",
-    "metaDescription": "Validate UIDAI Auth 2.5 XML request schemas. Check mandatory ac, sa, ver=2.5, license keys, Uses biometric flags, and Skey public certificate identifiers.",
+    "metaTitle": "UIDAI Auth 2.5 & e-KYC 2.5 XML Checker | Toolique",
+    "metaDescription": "Lint UIDAI Auth 2.5 and e-KYC 2.5 request XML: ver, rc, tid, uid, Uses bt values, Meta, Skey, Hmac, Data and Signature. Structural checks only.",
     "keywords": [
       "UIDAI Auth 2.5 XML validator",
       "e-KYC 2.5 schema validation",
@@ -1066,7 +1066,7 @@ export const complianceTools: Tool[] = [
     "category": "uidai-aadhaar",
     "shortDescription": "Perform multi-metric fuzzy name matching (Jaro-Winkler, Levenshtein, Token Sort Ratio) and DOB tolerance checking between Aadhaar, PAN, and Bank Account records to automate KYC onboarding decisions.",
     "metaTitle": "KYC Name & DOB Fuzzy Match Analyzer | Toolique",
-    "metaDescription": "Compare customer names and DOB across Aadhaar, PAN, and Bank records using Jaro-Winkler and Token Sort fuzzy matching. Detect inverted names and Day/Month swaps.",
+    "metaDescription": "Compare names and dates of birth across Aadhaar, PAN and bank records with Jaro-Winkler and token-sort scores; year-only DOBs are flagged as partial.",
     "keywords": [
       "KYC name match analyzer",
       "Jaro Winkler name matching India",
@@ -1100,8 +1100,8 @@ export const complianceTools: Tool[] = [
     "name": "UIDAI Registered Device (RD Service) Health Diagnostic Suite",
     "category": "uidai-aadhaar",
     "shortDescription": "Audit local loopback ports (11100–11105) for certified UIDAI Registered Device services (Mantra, Morpho, Startek, SecuGen), evaluate L0 vs L1 compliance, and diagnose driver connectivity.",
-    "metaTitle": "UIDAI Registered Device (RD Service) Health Diagnostic Suite | Toolique",
-    "metaDescription": "Test local loopback ports (11100 to 11105) for certified UIDAI Registered Devices (Mantra, Morpho, SecuGen). Diagnose L0 vs L1 compliance and resolve driver Error 1140.",
+    "metaTitle": "UIDAI RD Service Health Diagnostic Suite | Toolique",
+    "metaDescription": "Check local UIDAI Registered Device (RD Service) ports 11100-11105 for Mantra, Morpho and SecuGen devices and review device info and capture responses.",
     "keywords": [
       "RD service tester",
       "UIDAI Registered Device port test",
@@ -1125,7 +1125,7 @@ export const complianceTools: Tool[] = [
     "sections": [
       {
         "title": "UIDAI L1 Registered Device Mandate",
-        "content": "UIDAI directives require transitioning all Aadhaar authentication deployments to L1 certified hardware to prevent deepfakes and software-level biometric capture injection."
+        "content": "UIDAI has directed a move from L0 to L1 registered devices, which add hardware-backed security against spoofed or injected biometric capture. Check the current UIDAI circulars for the timelines that apply to you."
       }
     ]
   },
@@ -1136,7 +1136,7 @@ export const complianceTools: Tool[] = [
     "category": "uidai-aadhaar",
     "shortDescription": "Decode UIDAI numeric error return codes (100, 300, 400, 500, 510, 800, 995, 998). Inspect root causes, developer technical fixes, and user-facing remediation advice.",
     "metaTitle": "UIDAI Authentication & e-KYC Error Code Analyzer | Toolique",
-    "metaDescription": "Decode UIDAI Auth and eKYC error codes (100, 300, 400, 500, 800, 995, 998). Inspect root causes, developer API fixes, and user remediation guidance.",
+    "metaDescription": "Look up UIDAI Aadhaar authentication error codes such as 100, 300, 330, 520, 800, 821, 995 and 998 with causes and fixes, per the published API code list.",
     "keywords": [
       "UIDAI error code decoder",
       "Aadhaar auth error 300",
@@ -1170,8 +1170,8 @@ export const complianceTools: Tool[] = [
     "name": "UIDAI PID (Personal Identity Data) XML Structure Inspector",
     "category": "uidai-aadhaar",
     "shortDescription": "Inspect and validate internal UIDAI PID block XML specifications, ISO 19794-2 biometric minutiae tags, demographic `<Demo>` structures, and verify AES-256 encryption hygiene.",
-    "metaTitle": "UIDAI PID (Personal Identity Data) XML Structure Inspector | Toolique",
-    "metaDescription": "Validate UIDAI PID block XML structures. Inspect ISO 19794-2 biometric minutiae records, Demo tags, and verify AES-256 session key wrapping.",
+    "metaTitle": "UIDAI PID 2.0 XML Structure Checker | Toolique",
+    "metaDescription": "Check UIDAI PID 2.0 block structure: ts, ver, Pi dob/ms/mv, Bios dih, Bio type (FMR, FIR, IIR, FID), posh positions and bs signatures.",
     "keywords": [
       "UIDAI PID XML validator",
       "Personal Identity Data PID block",
@@ -1204,13 +1204,13 @@ export const complianceTools: Tool[] = [
     "name": "Enterprise Aadhaar Data Exposure & ADV Scanner",
     "category": "uidai-aadhaar",
     "shortDescription": "Audit server logs, SQL dumps, and JSON payloads for un-vaulted raw 12-digit Aadhaar numbers using Verhoeff verification, identify ADV compliance breaches, and perform 1-click in-memory redaction.",
-    "metaTitle": "Enterprise Aadhaar Data Exposure & ADV Scanner | Toolique",
-    "metaDescription": "Audit logs, code, and databases for exposed Aadhaar numbers with Verhoeff D5 algorithm validation. Detect Aadhaar Data Vault (ADV) violations and redact client-side.",
+    "metaTitle": "Aadhaar Data Exposure Scanner | Toolique",
+    "metaDescription": "Scan logs and code for exposed Aadhaar numbers and VIDs using Verhoeff checks, and produce a copy masked to the last 4 digits. Runs in your browser.",
     "keywords": [
       "Aadhaar data exposure scanner",
       "Aadhaar Data Vault ADV audit",
       "Aadhaar leak detector",
-      "Section 42 Aadhaar Act compliance",
+      "Aadhaar Act section 29 masking",
       "Log sanitizer Aadhaar"
     ],
     "icon": "Search",
@@ -1229,7 +1229,7 @@ export const complianceTools: Tool[] = [
     "sections": [
       {
         "title": "ADV Implementation Mandate for KYC Ecosystem",
-        "content": "All entities handling Aadhaar numbers must deploy an ADV with FIPS 140-2 Level 3 HSM encryption, ensuring raw citizen numbers never persist in general application logs or transactional databases."
+        "content": "Entities permitted to store Aadhaar numbers must use an Aadhaar Data Vault with HSM-held keys (UIDAI circular 11020/205/2017-UIDAI), so full numbers do not persist in application logs or transactional databases."
       }
     ]
   },
@@ -1239,8 +1239,8 @@ export const complianceTools: Tool[] = [
     "name": "Enterprise Unified Compliance Audit Checklist",
     "category": "audit-evidence",
     "shortDescription": "Unified compliance checklist cross-referencing ISO/IEC 27001:2022, CERT-In Directions 2022, DPDP Act 2023, and RBI Master Direction on IT Governance. Score control maturity and export formal audit workpapers.",
-    "metaTitle": "Enterprise Unified Compliance Audit Checklist | Toolique",
-    "metaDescription": "Multi-framework compliance checklist for Indian enterprises. Audit ISO 27001, CERT-In, DPDP 2023, and RBI MD-IT controls with interactive scoring and workpaper export.",
+    "metaTitle": "Unified Compliance Audit Checklist | Toolique",
+    "metaDescription": "Self-assess controls across ISO 27001, CERT-In Directions 2022, DPDP Act 2023 and RBI IT directions, with evidence prompts. Not an audit opinion.",
     "keywords": [
       "enterprise compliance audit checklist",
       "ISO 27001 CERT-In DPDP unified audit",
@@ -1263,7 +1263,7 @@ export const complianceTools: Tool[] = [
     "sections": [
       {
         "title": "Unified Control Architecture for Indian Enterprises",
-        "content": "Cross-referencing technical controls across ISO standards and Indian statutory directives reduces audit fatigue and guarantees regulatory defensibility before supervisory bodies."
+        "content": "Cross-referencing technical controls across ISO standards and Indian statutory directives reduces duplicate audit effort and helps present consistent evidence to supervisors."
       }
     ]
   },
@@ -1272,9 +1272,9 @@ export const complianceTools: Tool[] = [
     "slug": "audit-evidence-organizer",
     "name": "Secure Audit Evidence Organizer & Chain of Custody Packager",
     "category": "audit-evidence",
-    "shortDescription": "Catalog audit artifacts, compute in-browser SHA-256 cryptographic hashes, track custodian metadata, and export court-admissible electronic evidence manifests under BSA 2023 Section 63 / Evidence Act Section 65B.",
-    "metaTitle": "Secure Audit Evidence Organizer & Chain of Custody Packager | Toolique",
-    "metaDescription": "Organize compliance audit evidence with in-browser SHA-256 cryptographic hashing. Generate chain of custody manifests defensible under BSA 2023 Section 63 / Sec 65B.",
+    "shortDescription": "Catalog audit artifacts, compute in-browser SHA-256 cryptographic hashes, track custodian metadata, and export chain-of-custody manifests to support a certificate under Section 63 of the Bharatiya Sakshya Adhiniyam, 2023.",
+    "metaTitle": "Audit Evidence Organizer & SHA-256 Manifest | Toolique",
+    "metaDescription": "Organise audit evidence, hash files with SHA-256 in your browser and export a chain-of-custody manifest to support a BSA 2023 s.63 certificate.",
     "keywords": [
       "audit evidence organizer",
       "BSA 2023 section 63 evidence manifest",
@@ -1292,7 +1292,7 @@ export const complianceTools: Tool[] = [
     "faqs": [
       {
         "question": "What is the role of cryptographic hashes in legal evidence admissibility?",
-        "answer": "Under Section 63 of the Bharatiya Sakshya Adhiniyam, 2023 (formerly Section 65B), cryptographic SHA-256 digests prove that digital records have not been altered since collection."
+        "answer": "Section 63 of the Bharatiya Sakshya Adhiniyam, 2023 (in force 1 July 2024; it replaced Section 65B of the Evidence Act) requires a certificate that records the hash of the electronic record. A matching SHA-256 hash shows a file is unchanged since it was hashed; it does not by itself prove what happened before."
       }
     ],
     "sections": [
@@ -1309,7 +1309,7 @@ export const complianceTools: Tool[] = [
     "category": "audit-evidence",
     "shortDescription": "Assess internal security controls across Level 0 to Level 5 CMMI maturity, calculate residual risk gaps against statutory benchmarks, and generate targeted compensating control roadmaps.",
     "metaTitle": "Compliance & Security Control Gap Assessment | Toolique",
-    "metaDescription": "Evaluate organizational security control maturity from Level 0 to Level 5 (CMMI / NIST). Calculate maturity gaps and recommend automated compensating controls.",
+    "metaDescription": "Rate security control maturity from level 0 to 5 (CMMI-style), see gaps against your target level and prioritise remediation. Self-assessment only.",
     "keywords": [
       "control gap assessment",
       "CMMI security maturity evaluation",
@@ -1343,8 +1343,8 @@ export const complianceTools: Tool[] = [
     "name": "Enterprise 5×5 Risk Matrix & Statutory Risk Register Studio",
     "category": "audit-evidence",
     "shortDescription": "Score inherent and residual risks under ISO 31000 and ISO/IEC 27005 using an interactive 5×5 Likelihood vs Impact risk matrix. Visualize risk heatmaps and export CSV risk registers.",
-    "metaTitle": "Enterprise 5×5 Risk Matrix & Statutory Risk Register Studio | Toolique",
-    "metaDescription": "Create enterprise risk registers with interactive 5x5 Likelihood vs Impact heatmaps under ISO 31000 / ISO 27005. Calculate inherent and residual risk scores, export to CSV.",
+    "metaTitle": "5x5 Risk Matrix & Risk Register Builder | Toolique",
+    "metaDescription": "Build a risk register with a 5x5 likelihood and impact heatmap in the style of ISO 31000 / ISO 27005, with treatment plans and residual scores.",
     "keywords": [
       "5x5 risk matrix calculator",
       "ISO 31000 risk register generator",
@@ -1378,8 +1378,8 @@ export const complianceTools: Tool[] = [
     "name": "Remediation Tracker & Corrective Action (CAPA) Manager",
     "category": "audit-evidence",
     "shortDescription": "Track audit non-conformities, penetration testing vulnerabilities, and regulatory inspection corrective actions with automated SLA aging counters (P0 7d, P1 15d, P2 30d, P3 60d) under ISO 27001 Clause 10.",
-    "metaTitle": "Remediation Tracker & Corrective Action (CAPA) Manager | Toolique",
-    "metaDescription": "Track audit findings and CAPA action items with automated SLA aging countdowns (P0 to P3). Monitor resolution rates and export executive closure reports.",
+    "metaTitle": "Remediation & CAPA Tracker | Toolique",
+    "metaDescription": "Track audit findings and corrective actions (CAPA) with priority-based target dates, owners and status, and export a remediation summary.",
     "keywords": [
       "remediation tracker CAPA",
       "ISO 27001 clause 10 corrective actions",
@@ -1403,7 +1403,7 @@ export const complianceTools: Tool[] = [
     "sections": [
       {
         "title": "Managing Vulnerability Remediation SLAs",
-        "content": "Statutory bodies like CERT-In and RBI enforce strict closure timelines for critical vulnerabilities (typically within 7 to 15 calendar days of discovery)."
+        "content": "Regulators expect timely closure of audit and inspection findings. Set closure targets from your own policy, the regulator's inspection report or any specific direction you have received."
       }
     ]
   },
@@ -1413,8 +1413,8 @@ export const complianceTools: Tool[] = [
     "name": "Statutory Policy Completeness & Mandatory Clause Verifier",
     "category": "audit-evidence",
     "shortDescription": "Audit internal corporate policies for mandatory statutory clauses, version control metadata headers, annual review cadences, board approval statements, and disciplinary enforcement language.",
-    "metaTitle": "Statutory Policy Completeness & Mandatory Clause Verifier | Toolique",
-    "metaDescription": "Audit corporate information security and privacy policies for mandatory statutory clauses, version control headers, board approvals, and annual review statements.",
+    "metaTitle": "Policy Document Clause Checker | Toolique",
+    "metaDescription": "Check security and privacy policies for common clauses (version control, ownership, DPDP and IT Act references) using keyword heuristics in your browser.",
     "keywords": [
       "policy document analyzer",
       "ISO 27001 policy clause checker",
@@ -1438,7 +1438,7 @@ export const complianceTools: Tool[] = [
     "sections": [
       {
         "title": "Policy Lifecycle Management and Annual Audits",
-        "content": "Dormant or unreviewed policies can invalidate organizational compliance defenses during regulatory inspections. Annual board re-certification is an essential requirement."
+        "content": "Dormant or unreviewed policies can invalidate organizational compliance defenses during regulatory inspections. Many organisations re-approve key policies annually; check what your regulator or board requires."
       }
     ]
   },
@@ -1448,8 +1448,8 @@ export const complianceTools: Tool[] = [
     "name": "Executive Audit Report Builder & Attestation Studio",
     "category": "audit-evidence",
     "shortDescription": "Compile formal ISO 19011 compliant executive audit reports. Formulate audit opinions (Unqualified, Qualified, Adverse), tally findings severity, and generate print-ready attestation reports with auditor sign-offs.",
-    "metaTitle": "Executive Audit Report Builder & Attestation Studio | Toolique",
-    "metaDescription": "Generate executive compliance audit reports under ISO 19011. Draft audit opinions, summarize critical/high findings, and produce print-ready auditor attestation documents.",
+    "metaTitle": "Audit Report Builder (Draft) | Toolique",
+    "metaDescription": "Draft an executive compliance audit report: scope, summary and findings by severity, in an ISO 19011-style layout. Output is a draft, not an opinion.",
     "keywords": [
       "executive audit report generator",
       "ISO 19011 audit report builder",
@@ -1483,8 +1483,8 @@ export const complianceTools: Tool[] = [
     "name": "Cross-Regulatory Evidence Mapping Matrix (One-to-Many)",
     "category": "audit-evidence",
     "shortDescription": "Map single operational evidence artifacts across DPDP Act 2023, RBI MD-IT 2023, CERT-In Directions 2022, ISO 27001:2022, and UIDAI regulations to eliminate 70%+ redundant audit preparation.",
-    "metaTitle": "Cross-Regulatory Evidence Mapping Matrix (One-to-Many) | Toolique",
-    "metaDescription": "Eliminate duplicate audit effort with a cross-regulatory evidence matrix. Map single technical artifacts across DPDP, RBI MD-IT, CERT-In, ISO 27001, and UIDAI.",
+    "metaTitle": "Cross-Regulatory Evidence Mapping Matrix | Toolique",
+    "metaDescription": "Map one evidence artifact to DPDP Act, RBI, CERT-In, ISO 27001:2022 and UIDAI requirements to reduce duplicate audit effort. Indicative mapping.",
     "keywords": [
       "cross regulatory evidence mapping",
       "one to many compliance matrix",

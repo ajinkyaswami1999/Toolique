@@ -1,107 +1,13 @@
 import { useState } from 'react';
 import { Copy, Database, Trash2 } from 'lucide-react';
+import { minifySql } from '../utils/devformat/sql';
 
 export default function SQLMinifier() {
   const [sqlInput, setSqlInput] = useState(`-- Retrieve active subscriber details\nSELECT u.id, u.username, p.amount\nFROM users u\nJOIN payments p ON u.id = p.user_id\nWHERE u.status = 'active'\n  AND p.created_at >= '2026-01-01' /* New Year Threshold */;\n`);
   const [copied, setCopied] = useState(false);
+  const [hashComments, setHashComments] = useState(false);
 
-  const handleMinify = (input: string): string => {
-    let result = '';
-    let i = 0;
-    let inSingleQuote = false;
-    let inDoubleQuote = false;
-    let inBacktick = false;
-    let inSingleLineComment = false;
-    let inMultiLineComment = false;
-    let lastCharWasSpace = false;
-
-    while (i < input.length) {
-      const char = input[i];
-      const nextChar = input[i + 1] || '';
-
-      // Handle single-line comment
-      if (inSingleLineComment) {
-        if (char === '\n' || char === '\r') {
-          inSingleLineComment = false;
-          if (!lastCharWasSpace) {
-            result += ' ';
-            lastCharWasSpace = true;
-          }
-        }
-        i++;
-        continue;
-      }
-
-      // Handle multi-line comment
-      if (inMultiLineComment) {
-        if (char === '*' && nextChar === '/') {
-          inMultiLineComment = false;
-          i += 2;
-          if (!lastCharWasSpace) {
-            result += ' ';
-            lastCharWasSpace = true;
-          }
-          continue;
-        }
-        i++;
-        continue;
-      }
-
-      // Check comment starts if not inside strings
-      if (!inSingleQuote && !inDoubleQuote && !inBacktick) {
-        if (char === '-' && nextChar === '-') {
-          inSingleLineComment = true;
-          i += 2;
-          continue;
-        }
-        if (char === '/' && nextChar === '*') {
-          inMultiLineComment = true;
-          i += 2;
-          continue;
-        }
-      }
-
-      // Track quote scopes
-      if (char === "'" && !inDoubleQuote && !inBacktick) {
-        inSingleQuote = !inSingleQuote;
-      } else if (char === '"' && !inSingleQuote && !inBacktick) {
-        inDoubleQuote = !inDoubleQuote;
-      } else if (char === '`' && !inSingleQuote && !inDoubleQuote) {
-        inBacktick = !inBacktick;
-      }
-
-      const isSpaceChar = /\s/.test(char);
-
-      if (isSpaceChar) {
-        // If inside any string, preserve space
-        if (inSingleQuote || inDoubleQuote || inBacktick) {
-          result += char;
-          lastCharWasSpace = false;
-        } else {
-          // Collapse spaces outside strings
-          if (!lastCharWasSpace && result.length > 0) {
-            result += ' ';
-            lastCharWasSpace = true;
-          }
-        }
-      } else {
-        result += char;
-        lastCharWasSpace = false;
-      }
-
-      i++;
-    }
-
-    // Clean up spaces around operators and punctuation: , ( ) = + - * / ;
-    let trimmed = result.trim();
-    if (!inSingleQuote && !inDoubleQuote && !inBacktick) {
-      trimmed = trimmed.replace(/\s*([,()=+*/;])\s*/g, '$1');
-    }
-
-    return trimmed;
-  };
-
-  const output = handleMinify(sqlInput);
+  const { sql: output, errors } = minifySql(sqlInput, { hashComments });
   const originalSize = sqlInput.length;
   const minifiedSize = output.length;
   const savings = originalSize > 0 ? Math.max(0, Math.round(((originalSize - minifiedSize) / originalSize) * 100)) : 0;
@@ -121,7 +27,7 @@ export default function SQLMinifier() {
               <Database className="w-5 h-5 text-indigo-500" />
               <span>SQL Minifier</span>
             </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Compress SQL queries by stripping comments and reducing whitespaces.</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Compress SQL by removing comments and extra whitespace. Strings, quoted identifiers and optimizer hints are kept exactly.</p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -143,6 +49,18 @@ export default function SQLMinifier() {
             className="w-full h-48 font-mono text-sm p-4 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition outline-none resize-y"
             placeholder="SELECT * FROM table..."
           />
+          <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={hashComments}
+              onChange={(e) => setHashComments(e.target.checked)}
+              className="accent-indigo-600"
+            />
+            <span>Treat # as a line comment (MySQL). Leave off for SQL Server #temp tables.</span>
+          </label>
+          {errors.length > 0 && (
+            <p className="text-xs text-amber-700 dark:text-amber-400 font-semibold">Warning: {errors.join('; ')}. Output may be incomplete.</p>
+          )}
         </div>
 
         {/* Statistics and Output */}

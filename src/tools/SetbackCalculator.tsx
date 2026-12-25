@@ -7,6 +7,8 @@ type CityPreset = 'delhi' | 'mumbai' | 'bengaluru' | 'chennai';
 
 interface CityConfig {
   label: string;
+  /** Governing document to check — the simplified values below are NOT a verified extract of it */
+  source: string;
   desc: string;
   defaultPlotWidth: number; // meters
   defaultPlotDepth: number; // meters
@@ -15,24 +17,28 @@ interface CityConfig {
 const CITY_PRESETS: Record<CityPreset, CityConfig> = {
   delhi: {
     label: 'Delhi (DDA Bylaws)',
+    source: 'Unified Building Bye-Laws for Delhi 2016 & MPD-2021',
     defaultPlotWidth: 15,
     defaultPlotDepth: 25,
     desc: 'Setbacks are calculated based on plot area size category (e.g. smaller plots get row-housing concessions with 0m side setbacks).'
   },
   mumbai: {
     label: 'Mumbai (MCGM Rules)',
+    source: 'Mumbai DCPR 2034',
     defaultPlotWidth: 20,
     defaultPlotDepth: 35,
     desc: 'Strict fire safety setbacks. Side/rear margins are scaled as 1/5th to 1/6th of building height.'
   },
   bengaluru: {
     label: 'Bengaluru (BBMP Zoning)',
+    source: 'BBMP Building Bye-laws & BDA RMP 2015 Zoning Regulations',
     defaultPlotWidth: 12,
     defaultPlotDepth: 18,
     desc: 'Setbacks are categorized by plot depth thresholds. Side setbacks step up as height increases.'
   },
   chennai: {
     label: 'Chennai (CMDA Rules)',
+    source: 'Tamil Nadu Combined Development & Building Rules 2019',
     defaultPlotWidth: 18,
     defaultPlotDepth: 30,
     desc: 'Non-high rise buildings require a minimum 3m front, 1.5m side, and 3m rear setbacks on roads >= 9m.'
@@ -63,7 +69,9 @@ export default function SetbackCalculator() {
     let sideM = 2.0;
     let rearM = 2.0;
 
-    // Apply Indian Major City bylaws
+    // Simplified, INDICATIVE setback rules compiled for quick feasibility only. They are not a
+    // verified extract of the city regulations (see CITY_PRESETS[].source); actual margins depend
+    // on road width, height, plot size, use and local amendments — verify with the local authority.
     if (city === 'delhi') {
       // DDA Bylaws based on plot area size
       if (plotAreaM < 100) {
@@ -189,7 +197,10 @@ Calculated Clear Setbacks:
 Permissible Building Footprint:
 - Max Footprint: ${results.envelopeWidth} x ${results.envelopeDepth} ${unit}
 - Net Allowable Footprint Area: ${results.envelopeArea} sq ${unit}
-- Permissible Plot Coverage Ratio: ${results.coverageRatio}%`;
+- Resulting Plot Coverage (geometric): ${results.coverageRatio}%
+
+Indicative only — simplified rules compiled from ${CITY_PRESETS[city].source}.
+Verify with the local development authority before design.`;
 
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -269,6 +280,9 @@ Permissible Building Footprint:
 
           <p className="text-[11px] text-zinc-400 leading-relaxed italic">
             {CITY_PRESETS[city].desc}
+          </p>
+          <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-relaxed">
+            Indicative, simplified rules — compiled from {CITY_PRESETS[city].source}; not a verified extract. Verify with the local development authority.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t pt-4">
@@ -406,7 +420,7 @@ Permissible Building Footprint:
                 </div>
                 <div className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded mt-2 border text-emerald-500 bg-emerald-500/10 border-emerald-500/30">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Permissible Plot Coverage: {results.coverageRatio}%</span>
+                  <span>Resulting Coverage (indicative): {results.coverageRatio}%</span>
                 </div>
               </div>
 
@@ -443,7 +457,7 @@ Permissible Building Footprint:
               <div className="border-t border-zinc-100 dark:border-zinc-800 pt-4 text-[11px] text-zinc-400 leading-relaxed flex gap-2">
                 <Info className="w-5 h-5 text-indigo-500 shrink-0" />
                 <p>
-                  Setbacks prevent overshadowing adjacent structures, allow natural lighting and natural ventilation, and ensure perimeter vehicular access for municipal emergency services.
+                  Indicative estimate only; the applicable bye-laws and the local development authority govern. Setbacks prevent overshadowing adjacent structures, allow natural lighting and natural ventilation, and ensure perimeter vehicular access for municipal emergency services.
                 </p>
               </div>
             </div>

@@ -209,7 +209,8 @@ export function calculateRebarWeight(
 }
 
 /**
- * Standard Concrete Nominal and Design Mixes (IS 456:2000)
+ * Standard Concrete Nominal Mixes (IS 456:2000 Table 9, up to M20).
+ * M25/M30 ratios are indicative references only — IS 456 requires a design mix (IS 10262).
  */
 export interface CivilMixRatio {
   grade: string;
@@ -220,6 +221,8 @@ export interface CivilMixRatio {
   characteristicStrengthMpa: number;
   waterCementRatio: number;
   recommendedUse: string;
+  /** IS 456:2000 Table 9 permits nominal mixes only up to M20; above that a design mix (IS 10262) is required */
+  requiresDesignMix?: boolean;
 }
 
 export const CIVIL_CONCRETE_MIXES: Record<string, CivilMixRatio> = {
@@ -275,22 +278,187 @@ export const CIVIL_CONCRETE_MIXES: Record<string, CivilMixRatio> = {
   },
   M25: {
     grade: 'M25',
-    name: 'M25 (1:1:2)',
+    name: 'M25 (design mix per IS 10262; 1:1:2 indicative only)',
     cement: 1,
     sand: 1,
     aggregate: 2,
     characteristicStrengthMpa: 25,
     waterCementRatio: 0.45,
-    recommendedUse: 'Heavy load columns, raft foundations, water retaining tanks'
+    recommendedUse: 'Heavy load columns, raft foundations, water retaining tanks',
+    requiresDesignMix: true
   },
   M30: {
     grade: 'M30',
-    name: 'M30 (1:0.75:1.5)',
+    name: 'M30 (design mix per IS 10262; 1:0.75:1.5 indicative only)',
     cement: 1,
     sand: 0.75,
     aggregate: 1.5,
     characteristicStrengthMpa: 30,
     waterCementRatio: 0.42,
-    recommendedUse: 'Commercial multi-storey framing, cantilever slabs'
+    recommendedUse: 'Commercial multi-storey framing, cantilever slabs',
+    requiresDesignMix: true
   }
 };
+
+// -------------------------------------------------------------
+// 5. Reinforcement detailing & short-column checks (IS 456:2000)
+// -------------------------------------------------------------
+
+/**
+ * Design bond stress τbd for plain bars in tension, limit state method (IS 456 cl. 26.2.1.1 table).
+ * M40 and above: 1.9 N/mm². Below M20 the M20 value is used conservatively-low (not tabulated).
+ */
+export function designBondStressPlain(fck: number): number {
+  if (fck >= 40) return 1.9;
+  if (fck >= 35) return 1.7;
+  if (fck >= 30) return 1.5;
+  if (fck >= 25) return 1.4;
+  return 1.2;
+}
+
+/**
+ * Development length Ld = φ·σs / (4·τbd), σs = 0.87·fy (IS 456 cl. 26.2.1).
+ * τbd is increased by 60 % for deformed bars (IS 1786) and by a further 25 % for bars in compression.
+ */
+export function developmentLengthMm(
+  barDiaMm: number,
+  fy: number,
+  fck: number,
+  opts: { deformed?: boolean; compression?: boolean } = {}
+): number {
+  if (!(barDiaMm > 0) || !(fy > 0) || !(fck > 0)) return 0;
+  let tbd = designBondStressPlain(fck);
+  if (opts.deformed ?? true) tbd *= 1.6;
+  if (opts.compression) tbd *= 1.25;
+  return (barDiaMm * 0.87 * fy) / (4 * tbd);
+}
+
+/**
+ * Lap lengths per IS 456 cl. 26.2.5.1(c):
+ *  - flexural tension: larger of Ld and 30φ
+ *  - compression: larger of Ld (compression) and 24φ
+ */
+export function lapLengthsMm(barDiaMm: number, fy: number, fck: number): { tensionMm: number; compressionMm: number } {
+  if (!(barDiaMm > 0)) return { tensionMm: 0, compressionMm: 0 };
+  return {
+    tensionMm: Math.max(developmentLengthMm(barDiaMm, fy, fck), 30 * barDiaMm),
+    compressionMm: Math.max(developmentLengthMm(barDiaMm, fy, fck, { compression: true }), 24 * barDiaMm),
+  };
+}
+
+export interface ShortColumnCheckInput {
+  widthMm: number;
+  depthMm: number;
+  barCount: number;
+  barDiaMm: number;
+  tieDiaMm: number;
+  tieSpacingMm: number;
+  fck: number;
+  fy: number;
+}
+
+export interface ShortColumnCheckResult {
+  valid: boolean;
+  grossAreaMm2: number;
+  steelAreaMm2: number;
+  steelPct: number;
+  /** IS 456 cl. 39.3: Pu = 0.4·fck·Ac + 0.67·fy·Asc (short column, e_min ≤ 0.05D), kN */
+  axialCapacityKN: number;
+  maxTieSpacingMm: number;
+  minTieDiaMm: number;
+  checks: { label: string; pass: boolean; ref: string }[];
+}
+
+/**
+ * Preliminary short axially-loaded column check (IS 456:2000). Not a full design:
+ * slenderness, moments and minimum eccentricity beyond cl. 39.3 are not checked.
+ */
+export function checkShortColumn(input: ShortColumnCheckInput): ShortColumnCheckResult {
+  const { widthMm, depthMm, barCount, barDiaMm, tieDiaMm, tieSpacingMm, fck, fy } = input;
+  const valid = [widthMm, depthMm, barCount, barDiaMm, fck, fy].every((v) => Number.isFinite(v) && v > 0);
+  const grossAreaMm2 = valid ? widthMm * depthMm : 0;
+  const steelAreaMm2 = valid ? barCount * (Math.PI / 4) * barDiaMm * barDiaMm : 0;
+  const steelPct = grossAreaMm2 > 0 ? (steelAreaMm2 / grossAreaMm2) * 100 : 0;
+  const concreteAreaMm2 = Math.max(0, grossAreaMm2 - steelAreaMm2);
+  const axialCapacityKN = valid ? (0.4 * fck * concreteAreaMm2 + 0.67 * fy * steelAreaMm2) / 1000 : 0;
+  const leastDim = Math.min(widthMm, depthMm);
+  // cl. 26.5.3.2(c): pitch ≤ least lateral dimension, 16φ (longitudinal), 300 mm
+  const maxTieSpacingMm = valid ? Math.min(leastDim, 16 * barDiaMm, 300) : 0;
+  // cl. 26.5.3.2(c)(2): tie dia ≥ larger of φ/4 and 6 mm
+  const minTieDiaMm = valid ? Math.max(barDiaMm / 4, 6) : 0;
+  const checks = [
+    { label: 'Longitudinal steel ≥ 0.8 % of gross area', pass: steelPct >= 0.8, ref: 'IS 456 cl. 26.5.3.1(a)' },
+    { label: 'Longitudinal steel ≤ 4 % (recommended; absolute max 6 %)', pass: steelPct <= 4, ref: 'IS 456 cl. 26.5.3.1(a) & Note' },
+    { label: 'At least 4 bars in a rectangular column', pass: barCount >= 4, ref: 'IS 456 cl. 26.5.3.1(c)' },
+    { label: 'Bar diameter ≥ 12 mm', pass: barDiaMm >= 12, ref: 'IS 456 cl. 26.5.3.1(d)' },
+    { label: `Tie diameter ≥ ${minTieDiaMm.toFixed(0)} mm`, pass: tieDiaMm >= minTieDiaMm, ref: 'IS 456 cl. 26.5.3.2(c)' },
+    { label: `Tie spacing ≤ ${maxTieSpacingMm.toFixed(0)} mm`, pass: tieSpacingMm > 0 && tieSpacingMm <= maxTieSpacingMm, ref: 'IS 456 cl. 26.5.3.2(c)' },
+  ];
+  return { valid, grossAreaMm2, steelAreaMm2, steelPct, axialCapacityKN, maxTieSpacingMm, minTieDiaMm, checks };
+}
+
+// -------------------------------------------------------------
+// 6. Plaster (single shared method used by Plaster, Cement and BOQ tools)
+// -------------------------------------------------------------
+
+/** Default allowance over the dry mortar volume for joint filling, uneven surfaces and wastage (20 %). */
+export const PLASTER_DEFAULT_ALLOWANCE_PCT = 20;
+
+export interface PlasterMaterialsInput {
+  /** Net plastered area in m² (after deductions) */
+  areaSqm: number;
+  thicknessMm: number;
+  /** Mix as cement : sand parts, e.g. 1 : 4 */
+  cementParts?: number;
+  sandParts: number;
+  /**
+   * Allowance (%) for joint/frog filling, uneven surfaces AND site wastage — applied once.
+   * Default 20 %, i.e. dry volume = wet × 1.33 × 1.20 ≈ 1.60 (DRY_VOLUME_FACTOR_PLASTER).
+   */
+  allowancePct?: number;
+}
+
+export interface PlasterMaterialsResult {
+  wetVolumeM3: number;
+  dryVolumeM3: number;
+  cementVolumeM3: number;
+  sandVolumeM3: number;
+  cementBags: number;
+  cementKg: number;
+  sandCft: number;
+  sandM3: number;
+}
+
+/**
+ * Cement-sand plaster quantities.
+ * dry volume = area × thickness × 1.33 (mortar dry-volume factor) × (1 + allowance)
+ * cement bags = cement volume ÷ 0.03472 m³ (50 kg ÷ 1440 kg/m³), rounded up.
+ */
+export function calculatePlasterMaterials(input: PlasterMaterialsInput): PlasterMaterialsResult {
+  const area = Number.isFinite(input.areaSqm) && input.areaSqm > 0 ? input.areaSqm : 0;
+  const thk = Number.isFinite(input.thicknessMm) && input.thicknessMm > 0 ? input.thicknessMm : 0;
+  const c = input.cementParts && input.cementParts > 0 ? input.cementParts : 1;
+  const s = Number.isFinite(input.sandParts) && input.sandParts > 0 ? input.sandParts : 4;
+  const allowance = Math.max(0, Number.isFinite(input.allowancePct ?? NaN) ? (input.allowancePct as number) : PLASTER_DEFAULT_ALLOWANCE_PCT);
+
+  const wetVolumeM3 = area * (thk / 1000);
+  const dryVolumeM3 = wetVolumeM3 * DRY_VOLUME_FACTOR_MORTAR * (1 + allowance / 100);
+  const cementVolumeM3 = (dryVolumeM3 * c) / (c + s);
+  const sandVolumeM3 = (dryVolumeM3 * s) / (c + s);
+  const cementBags = calculateCementBags(cementVolumeM3);
+  return {
+    wetVolumeM3,
+    dryVolumeM3,
+    cementVolumeM3,
+    sandVolumeM3,
+    cementBags,
+    cementKg: cementBags * CEMENT_BAG_WEIGHT_KG,
+    sandCft: cumToCft(sandVolumeM3),
+    sandM3: sandVolumeM3,
+  };
+}
+
+/** Safe positive number: returns 0 for NaN, ±Infinity, zero or negative input. */
+export function positiveOrZero(n: number): number {
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}

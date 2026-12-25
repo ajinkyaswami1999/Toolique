@@ -596,7 +596,7 @@ Calculated via Toolique Steel Weight Calculator (IS 1786 / IS 2062 Compliant)`;
       title: 'Structural Steel Requisition & Cutting Schedule',
       subtitle: 'Compliant with IS 1786, IS 2062, IS 808 Bar Bending & Material Takeoff',
       category: 'civil',
-      complianceBadge: 'IS 1786 & IS 2062 COMPLIANT',
+      complianceBadge: 'INDICATIVE ESTIMATE (IS 1786 / IS 2062 basis)',
       referenceId: `TMT-${Date.now().toString().slice(-6)}`,
       theme: 'emerald',
       project: {

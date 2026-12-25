@@ -12,12 +12,13 @@ import {
 } from 'lucide-react';
 import { CopyButton } from './common/CopyButton';
 import { Link } from 'react-router-dom';
+import { isChunkLoadError, tryReloadForChunkError } from '../utils/chunkReload';
 
 export interface ToolErrorBoundaryProps {
   children: ReactNode;
   toolId?: string;
   toolName?: string;
-  resetKey?: any;
+  resetKey?: unknown;
   onReset?: () => void;
   onError?: (error: Error, errorInfo: ErrorInfo) => void;
   fallback?: ReactNode | ((props: { error: Error; reset: () => void }) => ReactNode);
@@ -51,6 +52,10 @@ export class ToolErrorBoundary extends Component<ToolErrorBoundaryProps, ToolErr
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
+    // Stale lazy chunk after a deploy: one guarded full reload fetches the new build
+    if (isChunkLoadError(error) && tryReloadForChunkError()) {
+      return;
+    }
     this.setState({ errorInfo });
     console.error(`[ToolErrorBoundary] Crash in tool '${this.props.toolId || 'unknown'}':`, error, errorInfo);
     if (this.props.onError) {
@@ -133,7 +138,9 @@ export class ToolErrorBoundary extends Component<ToolErrorBoundaryProps, ToolErr
                 Something went wrong in {toolName || 'this tool'}
               </h3>
               <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
-                An unhandled runtime error occurred in this component. Your browser session and client-side data remain secure.
+                {isChunkLoadError(error)
+                  ? 'This tool could not be downloaded, usually because Toolique was just updated or your connection dropped. Reload the page to get the latest version.'
+                  : 'An unhandled runtime error occurred in this component. Your browser session and client-side data remain secure.'}
               </p>
             </div>
           </div>

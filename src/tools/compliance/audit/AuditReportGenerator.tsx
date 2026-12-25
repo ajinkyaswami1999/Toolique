@@ -1,3 +1,4 @@
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import { useState } from 'react';
 import {
   ShieldCheck,
@@ -49,26 +50,27 @@ OVERALL AUDIT OPINION: [${auditOpinion.toUpperCase()} OPINION]
 EXECUTIVE SUMMARY:
 ${executiveSummary}
 
-STATUTORY FINDINGS SUMMARY:
+FINDINGS SUMMARY:
 - Critical Findings: ${criticalFindings}
 - High-Risk Findings: ${highFindings}
 - Medium-Risk Findings: ${mediumFindings}
 - Low-Risk Observations: ${lowFindings}
 
-LEAD AUDITOR CERTIFICATION:
-I hereby certify that the security controls and governance practices of ${orgName} were evaluated independently and objectively. The findings presented reflect the operational state during the audit period.
+LEAD AUDITOR STATEMENT (complete only if an independent audit was actually performed):
+The controls and governance practices of ${orgName} were evaluated as described in this report. The findings reflect the state observed during the audit period and the evidence examined.
 
 Signature: __________________________
 (${leadAuditor})
 =====================================================`;
 
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="your own inputs. A generated report is a draft and is not an audit opinion or certification" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-purple-500/5 dark:bg-purple-500/10 border-purple-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
@@ -147,7 +149,7 @@ Signature: __________________________
                 </label>
                 <select
                   value={auditOpinion}
-                  onChange={e => setAuditOpinion(e.target.value as any)}
+                  onChange={e => setAuditOpinion(e.target.value as typeof auditOpinion)}
                   className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-hidden font-semibold"
                 >
                   <option value="Unqualified">Unqualified / Clean Opinion (Effective Controls)</option>

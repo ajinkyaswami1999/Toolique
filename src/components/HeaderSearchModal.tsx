@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Search, X } from 'lucide-react';
 import { searchTools } from '../data/tools/searchIndex';
+import { TOOL_COUNT_LABEL } from '../data/siteStats';
 import LucideIcon from './LucideIcon';
 import { getToolCanonicalPath } from '../utils/canonicalRouting';
 
@@ -10,7 +11,7 @@ interface HeaderSearchModalProps {
 }
 
 const CATEGORIES_LIST = [
-  { id: 'all', label: 'All (250+)' },
+  { id: 'all', label: `All (${TOOL_COUNT_LABEL})` },
   { id: 'finance', label: 'Finance & Tax' },
   { id: 'developer', label: 'Developer' },
   { id: 'architecture', label: 'Architecture & Civil' },
@@ -144,7 +145,7 @@ export default function HeaderSearchModal({ onClose }: HeaderSearchModalProps) {
               setSelectedIndex(-1);
             }}
             onKeyDown={handleKeyDownInSearch}
-            placeholder="Search 250+ tools, formulas, SQL, GST, 3D printing, FAR/FSI..."
+            placeholder={`Search ${TOOL_COUNT_LABEL} tools, formulas, SQL, GST, 3D printing, FAR/FSI...`}
             className="flex-grow bg-transparent border-none outline-none text-sm sm:text-base font-bold text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500"
           />
 
@@ -290,7 +291,7 @@ export default function HeaderSearchModal({ onClose }: HeaderSearchModalProps) {
 
           <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-3 font-medium">
             <span className="text-[10px] text-zinc-500 dark:text-zinc-400">
-              250+ Client-Side Tools
+              {TOOL_COUNT_LABEL} Client-Side Tools
             </span>
             <Link
               to={`/tools?q=${encodeURIComponent(navQuery)}`}

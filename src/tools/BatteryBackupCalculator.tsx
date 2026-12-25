@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useMemo } from 'react';
 import {
   Zap,
@@ -33,7 +32,7 @@ export interface BatteryChemistryProfile {
   recommendedCRate: number; // e.g. 0.1 for C/10, 0.5 for C/2
 }
 
-export const CHEMISTRY_PROFILES: Record<BatteryChemistry, BatteryChemistryProfile> = {
+const CHEMISTRY_PROFILES: Record<BatteryChemistry, BatteryChemistryProfile> = {
   tubular: {
     name: 'Tubular Lead-Acid',
     fullName: 'Flooded Tall Tubular Lead-Acid (Deep Cycle)',
@@ -115,6 +114,11 @@ export interface LoadItem {
   qty: number;
   hoursNeeded: number;
 }
+
+const newLoadId = (): string =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `load-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
 const PRESET_LOAD_ITEMS: Omit<LoadItem, 'id'>[] = [
   { name: 'BLDC Ceiling Fan', watts: 28, qty: 3, hoursNeeded: 6 },
@@ -271,12 +275,18 @@ export default function BatteryBackupCalculator() {
       const ratedCurrent = totalBankAh / H;
       // Peukert's law formula: t = H * (I_rated / I_actual)^k
       const effectiveFullDischargeHours = H * Math.pow(ratedCurrent / dcCurrentAmps, k);
-      peukertHours = effectiveFullDischargeHours * activeProfile.dod * tempFactor * totalSystemEfficiency;
+      // dcCurrentAmps already includes inverter + wiring losses (I = P / (V × η)),
+      // so efficiency must NOT be applied a second time here.
+      peukertHours = effectiveFullDischargeHours * activeProfile.dod * tempFactor;
+      // Peukert's law is only meaningful above the rated (C/20) current; at lighter
+      // loads do not credit more than the nameplate capacity.
+      peukertHours = Math.min(peukertHours, linearHours);
     }
 
-    const finalHoursDecimal = Math.max(0, peukertHours);
-    const wholeHours = Math.floor(finalHoursDecimal);
-    const minutes = Math.round((finalHoursDecimal - wholeHours) * 60);
+    const finalHoursDecimal = Number.isFinite(peukertHours) ? Math.max(0, peukertHours) : 0;
+    const totalMinutes = Math.round(finalHoursDecimal * 60);
+    const wholeHours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
 
     const apparentPowerVA = loadWatts / Math.max(0.5, powerFactor);
 
@@ -417,7 +427,7 @@ export default function BatteryBackupCalculator() {
   const handleAddLoadItem = (presetItem: Omit<LoadItem, 'id'>) => {
     const newItem: LoadItem = {
       ...presetItem,
-      id: `load-${Date.now()}-${Math.random()}`
+      id: newLoadId()
     };
     setLoadList(prev => [...prev, newItem]);
   };
@@ -589,7 +599,7 @@ Safe Usable Capacity (DoD ${activeProfile.dod * 100}%): ${runtimeMetrics.usableK
                       <span>PF:</span>
                       <select
                         value={powerFactor}
-                        onChange={(e) => setPowerFactor(Number(e.target.value))}
+                        onChange={(e) => setPowerFactor(Math.min(1, Math.max(0.5, Number(e.target.value) || 0.85)))}
                         className="bg-transparent font-bold text-emerald-600 focus:outline-none cursor-pointer"
                       >
                         <option value={0.8}>0.80</option>
@@ -704,7 +714,7 @@ Safe Usable Capacity (DoD ${activeProfile.dod * 100}%): ${runtimeMetrics.usableK
                     min="0"
                     max="10"
                     value={wireLossPercent}
-                    onChange={(e) => setWireLossPercent(Math.max(0, Number(e.target.value)))}
+                    onChange={(e) => setWireLossPercent(Math.min(20, Math.max(0, Number(e.target.value) || 0)))}
                     className="w-full text-xs font-mono bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-2 focus:outline-none"
                   />
                 </div>
@@ -718,7 +728,7 @@ Safe Usable Capacity (DoD ${activeProfile.dod * 100}%): ${runtimeMetrics.usableK
                     min="-10"
                     max="50"
                     value={ambientTempC}
-                    onChange={(e) => setAmbientTempC(Number(e.target.value))}
+                    onChange={(e) => setAmbientTempC(Math.min(60, Math.max(-20, Number(e.target.value) || 0)))}
                     className="w-full text-xs font-mono bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-2 focus:outline-none"
                   />
                 </div>

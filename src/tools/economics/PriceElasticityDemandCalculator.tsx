@@ -20,6 +20,9 @@ interface PresetScenario {
   notes: string;
 }
 
+const fmtPed = (v: number, digits = 3) =>
+  Number.isNaN(v) ? 'undefined' : !Number.isFinite(v) ? (v < 0 ? '−∞' : '∞') : v.toFixed(digits);
+
 export default function PriceElasticityDemandCalculator() {
   // Mode state
   const [mode, setMode] = useState<CalculationMode>('midpoint');
@@ -142,13 +145,15 @@ export default function PriceElasticityDemandCalculator() {
       avgP = (p1 + p2) / 2;
       pctQ = avgQ !== 0 ? (deltaQ / avgQ) * 100 : 0;
       pctP = avgP !== 0 ? (deltaP / avgP) * 100 : 0;
-      rawPed = pctP !== 0 ? pctQ / pctP : 0;
+      // No price change → elasticity is undefined (not 0)
+      rawPed = pctP !== 0 ? pctQ / pctP : NaN;
     } else if (mode === 'standard') {
       deltaQ = q2 - q1;
       deltaP = p2 - p1;
-      pctQ = q1 !== 0 ? (deltaQ / q1) * 100 : 0;
-      pctP = p1 !== 0 ? (deltaP / p1) * 100 : 0;
-      rawPed = pctP !== 0 ? pctQ / pctP : 0;
+      pctQ = q1 !== 0 ? (deltaQ / q1) * 100 : NaN;
+      pctP = p1 !== 0 ? (deltaP / p1) * 100 : NaN;
+      // Base value 0 or no price change → elasticity undefined (not 0)
+      rawPed = Number.isFinite(pctP) && Number.isFinite(pctQ) && pctP !== 0 ? pctQ / pctP : NaN;
     } else if (mode === 'linear') {
       // Q = a - bP
       effectiveP1 = evalPrice;
@@ -183,19 +188,27 @@ export default function PriceElasticityDemandCalculator() {
     let badgeColor = '';
     let spectrumPos = 0; // 0 to 100% for spectrum bar
 
-    if (absPed > 1.05) {
+    if (!Number.isFinite(absPed)) {
+      category = Number.isNaN(absPed) ? 'Undefined (no price change or zero base value)' : 'Perfectly Elastic Demand (|PED| = ∞)';
+      categoryShort = Number.isNaN(absPed) ? 'Undefined' : 'Perfect Elastic';
+      revenueAdvice = Number.isNaN(absPed)
+        ? 'Elasticity cannot be computed: the price must change between the two points and the base values must be non-zero.'
+        : 'At the choke price any price increase drives quantity demanded to zero.';
+      badgeColor = 'bg-zinc-50 text-zinc-700 dark:bg-zinc-900/60 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800';
+      spectrumPos = Number.isNaN(absPed) ? 0 : 98;
+    } else if (absPed > 1.05) {
       category = 'Elastic Demand (|PED| > 1)';
       categoryShort = 'Elastic';
       revenueAdvice = 'Consumers are price sensitive (%ΔQ > %ΔP). Lowering price INCREASES Total Revenue; raising price reduces revenue.';
       badgeColor = 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200 dark:border-rose-800';
       spectrumPos = Math.min(95, 65 + (absPed - 1) * 10);
     } else if (absPed >= 0.95 && absPed <= 1.05) {
-      category = 'Unitary Elastic Demand (|PED| = 1)';
+      category = 'Approximately Unitary Elastic Demand (|PED| ≈ 1)';
       categoryShort = 'Unitary';
       revenueAdvice = '% change in Quantity exactly offsets % change in Price. Total Revenue is currently MAXIMIZED at this price point.';
       badgeColor = 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800';
       spectrumPos = 50;
-    } else if (absPed > 0.05) {
+    } else if (absPed > 1e-9) {
       category = 'Inelastic Demand (|PED| < 1)';
       categoryShort = 'Inelastic';
       revenueAdvice = 'Consumers are relatively insensitive (%ΔQ < %ΔP). Raising price INCREASES Total Revenue because volume drop is smaller than price gain.';
@@ -254,7 +267,8 @@ export default function PriceElasticityDemandCalculator() {
     const shifts = [-25, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25];
     const baseP = calc.p1;
     const baseQ = calc.q1;
-    const elasticity = calc.ped !== 0 ? calc.ped : -1.0;
+    const elasticity = calc.ped;
+    if (!Number.isFinite(elasticity)) return [];
 
     return shifts.map((pctShift) => {
       const simP = baseP * (1 + pctShift / 100);
@@ -286,8 +300,8 @@ Initial Price (P1): {currency}{calc.p1.toFixed(2)} | New Price (P2): {currency}{
 Initial Quantity (Q1): ${calc.q1.toFixed(0)} | New Quantity (Q2): ${calc.q2.toFixed(0)} (ΔQ = ${calc.deltaQ >= 0 ? '+' : ''}${calc.deltaQ.toFixed(0)}, ${calc.pctQ.toFixed(2)}%)
 
 RESULTS:
-• PED Coefficient: ${calc.ped.toFixed(3)}
-• Absolute Elasticity |PED|: ${calc.absPed.toFixed(3)}
+• PED Coefficient: ${fmtPed(calc.ped)}
+• Absolute Elasticity |PED|: ${fmtPed(calc.absPed)}
 • Classification: ${calc.category}
 
 TOTAL REVENUE TEST:
@@ -653,7 +667,7 @@ Generated via Toolique Economics Suite (https://www.toolique.in/economics/price-
           <div className="p-5 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xs space-y-3">
             <div className="flex justify-between items-center text-xs">
               <span className="font-bold text-zinc-800 dark:text-zinc-200">Elasticity Spectrum Bar</span>
-              <span className="font-mono font-black text-indigo-600 dark:text-indigo-400">|PED| = {calc.absPed.toFixed(3)}</span>
+              <span className="font-mono font-black text-indigo-600 dark:text-indigo-400">|PED| = {fmtPed(calc.absPed)}</span>
             </div>
 
             {/* Visual Gauge Bar */}
@@ -690,10 +704,10 @@ Generated via Toolique Economics Suite (https://www.toolique.in/economics/price-
 
             <div className="flex items-baseline gap-3 my-1">
               <div className="text-4xl sm:text-5xl font-black font-mono tracking-tight text-white">
-                {calc.ped.toFixed(3)}
+                {fmtPed(calc.ped)}
               </div>
               <span className="text-sm font-semibold text-zinc-300">
-                (|PED| = {calc.absPed.toFixed(3)})
+                (|PED| = {fmtPed(calc.absPed)})
               </span>
             </div>
 
@@ -904,8 +918,8 @@ Generated via Toolique Economics Suite (https://www.toolique.in/economics/price-
                 Step 4: Calculate Price Elasticity of Demand (PED = %ΔQ / %ΔP)
               </span>
               <div className="p-2.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200">
-                PED = ({calc.pctQ.toFixed(3)}%) / ({calc.pctP.toFixed(3)}%) = <strong>{calc.ped.toFixed(3)}</strong><br />
-                Absolute Value |PED| = <strong>{calc.absPed.toFixed(3)}</strong> → Classified as <strong>{calc.category}</strong>
+                PED = ({calc.pctQ.toFixed(3)}%) / ({calc.pctP.toFixed(3)}%) = <strong>{fmtPed(calc.ped)}</strong><br />
+                Absolute Value |PED| = <strong>{fmtPed(calc.absPed)}</strong> → Classified as <strong>{calc.category}</strong>
               </div>
             </div>
 
@@ -938,7 +952,7 @@ Generated via Toolique Economics Suite (https://www.toolique.in/economics/price-
                 Price Sensitivity Simulation Table (±25% Shifts)
               </h2>
               <p className="text-xs text-zinc-500">
-                Simulated quantity and total revenue at different price variations based on current PED ({calc.ped.toFixed(2)}).
+                Simulated quantity and total revenue at different price variations based on current PED ({fmtPed(calc.ped, 2)}).
               </p>
             </div>
           </div>

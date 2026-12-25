@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Calendar,
@@ -19,6 +18,34 @@ import {
   ChevronDown,
   ArrowRight
 } from 'lucide-react';
+import {
+  parseISODate,
+  formatISODate,
+  diffYMD,
+  todayISO,
+  addDays,
+  addMonths,
+  toDayNumber,
+  fromDayNumber,
+  type CalendarDate,
+} from '../utils/dates';
+
+// --- Timezone-proof calendar helpers (IST is used for "today" and "now") ---
+const IST_OFFSET_SEC = 5.5 * 3600;
+const WEEKDAY_FULL_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const calToUTCDate = (c: CalendarDate) => new Date(Date.UTC(c.year, c.month - 1, c.day));
+const weekdayOf = (c: CalendarDate) => calToUTCDate(c).getUTCDay();
+const formatCal = (c: CalendarDate, opts: Intl.DateTimeFormatOptions) =>
+  calToUTCDate(c).toLocaleDateString('en-IN', { ...opts, timeZone: 'UTC' });
+/** Seconds since midnight IST for an instant (IST has no DST). */
+const istSecondsOfDay = (d: Date) => {
+  const sec = Math.floor(d.getTime() / 1000) + IST_OFFSET_SEC;
+  return ((sec % 86400) + 86400) % 86400;
+};
+const timeToSeconds = (t: string) => {
+  const [h, m] = (t || '00:00').split(':').map(Number);
+  return (Number.isFinite(h) ? h : 0) * 3600 + (Number.isFinite(m) ? m : 0) * 60;
+};
 
 const MONTHS_LONG = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -68,12 +95,15 @@ function CustomDatePicker({
   const [viewMonth, setViewMonth] = useState<number>(parsed.month);
   const [decadeStart, setDecadeStart] = useState<number>(Math.floor(parsed.year / 12) * 12);
 
-  // Sync internal view when value changes from outside
-  useEffect(() => {
+  // Sync internal view when value changes from outside (state adjusted during render)
+  const syncKey = `${parsed.year}-${parsed.month}`;
+  const [syncedKey, setSyncedKey] = useState<string>(syncKey);
+  if (syncKey !== syncedKey) {
+    setSyncedKey(syncKey);
     setViewYear(parsed.year);
     setViewMonth(parsed.month);
     setDecadeStart(Math.floor(parsed.year / 12) * 12);
-  }, [parsed.year, parsed.month]);
+  }
 
   // Close on outside click
   useEffect(() => {
@@ -194,7 +224,7 @@ function CustomDatePicker({
   const maxDaysInMonth = new Date(parsed.year, parsed.month + 1, 0).getDate();
 
   // Year options for Direct Select (from current year + 10 down to 1910)
-  const currentYear = new Date().getFullYear();
+  const currentYear = parseISODate(todayISO())!.year;
   const yearOptions = useMemo(() => {
     const list: number[] = [];
     for (let y = currentYear + 10; y >= 1910; y--) {
@@ -206,7 +236,7 @@ function CustomDatePicker({
   // Decade list for fast jump
   const decadeList = [2030, 2020, 2010, 2000, 1990, 1980, 1970, 1960, 1950, 1940, 1930, 1920];
 
-  const todayIso = formatIso(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+  const todayIso = todayISO();
 
   return (
     <div className={`relative ${isOpen ? 'z-50' : 'z-10'}`} ref={containerRef}>
@@ -529,9 +559,9 @@ function CustomDatePicker({
             <button
               type="button"
               onClick={() => {
-                const nowD = new Date();
-                const nowIso = formatIso(nowD.getFullYear(), nowD.getMonth(), nowD.getDate());
-                if (!isDateDisabled(nowD.getFullYear(), nowD.getMonth(), nowD.getDate())) {
+                const nowC = parseISODate(todayISO())!;
+                const nowIso = formatISODate(nowC);
+                if (!isDateDisabled(nowC.year, nowC.month - 1, nowC.day)) {
                   onChange(nowIso);
                   setIsOpen(false);
                 }
@@ -630,9 +660,7 @@ export default function AgeCalculator() {
   // Exact Age Inputs
   const [dob, setDob] = useState<string>('2000-01-01');
   const [birthTime, setBirthTime] = useState<string>('12:00');
-  const [targetDate, setTargetDate] = useState<string>(
-    new Date().toISOString().split('T')[0]
-  );
+  const [targetDate, setTargetDate] = useState<string>(() => todayISO());
   const [useCurrentTime, setUseCurrentTime] = useState<boolean>(true);
 
   // Compare Mode Inputs
@@ -650,90 +678,62 @@ export default function AgeCalculator() {
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+  const todayStr = todayISO('Asia/Kolkata', now);
 
-  // Exact Age Calculations
+  // Exact Age Calculations (calendar-exact; birth time and "now" are IST wall-clock)
   const ageData = useMemo(() => {
-    const birthDateTime = new Date(`${dob}T${birthTime || '00:00'}:00`);
-    const targetDateTime = useCurrentTime && targetDate === now.toISOString().split('T')[0]
-      ? now
-      : new Date(`${targetDate}T23:59:59`);
+    const dobCal = parseISODate(dob);
+    const targetCal = parseISODate(targetDate);
+    if (!dobCal || !targetCal) return null;
 
-    if (isNaN(birthDateTime.getTime()) || isNaN(targetDateTime.getTime()) || birthDateTime > targetDateTime) {
-      return null;
-    }
+    const birthTod = timeToSeconds(birthTime);
+    const isLive = useCurrentTime && targetDate === todayStr;
+    const targetTod = isLive ? istSecondsOfDay(now) : 86399; // custom date: end of that day
 
-    let years = targetDateTime.getFullYear() - birthDateTime.getFullYear();
-    let months = targetDateTime.getMonth() - birthDateTime.getMonth();
-    let days = targetDateTime.getDate() - birthDateTime.getDate();
-    let hours = targetDateTime.getHours() - birthDateTime.getHours();
-    let minutes = targetDateTime.getMinutes() - birthDateTime.getMinutes();
-    let seconds = targetDateTime.getSeconds() - birthDateTime.getSeconds();
+    const birthAbs = toDayNumber(dobCal) * 86400 + birthTod;
+    const targetAbs = toDayNumber(targetCal) * 86400 + targetTod;
+    const diffSec = targetAbs - birthAbs;
+    if (diffSec < 0) return null;
 
-    if (seconds < 0) {
-      minutes -= 1;
-      seconds += 60;
-    }
-    if (minutes < 0) {
-      hours -= 1;
-      minutes += 60;
-    }
-    if (hours < 0) {
-      days -= 1;
-      hours += 24;
-    }
-    if (days < 0) {
-      months -= 1;
-      const prevMonth = new Date(targetDateTime.getFullYear(), targetDateTime.getMonth(), 0);
-      days += prevMonth.getDate();
-    }
-    if (months < 0) {
-      years -= 1;
-      months += 12;
-    }
+    // Borrow a day when the time-of-day has not yet reached the birth time
+    const effTarget = targetTod >= birthTod ? targetCal : addDays(targetCal, -1);
+    const todDiff = (targetTod - birthTod + 86400) % 86400;
+    const { years, months, days } = diffYMD(dobCal, effTarget);
+    const hours = Math.floor(todDiff / 3600);
+    const minutes = Math.floor((todDiff % 3600) / 60);
+    const seconds = todDiff % 60;
 
-    const diffMs = targetDateTime.getTime() - birthDateTime.getTime();
-    const totalDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const totalDays = Math.floor(diffSec / 86400);
     const totalWeeks = Math.floor(totalDays / 7);
     const totalMonths = years * 12 + months;
-    const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
-    const totalMinutes = Math.floor(diffMs / (1000 * 60));
-    const totalSeconds = Math.floor(diffMs / 1000);
+    const totalHours = Math.floor(diffSec / 3600);
+    const totalMinutes = Math.floor(diffSec / 60);
+    const totalSeconds = diffSec;
 
-    // Next Birthday Countdown
-    const nextBday = new Date(targetDateTime.getFullYear(), birthDateTime.getMonth(), birthDateTime.getDate(), birthDateTime.getHours(), birthDateTime.getMinutes());
-    if (nextBday.getTime() < targetDateTime.getTime()) {
-      nextBday.setFullYear(targetDateTime.getFullYear() + 1);
+    // Next Birthday (Feb 29 birthdays fall on Feb 28 in common years)
+    const bdayInYear = (year: number) => addMonths(dobCal, (year - dobCal.year) * 12);
+    let nextBday = bdayInYear(targetCal.year);
+    if (toDayNumber(nextBday) * 86400 + birthTod < targetAbs) {
+      nextBday = bdayInYear(targetCal.year + 1);
     }
+    const diffBdaySec = toDayNumber(nextBday) * 86400 + birthTod - targetAbs;
+    const bdayTotalDays = Math.floor(diffBdaySec / 86400);
+    const bdayHours = Math.floor((diffBdaySec % 86400) / 3600);
+    const bdayMins = Math.floor((diffBdaySec % 3600) / 60);
+    const bdaySecs = diffBdaySec % 60;
 
-    const diffBdayMs = nextBday.getTime() - targetDateTime.getTime();
-    const bdayTotalDays = Math.floor(diffBdayMs / (1000 * 60 * 60 * 24));
-    const bdayHours = Math.floor((diffBdayMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    const bdayMins = Math.floor((diffBdayMs % (1000 * 60 * 60)) / (1000 * 60));
-    const bdaySecs = Math.floor((diffBdayMs % (1000 * 60)) / 1000);
+    const untilBday = diffYMD(targetCal, nextBday);
+    const nBdayMonths = untilBday.years * 12 + untilBday.months;
+    const nBdayDays = untilBday.days;
 
-    // Next Birthday Months and Days
-    let nBdayMonths = nextBday.getMonth() - targetDateTime.getMonth();
-    let nBdayDays = nextBday.getDate() - targetDateTime.getDate();
-    if (nBdayDays < 0) {
-      nBdayMonths -= 1;
-      const prevM = new Date(nextBday.getFullYear(), nextBday.getMonth(), 0);
-      nBdayDays += prevM.getDate();
-    }
-    if (nBdayMonths < 0) {
-      nBdayMonths += 12;
-    }
-
-    const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const nextBirthdayWeekday = weekdays[nextBday.getDay()];
-    const isBirthdayToday = bdayTotalDays === 0 && targetDateTime.getMonth() === birthDateTime.getMonth() && targetDateTime.getDate() === birthDateTime.getDate();
+    const nextBirthdayWeekday = WEEKDAY_FULL_NAMES[weekdayOf(nextBday)];
+    const isBirthdayToday = toDayNumber(bdayInYear(targetCal.year)) === toDayNumber(targetCal);
 
     // Half Birthday (6 months after birthday)
-    const halfBday = new Date(birthDateTime);
-    halfBday.setMonth(halfBday.getMonth() + 6);
-    const halfBdayStr = halfBday.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+    const halfBdayStr = formatCal(addMonths(dobCal, 6), { month: 'long', day: 'numeric' });
 
     // Day of birth
-    const dayOfBirth = weekdays[birthDateTime.getDay()];
+    const dayOfBirth = WEEKDAY_FULL_NAMES[weekdayOf(dobCal)];
 
     return {
       years,
@@ -755,21 +755,19 @@ export default function AgeCalculator() {
       nextBirthdayMonths: nBdayMonths,
       nextBirthdayDays: nBdayDays,
       nextBirthdayWeekday,
-      nextBirthdayDate: nextBday,
       isBirthdayToday,
       halfBdayStr,
-      dayOfBirth,
-      birthDateTime
+      dayOfBirth
     };
-  }, [dob, birthTime, targetDate, useCurrentTime, now]);
+  }, [dob, birthTime, targetDate, useCurrentTime, now, todayStr]);
 
   // Astrological Western Zodiac
   const zodiac = useMemo((): ZodiacInfo | null => {
     if (!dob) return null;
-    const date = new Date(dob);
-    if (isNaN(date.getTime())) return null;
-    const m = date.getMonth() + 1;
-    const d = date.getDate();
+    const date = parseISODate(dob);
+    if (!date) return null;
+    const m = date.month;
+    const d = date.day;
 
     if ((m === 3 && d >= 21) || (m === 4 && d <= 19)) return { sign: 'Aries', symbol: '♈', element: 'Fire', dates: 'Mar 21 - Apr 19', trait: 'Courageous, Determined, Confident' };
     if ((m === 4 && d >= 20) || (m === 5 && d <= 20)) return { sign: 'Taurus', symbol: '♉', element: 'Earth', dates: 'Apr 20 - May 20', trait: 'Reliable, Patient, Practical' };
@@ -788,11 +786,11 @@ export default function AgeCalculator() {
   // Vedic Sidereal Sun Rashi (Nirayana Sankranti System)
   const vedicRashi = useMemo((): VedicRashiInfo | null => {
     if (!dob) return null;
-    const d = new Date(dob);
-    if (isNaN(d.getTime())) return null;
+    const d = parseISODate(dob);
+    if (!d) return null;
 
-    const m = d.getMonth() + 1; // 1-12
-    const day = d.getDate();
+    const m = d.month; // 1-12
+    const day = d.day;
 
     if ((m === 4 && day >= 14) || (m === 5 && day <= 14)) {
       return {
@@ -1210,10 +1208,10 @@ export default function AgeCalculator() {
   // Vedic Weekday Lord
   const vedicWeekday = useMemo((): VedicWeekdayInfo | null => {
     if (!dob) return null;
-    const d = new Date(dob);
-    if (isNaN(d.getTime())) return null;
+    const d = parseISODate(dob);
+    if (!d) return null;
 
-    const dayOfWeek = d.getDay(); // 0 = Sun
+    const dayOfWeek = weekdayOf(d); // 0 = Sun
     const list: VedicWeekdayInfo[] = [
       { dayNameHi: 'रविवार (Ravivar)', dayNameEn: 'Sunday', grahaLord: 'सूर्य देव (Surya Dev - Sun)', significance: 'Brings royal dignity, leadership, vibrant vitality and solar charisma.' },
       { dayNameHi: 'सोमवार (Somvar)', dayNameEn: 'Monday', grahaLord: 'चंद्र देव (Chandra Dev - Moon)', significance: 'Blesses with emotional calm, intuition, empathy and artistic flair.' },
@@ -1229,8 +1227,9 @@ export default function AgeCalculator() {
   // Chinese Zodiac
   const chineseZodiac = useMemo((): ChineseZodiacInfo | null => {
     if (!dob) return null;
-    const year = new Date(dob).getFullYear();
-    if (isNaN(year)) return null;
+    const parsedDob = parseISODate(dob);
+    if (!parsedDob) return null;
+    const year = parsedDob.year;
 
     const animals = ['Rat 🐀', 'Ox 🐂', 'Tiger 🐅', 'Rabbit 🐇', 'Dragon 🐉', 'Snake 🐍', 'Horse 🐎', 'Goat 🐐', 'Monkey 🐒', 'Rooster 🐓', 'Dog 🐕', 'Pig 🐖'];
     const elements = ['Metal', 'Metal', 'Water', 'Water', 'Wood', 'Wood', 'Fire', 'Fire', 'Earth', 'Earth'];
@@ -1260,70 +1259,60 @@ export default function AgeCalculator() {
 
   // Upcoming Birthday Weekdays for next 8 years
   const upcomingBirthdays = useMemo(() => {
-    if (!dob) return [];
-    const birth = new Date(dob);
-    if (isNaN(birth.getTime())) return [];
+    const birth = parseISODate(dob);
+    const today = parseISODate(todayStr);
+    if (!birth || !today) return [];
 
-    const currentYear = now.getFullYear();
     const list: Array<{ year: number; weekday: string; ageTurning: number }> = [];
-    const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-    for (let y = currentYear; y <= currentYear + 7; y++) {
-      const bDate = new Date(y, birth.getMonth(), birth.getDate());
+    for (let y = today.year; y <= today.year + 7; y++) {
+      const bDate = addMonths(birth, (y - birth.year) * 12);
       list.push({
         year: y,
-        weekday: weekdays[bDate.getDay()],
-        ageTurning: y - birth.getFullYear()
+        weekday: WEEKDAY_FULL_NAMES[weekdayOf(bDate)],
+        ageTurning: y - birth.year
       });
     }
     return list;
-  }, [dob, now]);
+  }, [dob, todayStr]);
 
   // Major Life Milestones
   const milestones = useMemo(() => {
-    if (!dob) return [];
-    const birth = new Date(dob);
-    if (isNaN(birth.getTime())) return [];
+    const birth = parseISODate(dob);
+    const today = parseISODate(todayStr);
+    if (!birth || !today) return [];
 
-    const calculateDateByDays = (days: number) => {
-      const d = new Date(birth);
-      d.setDate(d.getDate() + days);
-      return d;
-    };
-
-    const calculateDateByYears = (years: number) => {
-      const d = new Date(birth);
-      d.setFullYear(d.getFullYear() + years);
-      return d;
-    };
-
-    const targetTime = now.getTime();
+    const byDays = (days: number) => addDays(birth, days);
+    const byYears = (years: number) => addMonths(birth, years * 12);
+    // 1 billion seconds counted from the birth time (IST wall-clock)
+    const billionSecDate = fromDayNumber(
+      Math.floor((toDayNumber(birth) * 86400 + timeToSeconds(birthTime) + 1_000_000_000) / 86400)
+    );
+    const todayN = toDayNumber(today);
 
     const items = [
-      { title: '1,000 Days on Earth', date: calculateDateByDays(1000), totalDays: 1000 },
-      { title: '5,000 Days on Earth', date: calculateDateByDays(5000), totalDays: 5000 },
-      { title: '10,000 Days on Earth', date: calculateDateByDays(10000), totalDays: 1000 },
-      { title: '18th Birthday (Adulthood)', date: calculateDateByYears(18), totalDays: 18 * 365.25 },
-      { title: '20,000 Days on Earth', date: calculateDateByDays(20000), totalDays: 20000 },
-      { title: '25th Birthday (Quarter Century)', date: calculateDateByYears(25), totalDays: 25 * 365.25 },
-      { title: '1 Billion Seconds Alive', date: new Date(birth.getTime() + 1000000000 * 1000), totalDays: 11574 },
-      { title: '50th Birthday (Golden Jubilee)', date: calculateDateByYears(50), totalDays: 50 * 365.25 },
-      { title: '25,000 Days on Earth', date: calculateDateByDays(25000), totalDays: 25000 },
-      { title: '60th Birthday (Diamond)', date: calculateDateByYears(60), totalDays: 60 * 365.25 },
-      { title: '100th Birthday (Centenarian)', date: calculateDateByYears(100), totalDays: 100 * 365.25 }
+      { title: '1,000 Days on Earth', date: byDays(1000), totalDays: 1000 },
+      { title: '5,000 Days on Earth', date: byDays(5000), totalDays: 5000 },
+      { title: '10,000 Days on Earth', date: byDays(10000), totalDays: 10000 },
+      { title: '18th Birthday (Adulthood)', date: byYears(18), totalDays: 18 * 365.25 },
+      { title: '20,000 Days on Earth', date: byDays(20000), totalDays: 20000 },
+      { title: '25th Birthday (Quarter Century)', date: byYears(25), totalDays: 25 * 365.25 },
+      { title: '1 Billion Seconds Alive', date: billionSecDate, totalDays: 11574 },
+      { title: '50th Birthday (Golden Jubilee)', date: byYears(50), totalDays: 50 * 365.25 },
+      { title: '25,000 Days on Earth', date: byDays(25000), totalDays: 25000 },
+      { title: '60th Birthday (Diamond)', date: byYears(60), totalDays: 60 * 365.25 },
+      { title: '100th Birthday (Centenarian)', date: byYears(100), totalDays: 100 * 365.25 }
     ];
 
     return items.map((m) => {
-      const passed = m.date.getTime() <= targetTime;
-      const daysDiff = Math.abs(Math.round((m.date.getTime() - targetTime) / (1000 * 60 * 60 * 24)));
+      const diff = toDayNumber(m.date) - todayN;
       return {
         ...m,
-        passed,
-        formattedDate: m.date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }),
-        daysDiff
+        passed: diff <= 0,
+        formattedDate: formatCal(m.date, { year: 'numeric', month: 'short', day: 'numeric' }),
+        daysDiff: Math.abs(diff)
       };
     });
-  }, [dob, now]);
+  }, [dob, birthTime, todayStr]);
 
   // Planetary Ages (Orbital period ratios relative to Earth)
   const planetaryAges = useMemo(() => {
@@ -1355,39 +1344,22 @@ export default function AgeCalculator() {
 
   // Comparison between two people
   const comparisonData = useMemo(() => {
-    const d1 = new Date(person1Dob);
-    const d2 = new Date(person2Dob);
+    const d1 = parseISODate(person1Dob);
+    const d2 = parseISODate(person2Dob);
+    const today = parseISODate(todayStr);
+    if (!d1 || !d2 || !today) return null;
 
-    if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return null;
+    const p1Older = toDayNumber(d1) <= toDayNumber(d2);
+    const older = p1Older ? { name: person1Name, dob: d1 } : { name: person2Name, dob: d2 };
+    const younger = p1Older ? { name: person2Name, dob: d2 } : { name: person1Name, dob: d1 };
 
-    const older = d1 < d2 ? { name: person1Name, dob: d1 } : { name: person2Name, dob: d2 };
-    const younger = d1 < d2 ? { name: person2Name, dob: d2 } : { name: person1Name, dob: d1 };
-
-    const diffMs = Math.abs(d2.getTime() - d1.getTime());
-    const totalDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const { years, months, days, totalDays } = diffYMD(older.dob, younger.dob);
     const totalWeeks = Math.floor(totalDays / 7);
 
-    let years = younger.dob.getFullYear() - older.dob.getFullYear();
-    let months = younger.dob.getMonth() - older.dob.getMonth();
-    let days = younger.dob.getDate() - older.dob.getDate();
-
-    if (days < 0) {
-      months -= 1;
-      const prevM = new Date(younger.dob.getFullYear(), younger.dob.getMonth(), 0);
-      days += prevM.getDate();
-    }
-    if (months < 0) {
-      years -= 1;
-      months += 12;
-    }
-
-    // Double age point: when older is exactly 2x younger
-    // If older born at T0, younger at T1, difference is D = T1 - T0.
-    // When younger is age A, older is A + D.
-    // Condition: A + D = 2A => A = D.
-    // So younger is age D at date T1 + D.
-    const doubleAgeDate = new Date(younger.dob.getTime() + diffMs);
-    const hasDoubleAgePassed = doubleAgeDate.getTime() < now.getTime();
+    // Double age point: the younger person's age equals the gap (D) on younger DOB + D,
+    // at which moment the older person is exactly twice as old.
+    const doubleAge = addDays(younger.dob, totalDays);
+    const hasDoubleAgePassed = toDayNumber(doubleAge) < toDayNumber(today);
 
     return {
       olderName: older.name,
@@ -1397,10 +1369,10 @@ export default function AgeCalculator() {
       days,
       totalDays,
       totalWeeks,
-      doubleAgeDate: doubleAgeDate.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }),
+      doubleAgeDate: formatCal(doubleAge, { year: 'numeric', month: 'long', day: 'numeric' }),
       hasDoubleAgePassed
     };
-  }, [person1Name, person1Dob, person2Name, person2Dob, now]);
+  }, [person1Name, person1Dob, person2Name, person2Dob, todayStr]);
 
   // Copy Summary Handler
   const handleCopySummary = (type: string) => {
@@ -1513,7 +1485,7 @@ Older      : ${comparisonData.olderName} is older than ${comparisonData.youngerN
               <CustomDatePicker
                 value={dob}
                 onChange={setDob}
-                max={now.toISOString().split('T')[0]}
+                max={todayStr}
                 label="Date of Birth (DOB)"
                 badge="Required"
                 showDirectSelects
@@ -1540,10 +1512,10 @@ Older      : ${comparisonData.olderName} is older than ${comparisonData.youngerN
                   value={targetDate}
                   onChange={(newDate) => {
                     setTargetDate(newDate);
-                    setUseCurrentTime(newDate === now.toISOString().split('T')[0]);
+                    setUseCurrentTime(newDate === todayStr);
                   }}
                   label="Calculate Age On Date"
-                  badge={targetDate === now.toISOString().split('T')[0] ? 'Today' : 'Custom'}
+                  badge={targetDate === todayStr ? 'Today' : 'Custom'}
                   showDirectSelects
                 />
               </div>
@@ -1558,7 +1530,7 @@ Older      : ${comparisonData.olderName} is older than ${comparisonData.youngerN
                     { label: '25 Yrs Ago', d: `${now.getFullYear() - 25}-01-01` },
                     { label: '30 Yrs Ago', d: `${now.getFullYear() - 30}-01-01` },
                     { label: '50 Yrs Ago', d: `${now.getFullYear() - 50}-01-01` },
-                    { label: 'Today', d: now.toISOString().split('T')[0] }
+                    { label: 'Today', d: todayStr }
                   ].map((preset) => (
                     <button
                       key={preset.label}
@@ -1847,7 +1819,7 @@ Older      : ${comparisonData.olderName} is older than ${comparisonData.youngerN
               <CustomDatePicker
                 value={person1Dob}
                 onChange={setPerson1Dob}
-                max={now.toISOString().split('T')[0]}
+                max={todayStr}
                 label="Date of Birth"
                 showDirectSelects
               />
@@ -1871,7 +1843,7 @@ Older      : ${comparisonData.olderName} is older than ${comparisonData.youngerN
               <CustomDatePicker
                 value={person2Dob}
                 onChange={setPerson2Dob}
-                max={now.toISOString().split('T')[0]}
+                max={todayStr}
                 label="Date of Birth"
                 showDirectSelects
               />
@@ -2505,7 +2477,7 @@ Older      : ${comparisonData.olderName} is older than ${comparisonData.youngerN
                   </div>
 
                   <div className="pt-2 border-t border-zinc-150 dark:border-zinc-800 text-[11px] text-zinc-500">
-                    Calculated solely from the day of your birth ({new Date(dob).getDate()}). Represents your instinctive character, self-image, and innate talents.
+                    Calculated solely from the day of your birth ({parseISODate(dob)?.day ?? '-'}). Represents your instinctive character, self-image, and innate talents.
                   </div>
                 </div>
 

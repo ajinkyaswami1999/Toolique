@@ -329,7 +329,7 @@ export default function PrintFarmRevenueCalculator() {
     const totalFleetCapex = validPrinters * printerUnitCost;
     const capexPaybackMonths = monthlyNetProfit > 0 
       ? totalFleetCapex / monthlyNetProfit 
-      : 999;
+      : Infinity; // never pays back without a monthly profit
 
     const revenuePerPrinterMonthly = monthlyGrossRevenue / validPrinters;
     const netProfitPerPrinterMonthly = monthlyNetProfit / validPrinters;
@@ -466,7 +466,7 @@ NET PROFIT MARGIN: ${c.netMarginPercent.toFixed(1)}%
 
 [CAPITAL & EFFICIENCY METRICS]
 Total Fleet CAPEX: ${fmt(c.totalFleetCapex)}
-Estimated Capital Payback: ${c.capexPaybackMonths.toFixed(1)} months
+Estimated Capital Payback: ${Number.isFinite(c.capexPaybackMonths) ? `${c.capexPaybackMonths.toFixed(1)} months` : 'Never (farm is not profitable)'}
 Monthly Revenue / Printer: ${fmt(c.revenuePerPrinterMonthly)}
 Annual Return on Capital (ROIC): ${c.returnOnCapitalAnnual.toFixed(0)}%
 =====================================================`;
@@ -508,7 +508,7 @@ Annual Return on Capital (ROIC): ${c.returnOnCapitalAnnual.toFixed(0)}%
         { label: 'Net Profit Margin', value: `${c.netMarginPercent.toFixed(1)}%` },
         { label: 'Monthly Part Output', value: `${Math.round(c.monthlyCompletedParts).toLocaleString()} Units` },
         { label: 'Fleet Hardware CAPEX', value: `${currSym}${c.totalFleetCapex.toLocaleString()}` },
-        { label: 'Payback Period', value: `${c.capexPaybackMonths.toFixed(1)} Months` },
+        { label: 'Payback Period', value: Number.isFinite(c.capexPaybackMonths) ? `${c.capexPaybackMonths.toFixed(1)} Months` : 'Never (not profitable)' },
         { label: 'Annual ROIC', value: `${c.returnOnCapitalAnnual.toFixed(0)}%` },
       ],
       tables: [
@@ -1297,7 +1297,7 @@ Annual Return on Capital (ROIC): ${c.returnOnCapitalAnnual.toFixed(0)}%
               <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200/50 dark:border-zinc-800">
                 <div className="text-[10px] font-bold text-zinc-400">CAPEX Payback Duration</div>
                 <div className="text-sm font-black text-indigo-650 dark:text-indigo-400 font-mono mt-0.5">
-                  {c.capexPaybackMonths.toFixed(1)} Months
+                  {Number.isFinite(c.capexPaybackMonths) ? `${c.capexPaybackMonths.toFixed(1)} Months` : 'Never (not profitable)'}
                 </div>
                 <div className="text-[9px] text-zinc-400 mt-0.5">To recoup {fmt(c.totalFleetCapex)} hardware</div>
               </div>

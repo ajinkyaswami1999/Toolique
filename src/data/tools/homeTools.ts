@@ -21,7 +21,7 @@ export const homeTools: SearchToolItem[] = [
     "category": "civil",
     "slug": "boq-calculator",
     "icon": "Hammer",
-    "shortDescription": "Complete 20-category construction BOQ calculator, material takeoff, measurement sheets, regional rate analysis, and 10-sheet Excel/PDF estimator compliant with IS 456, IS 1786 & IS 1200.",
+    "shortDescription": "Complete 20-category construction BOQ calculator with material takeoff, measurement sheets, regional rate analysis and 10-sheet Excel/PDF export, using IS 456, IS 1786 & IS 1200 methods.",
     "keywords": [
       "boq calculator online",
       "boq calculator india",

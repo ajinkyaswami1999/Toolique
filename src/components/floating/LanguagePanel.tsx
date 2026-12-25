@@ -8,50 +8,20 @@ import {
   RotateCcw,
   Sparkles
 } from 'lucide-react';
-import { INDIAN_LANGUAGES, initGoogleTranslate, getActiveLanguage, type Language } from '../../utils/translate';
+import { INDIAN_LANGUAGES, initGoogleTranslate, getActiveLanguage, setWebsiteLanguage, TRANSLATE_DISCLOSURE } from '../../utils/translate';
 
-export { INDIAN_LANGUAGES, initGoogleTranslate, getActiveLanguage };
-export type { Language };
 
 interface LanguagePanelProps {
   onClose: () => void;
 }
 
-export function setWebsiteLanguage(langCode: string) {
-  if (typeof window === 'undefined') return;
-
-  if (langCode === 'en') {
-    document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-    document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=' + window.location.hostname + ';';
-    document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.' + window.location.hostname + ';';
-    localStorage.removeItem('toolique_selected_lang');
-    window.location.reload();
-    return;
-  }
-
-  const cookieVal = `/en/${langCode}`;
-  document.cookie = `googtrans=${cookieVal}; path=/;`;
-  document.cookie = `googtrans=${cookieVal}; path=/; domain=${window.location.hostname};`;
-  document.cookie = `googtrans=${cookieVal}; path=/; domain=.${window.location.hostname};`;
-  localStorage.setItem('toolique_selected_lang', langCode);
-
-  const selectElem = document.querySelector<HTMLSelectElement>('.goog-te-combo');
-  if (selectElem) {
-    selectElem.value = langCode;
-    selectElem.dispatchEvent(new Event('change'));
-  } else {
-    window.location.reload();
-  }
-}
-
 export default function LanguagePanel({ onClose }: LanguagePanelProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [currentLang, setCurrentLang] = useState<string>('en');
+  const [currentLang, setCurrentLang] = useState<string>(() => getActiveLanguage());
   const [isChanging, setIsChanging] = useState(false);
 
   useEffect(() => {
     initGoogleTranslate();
-    setCurrentLang(getActiveLanguage());
   }, []);
 
   const handleSelectLang = (langCode: string) => {
@@ -203,6 +173,11 @@ export default function LanguagePanel({ onClose }: LanguagePanelProps) {
           </div>
         )}
       </div>
+
+      {/* Privacy disclosure */}
+      <p className="px-4 py-2.5 border-t border-zinc-100 dark:border-zinc-850 text-[10px] leading-relaxed text-zinc-500 dark:text-zinc-400 select-text">
+        {TRANSLATE_DISCLOSURE}
+      </p>
 
       {/* Footer Note */}
       <div className="p-3 border-t border-zinc-100 dark:border-zinc-850 bg-zinc-50/50 dark:bg-zinc-900/30 flex items-center justify-between text-[10px] text-zinc-400">

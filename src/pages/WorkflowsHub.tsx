@@ -133,7 +133,7 @@ export default function WorkflowsHub() {
         : [...prev, workflowId];
       try {
         localStorage.setItem('toolique_saved_workflows', JSON.stringify(updated));
-      } catch {}
+      } catch { /* storage unavailable */ }
       return updated;
     });
   };
@@ -149,7 +149,7 @@ export default function WorkflowsHub() {
       const updated = { ...prev, [workflowId]: updatedList };
       try {
         localStorage.setItem('toolique_workflow_progress', JSON.stringify(updated));
-      } catch {}
+      } catch { /* storage unavailable */ }
       return updated;
     });
   };
@@ -161,7 +161,7 @@ export default function WorkflowsHub() {
       const updated = { ...prev, [workflowId]: [] };
       try {
         localStorage.setItem('toolique_workflow_progress', JSON.stringify(updated));
-      } catch {}
+      } catch { /* storage unavailable */ }
       return updated;
     });
   };
@@ -386,7 +386,7 @@ export default function WorkflowsHub() {
               <div className="relative">
                 <select
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as any)}
+                  onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
                   className="px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 focus:outline-none cursor-pointer"
                 >
                   <option value="recommended">Sort: Recommended</option>
@@ -1097,10 +1097,10 @@ export default function WorkflowsHub() {
                 2
               </div>
               <h3 className="text-sm font-bold text-zinc-900 dark:text-white">
-                100% In-Memory Privacy
+                Local-First Privacy
               </h3>
               <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                Zero telemetry, zero server database storage, and no required login accounts. All calculations and transformations stay private in local browser RAM.
+                No login required and no server-side storage of your inputs. Most calculations and transformations run in your browser; analytics only run with your consent.
               </p>
             </div>
 

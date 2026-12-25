@@ -22,13 +22,34 @@ export const INDIAN_LANGUAGES: Language[] = [
   { code: 'sa', nativeName: 'संस्कृतम्', englishName: 'Sanskrit', region: 'Classical India' }
 ];
 
+/**
+ * Privacy note shown wherever translation is offered: Google Translate sends
+ * the page text to Google. Interactive tool workspaces are marked
+ * translate="no" so tool inputs and results are not sent or altered.
+ */
+export const TRANSLATE_DISCLOSURE =
+  'Translation is provided by Google Translate: the page text is sent to Google, and Google sets a "googtrans" cookie to remember your language. Interactive tool areas stay in English, so your inputs and results are not sent.';
+
+interface GoogleTranslateWindow extends Window {
+  googleTranslateElementInit?: () => void;
+  google?: {
+    translate?: {
+      TranslateElement: new (
+        options: { pageLanguage: string; includedLanguages: string; autoDisplay: boolean },
+        elementId: string
+      ) => unknown;
+    };
+  };
+}
+
 export function initGoogleTranslate() {
   if (typeof window === 'undefined') return;
+  const win = window as GoogleTranslateWindow;
 
   if (!document.getElementById('google-translate-script')) {
-    (window as any).googleTranslateElementInit = () => {
-      if ((window as any).google && (window as any).google.translate) {
-        new (window as any).google.translate.TranslateElement(
+    win.googleTranslateElementInit = () => {
+      if (win.google?.translate) {
+        new win.google.translate.TranslateElement(
           {
             pageLanguage: 'en',
             includedLanguages: 'en,hi,mr,gu,ta,te,kn,bn,ml,pa,or,ur,as,sa',
@@ -41,7 +62,7 @@ export function initGoogleTranslate() {
 
     const script = document.createElement('script');
     script.id = 'google-translate-script';
-    script.src = '//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+    script.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
     script.async = true;
     document.body.appendChild(script);
   }
@@ -64,4 +85,31 @@ export function getActiveLanguage(): string {
   }
 
   return 'en';
+}
+
+export function setWebsiteLanguage(langCode: string) {
+  if (typeof window === 'undefined') return;
+
+  if (langCode === 'en') {
+    document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+    document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=' + window.location.hostname + ';';
+    document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.' + window.location.hostname + ';';
+    localStorage.removeItem('toolique_selected_lang');
+    window.location.reload();
+    return;
+  }
+
+  const cookieVal = `/en/${langCode}`;
+  document.cookie = `googtrans=${cookieVal}; path=/;`;
+  document.cookie = `googtrans=${cookieVal}; path=/; domain=${window.location.hostname};`;
+  document.cookie = `googtrans=${cookieVal}; path=/; domain=.${window.location.hostname};`;
+  localStorage.setItem('toolique_selected_lang', langCode);
+
+  const selectElem = document.querySelector<HTMLSelectElement>('.goog-te-combo');
+  if (selectElem) {
+    selectElem.value = langCode;
+    selectElem.dispatchEvent(new Event('change'));
+  } else {
+    window.location.reload();
+  }
 }

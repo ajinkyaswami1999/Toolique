@@ -6,7 +6,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.githubusercontent.com https://www.toolique.in; worker-src 'self' blob:; connect-src 'self' data: blob: http://127.0.0.1:* https://127.0.0.1:* http://localhost:* https://localhost:* https://api.github.com https://www.google-analytics.com https://*.google-analytics.com https://open.er-api.com https://api.exchangerate-api.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com;"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://cdn.jsdelivr.net https://translate.google.com https://translate.googleapis.com https://translate-pa.googleapis.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://translate.googleapis.com https://www.gstatic.com; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src 'self' https://www.openstreetmap.org https://translate.google.com https://translate.googleapis.com; connect-src 'self' data: blob: https: wss: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'self'; frame-ancestors 'none';"
         },
         {
           "key": "X-Frame-Options",
@@ -31,663 +31,7 @@
       ]
     }
   ],
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
-  ],
   "redirects": [
-    {
-      "source": "/tool/advanced-boq-calculator-india",
-      "destination": "/civil/advanced-boq-calculator-india",
-      "permanent": true
-    },
-    {
-      "source": "/tool/boq-calculator",
-      "destination": "/civil/boq-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/brick-calculator",
-      "destination": "/civil/brick-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/cement-calculator",
-      "destination": "/civil/cement-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/column-design-calculator",
-      "destination": "/civil/column-design-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/concrete-calculator",
-      "destination": "/civil/concrete-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/foundation-calculator",
-      "destination": "/civil/foundation-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/plaster-calculator",
-      "destination": "/civil/plaster-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/rcc-calculator",
-      "destination": "/civil/rcc-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/sand-calculator",
-      "destination": "/civil/sand-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/slab-calculator",
-      "destination": "/civil/slab-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/steel-weight-calculator",
-      "destination": "/civil/steel-weight-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/accessible-ramp-calculator",
-      "destination": "/architecture/accessible-ramp-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/accessible-toilet-clearance-calculator",
-      "destination": "/architecture/accessible-toilet-clearance-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/angle-calculator",
-      "destination": "/architecture/angle-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/arc-calculator",
-      "destination": "/architecture/arc-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/architectural-scale-calculator",
-      "destination": "/architecture/architectural-scale-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/area-calculator",
-      "destination": "/architecture/area-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/bim-file-information-viewer",
-      "destination": "/architecture/bim-file-information-viewer",
-      "permanent": true
-    },
-    {
-      "source": "/tool/blueprint-area-calculator",
-      "destination": "/architecture/blueprint-area-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/building-height-calculator",
-      "destination": "/architecture/building-height-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/building-orientation-calculator",
-      "destination": "/architecture/building-orientation-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/building-volume-calculator",
-      "destination": "/architecture/building-volume-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/built-up-area-calculator",
-      "destination": "/architecture/built-up-area-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/cad-layer-counter",
-      "destination": "/architecture/cad-layer-counter",
-      "permanent": true
-    },
-    {
-      "source": "/tool/cad-scale-converter",
-      "destination": "/architecture/cad-scale-converter",
-      "permanent": true
-    },
-    {
-      "source": "/tool/carpet-area-calculator",
-      "destination": "/architecture/carpet-area-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/ceiling-height-calculator",
-      "destination": "/architecture/ceiling-height-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/circle-calculator",
-      "destination": "/architecture/circle-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/construction-cost-calculator",
-      "destination": "/architecture/construction-cost-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/contour-interval-calculator",
-      "destination": "/architecture/contour-interval-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/corridor-width-calculator",
-      "destination": "/architecture/corridor-width-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/daylight-factor-calculator",
-      "destination": "/architecture/daylight-factor-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/door-size-calculator",
-      "destination": "/architecture/door-size-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/drawing-revision-comparator",
-      "destination": "/architecture/drawing-revision-comparator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/drawing-scale-converter",
-      "destination": "/architecture/drawing-scale-converter",
-      "permanent": true
-    },
-    {
-      "source": "/tool/dwg-version-checker",
-      "destination": "/architecture/dwg-version-checker",
-      "permanent": true
-    },
-    {
-      "source": "/tool/dxf-viewer",
-      "destination": "/architecture/dxf-viewer",
-      "permanent": true
-    },
-    {
-      "source": "/tool/elevator-capacity-calculator",
-      "destination": "/architecture/elevator-capacity-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/exit-capacity-calculator",
-      "destination": "/architecture/exit-capacity-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/facade-area-calculator",
-      "destination": "/architecture/facade-area-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/far-fsi-calculator",
-      "destination": "/architecture/far-fsi-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/fire-escape-travel-distance-calculator",
-      "destination": "/architecture/fire-escape-travel-distance-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/fire-exit-width-calculator",
-      "destination": "/architecture/fire-exit-width-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/floor-area-estimator",
-      "destination": "/architecture/floor-area-estimator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/floor-efficiency-calculator",
-      "destination": "/architecture/floor-efficiency-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/floor-tile-calculator",
-      "destination": "/architecture/floor-tile-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/glass-area-calculator",
-      "destination": "/architecture/glass-area-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/headroom-calculator",
-      "destination": "/architecture/headroom-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/material-quantity-estimator",
-      "destination": "/architecture/material-quantity-estimator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/natural-lighting-calculator",
-      "destination": "/architecture/natural-lighting-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/occupancy-load-calculator",
-      "destination": "/architecture/occupancy-load-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/occupant-load-calculator",
-      "destination": "/architecture/occupant-load-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/paint-calculator",
-      "destination": "/architecture/paint-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/parking-requirement-calculator",
-      "destination": "/architecture/parking-requirement-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/parking-space-calculator",
-      "destination": "/architecture/parking-space-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/pdf-drawing-merger",
-      "destination": "/architecture/pdf-drawing-merger",
-      "permanent": true
-    },
-    {
-      "source": "/tool/pdf-scale-measurement-tool",
-      "destination": "/architecture/pdf-scale-measurement-tool",
-      "permanent": true
-    },
-    {
-      "source": "/tool/plot-area-calculator",
-      "destination": "/architecture/plot-area-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/plot-coverage-calculator",
-      "destination": "/architecture/plot-coverage-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/polygon-area-calculator",
-      "destination": "/architecture/polygon-area-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/radius-diameter-calculator",
-      "destination": "/architecture/radius-diameter-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/ramp-slope-calculator",
-      "destination": "/architecture/ramp-slope-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/room-area-calculator",
-      "destination": "/architecture/room-area-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/room-ventilation-calculator",
-      "destination": "/architecture/room-ventilation-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/scale-factor-calculator",
-      "destination": "/architecture/scale-factor-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/setback-calculator",
-      "destination": "/architecture/setback-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/shadow-length-calculator",
-      "destination": "/architecture/shadow-length-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/site-coverage-calculator",
-      "destination": "/architecture/site-coverage-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/site-orientation-tool",
-      "destination": "/architecture/site-orientation-tool",
-      "permanent": true
-    },
-    {
-      "source": "/tool/site-slope-calculator",
-      "destination": "/architecture/site-slope-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/solar-exposure-calculator",
-      "destination": "/architecture/solar-exposure-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/space-planning-calculator",
-      "destination": "/architecture/space-planning-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/staircase-calculator",
-      "destination": "/architecture/staircase-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/sun-path-calculator",
-      "destination": "/architecture/sun-path-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/super-built-up-area-calculator",
-      "destination": "/architecture/super-built-up-area-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/triangle-calculator",
-      "destination": "/architecture/triangle-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/wall-area-calculator",
-      "destination": "/architecture/wall-area-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/wallpaper-calculator",
-      "destination": "/architecture/wallpaper-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/wind-direction-analyzer",
-      "destination": "/architecture/wind-direction-analyzer",
-      "permanent": true
-    },
-    {
-      "source": "/tool/window-size-calculator",
-      "destination": "/architecture/window-size-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/window-to-wall-ratio-calculator",
-      "destination": "/architecture/window-to-wall-ratio-calculator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/advanced-data-cleaner-quality-analyzer",
-      "destination": "/developer/advanced-data-cleaner-quality-analyzer",
-      "permanent": true
-    },
-    {
-      "source": "/tool/api-tester",
-      "destination": "/developer/api-tester",
-      "permanent": true
-    },
-    {
-      "source": "/tool/base64-encoder-decoder",
-      "destination": "/developer/base64-encoder-decoder",
-      "permanent": true
-    },
-    {
-      "source": "/tool/canonical-url-generator",
-      "destination": "/developer/canonical-url-generator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/cron-generator",
-      "destination": "/developer/cron-generator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/css-formatter",
-      "destination": "/developer/css-formatter",
-      "permanent": true
-    },
-    {
-      "source": "/tool/css-minifier",
-      "destination": "/developer/css-minifier",
-      "permanent": true
-    },
-    {
-      "source": "/tool/favicon-generator",
-      "destination": "/developer/favicon-generator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/hash-generator",
-      "destination": "/developer/hash-generator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/html-entity-encoder",
-      "destination": "/developer/html-entity-encoder",
-      "permanent": true
-    },
-    {
-      "source": "/tool/html-formatter",
-      "destination": "/developer/html-formatter",
-      "permanent": true
-    },
-    {
-      "source": "/tool/js-formatter",
-      "destination": "/developer/js-formatter",
-      "permanent": true
-    },
-    {
-      "source": "/tool/js-minifier",
-      "destination": "/developer/js-minifier",
-      "permanent": true
-    },
-    {
-      "source": "/tool/json-compare",
-      "destination": "/developer/json-compare",
-      "permanent": true
-    },
-    {
-      "source": "/tool/json-formatter",
-      "destination": "/developer/json-formatter",
-      "permanent": true
-    },
-    {
-      "source": "/tool/json-validator",
-      "destination": "/developer/json-validator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/jwt-decoder",
-      "destination": "/developer/jwt-decoder",
-      "permanent": true
-    },
-    {
-      "source": "/tool/lorem-ipsum-generator",
-      "destination": "/developer/lorem-ipsum-generator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/meta-tag-generator",
-      "destination": "/developer/meta-tag-generator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/open-graph-preview",
-      "destination": "/developer/open-graph-preview",
-      "permanent": true
-    },
-    {
-      "source": "/tool/password-generator",
-      "destination": "/developer/password-generator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/regex-tester",
-      "destination": "/developer/regex-tester",
-      "permanent": true
-    },
-    {
-      "source": "/tool/robots-txt-generator",
-      "destination": "/developer/robots-txt-generator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/sitemap-generator",
-      "destination": "/developer/sitemap-generator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/sql-formatter",
-      "destination": "/developer/sql-formatter",
-      "permanent": true
-    },
-    {
-      "source": "/tool/sql-minifier",
-      "destination": "/developer/sql-minifier",
-      "permanent": true
-    },
-    {
-      "source": "/tool/timestamp-converter",
-      "destination": "/developer/timestamp-converter",
-      "permanent": true
-    },
-    {
-      "source": "/tool/url-encoder-decoder",
-      "destination": "/developer/url-encoder-decoder",
-      "permanent": true
-    },
-    {
-      "source": "/tool/uuid-generator",
-      "destination": "/developer/uuid-generator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/website-crawler",
-      "destination": "/developer/website-crawler",
-      "permanent": true
-    },
-    {
-      "source": "/tool/website-seo-audit",
-      "destination": "/developer/website-seo-audit",
-      "permanent": true
-    },
-    {
-      "source": "/tool/xml-formatter",
-      "destination": "/developer/xml-formatter",
-      "permanent": true
-    },
-    {
-      "source": "/tool/yaml-formatter",
-      "destination": "/developer/yaml-formatter",
-      "permanent": true
-    },
-    {
-      "source": "/tool/boundary-value-analysis",
-      "destination": "/qa/boundary-value-analysis",
-      "permanent": true
-    },
-    {
-      "source": "/tool/bug-report-generator",
-      "destination": "/qa/bug-report-generator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/equivalence-partitioning",
-      "destination": "/qa/equivalence-partitioning",
-      "permanent": true
-    },
-    {
-      "source": "/tool/test-case-generator",
-      "destination": "/qa/test-case-generator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/test-data-generator",
-      "destination": "/qa/test-data-generator",
-      "permanent": true
-    },
-    {
-      "source": "/tool/xpath-tester",
-      "destination": "/qa/xpath-tester",
-      "permanent": true
-    },
-    {
-      "source": "/3d-printing/image-to-filament-art-maker",
-      "destination": "/3d-printing-tools/filament-art-maker",
-      "permanent": true
-    },
-    {
-      "source": "/3d-printing/:slug",
-      "destination": "/3d-printing-tools/:slug",
-      "permanent": true
-    },
-    {
-      "source": "/3d-print-studio/:slug",
-      "destination": "/3d-printing-tools/:slug",
-      "permanent": true
-    },
-    {
-      "source": "/pdf-tools/:slug",
-      "destination": "/pdf/:slug",
-      "permanent": true
-    },
-    {
-      "source": "/math-studio/:slug",
-      "destination": "/calculators/:slug",
-      "permanent": true
-    },
-    {
-      "source": "/finance/:slug",
-      "destination": "/calculators/:slug",
-      "permanent": true
-    },
-    {
-      "source": "/3d-printing",
-      "destination": "/3d-printing-tools",
-      "permanent": true
-    },
-    {
-      "source": "/3d-print-studio",
-      "destination": "/3d-printing-tools",
-      "permanent": true
-    },
-    {
-      "source": "/pdf-tools",
-      "destination": "/pdf",
-      "permanent": true
-    },
     {
       "source": "/civil",
       "destination": "/architecture",
@@ -724,12 +68,62 @@
       "permanent": true
     },
     {
+      "source": "/pdf-tools",
+      "destination": "/pdf",
+      "permanent": true
+    },
+    {
+      "source": "/3d-printing",
+      "destination": "/3d-printing-tools",
+      "permanent": true
+    },
+    {
+      "source": "/3d-print-studio",
+      "destination": "/3d-printing-tools",
+      "permanent": true
+    },
+    {
+      "source": "/internet-speed-test",
+      "destination": "/developer/internet-speed-test",
+      "permanent": true
+    },
+    {
+      "source": "/speedtest",
+      "destination": "/developer/internet-speed-test",
+      "permanent": true
+    },
+    {
+      "source": "/speed-test",
+      "destination": "/developer/internet-speed-test",
+      "permanent": true
+    },
+    {
+      "source": "/3d-printing/image-to-filament-art-maker",
+      "destination": "/3d-printing-tools/filament-art-maker",
+      "permanent": true
+    },
+    {
+      "source": "/tools/image-to-filament-art-maker",
+      "destination": "/3d-printing-tools/filament-art-maker",
+      "permanent": true
+    },
+    {
       "source": "/developer/biometric-device-tester",
       "destination": "/compliance/biometric-device-tester",
       "permanent": true
     },
     {
       "source": "/calculators/vehicle-depreciation-calculator",
+      "destination": "/calculators/car-depreciation-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/automobile/vehicle-depreciation-calculator",
+      "destination": "/calculators/car-depreciation-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/automobile/car-depreciation-calculator",
       "destination": "/calculators/car-depreciation-calculator",
       "permanent": true
     },
@@ -749,32 +143,22 @@
       "permanent": true
     },
     {
-      "source": "/developer/javascript-minifier",
-      "destination": "/developer/js-minifier",
+      "source": "/image/image-studio",
+      "destination": "/calculators/image-studio",
       "permanent": true
     },
     {
-      "source": "/developer/stylesheet-minifier",
-      "destination": "/developer/css-minifier",
+      "source": "/image/image-compressor",
+      "destination": "/calculators/image-studio",
       "permanent": true
     },
     {
-      "source": "/developer/robots-generator",
-      "destination": "/developer/robots-txt-generator",
+      "source": "/image/image-cropper",
+      "destination": "/calculators/image-studio",
       "permanent": true
     },
     {
-      "source": "/tools/filament-art-maker",
-      "destination": "/3d-printing-tools/filament-art-maker",
-      "permanent": true
-    },
-    {
-      "source": "/tools/image-to-filament-art-maker",
-      "destination": "/3d-printing-tools/filament-art-maker",
-      "permanent": true
-    },
-    {
-      "source": "/tools/image-studio",
+      "source": "/image/image-resizer",
       "destination": "/calculators/image-studio",
       "permanent": true
     },
@@ -794,12 +178,4622 @@
       "permanent": true
     },
     {
+      "source": "/developer/javascript-minifier",
+      "destination": "/developer/js-minifier",
+      "permanent": true
+    },
+    {
+      "source": "/web/js-minifier",
+      "destination": "/developer/js-minifier",
+      "permanent": true
+    },
+    {
+      "source": "/developer/stylesheet-minifier",
+      "destination": "/developer/css-minifier",
+      "permanent": true
+    },
+    {
+      "source": "/web/css-minifier",
+      "destination": "/developer/css-minifier",
+      "permanent": true
+    },
+    {
+      "source": "/web/robots-txt-generator",
+      "destination": "/developer/robots-txt-generator",
+      "permanent": true
+    },
+    {
+      "source": "/seo/robots-txt-generator",
+      "destination": "/developer/robots-txt-generator",
+      "permanent": true
+    },
+    {
+      "source": "/developer/robots-generator",
+      "destination": "/developer/robots-txt-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/construction-cost-calculator",
+      "destination": "/architecture/construction-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/construction-cost-calculator",
+      "destination": "/architecture/construction-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/construction-cost-calculator",
+      "destination": "/architecture/construction-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/boq-calculator",
+      "destination": "/civil/boq-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/boq-calculator",
+      "destination": "/civil/boq-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/boq-calculator",
+      "destination": "/civil/boq-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/concrete-calculator",
+      "destination": "/civil/concrete-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/concrete-calculator",
+      "destination": "/civil/concrete-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/concrete-calculator",
+      "destination": "/civil/concrete-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/brick-calculator",
+      "destination": "/civil/brick-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/brick-calculator",
+      "destination": "/civil/brick-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/brick-calculator",
+      "destination": "/civil/brick-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/rcc-calculator",
+      "destination": "/civil/rcc-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/rcc-calculator",
+      "destination": "/civil/rcc-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/rcc-calculator",
+      "destination": "/civil/rcc-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/steel-weight-calculator",
+      "destination": "/civil/steel-weight-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/steel-weight-calculator",
+      "destination": "/civil/steel-weight-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/steel-weight-calculator",
+      "destination": "/civil/steel-weight-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/column-design-calculator",
+      "destination": "/civil/column-design-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/column-design-calculator",
+      "destination": "/civil/column-design-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/column-design-calculator",
+      "destination": "/civil/column-design-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/slab-calculator",
+      "destination": "/civil/slab-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/slab-calculator",
+      "destination": "/civil/slab-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/slab-calculator",
+      "destination": "/civil/slab-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/foundation-calculator",
+      "destination": "/civil/foundation-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/foundation-calculator",
+      "destination": "/civil/foundation-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/foundation-calculator",
+      "destination": "/civil/foundation-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/far-fsi-calculator",
+      "destination": "/architecture/far-fsi-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/far-fsi-calculator",
+      "destination": "/architecture/far-fsi-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/far-fsi-calculator",
+      "destination": "/architecture/far-fsi-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/staircase-calculator",
+      "destination": "/architecture/staircase-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/staircase-calculator",
+      "destination": "/architecture/staircase-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/staircase-calculator",
+      "destination": "/architecture/staircase-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/room-area-calculator",
+      "destination": "/architecture/room-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/room-area-calculator",
+      "destination": "/architecture/room-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/room-area-calculator",
+      "destination": "/architecture/room-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/carpet-area-calculator",
+      "destination": "/architecture/carpet-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/carpet-area-calculator",
+      "destination": "/architecture/carpet-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/carpet-area-calculator",
+      "destination": "/architecture/carpet-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/floor-tile-calculator",
+      "destination": "/architecture/floor-tile-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/floor-tile-calculator",
+      "destination": "/architecture/floor-tile-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/floor-tile-calculator",
+      "destination": "/architecture/floor-tile-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/paint-calculator",
+      "destination": "/architecture/paint-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/paint-calculator",
+      "destination": "/architecture/paint-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/paint-calculator",
+      "destination": "/architecture/paint-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/wallpaper-calculator",
+      "destination": "/architecture/wallpaper-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/wallpaper-calculator",
+      "destination": "/architecture/wallpaper-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/wallpaper-calculator",
+      "destination": "/architecture/wallpaper-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/flooring-cost-calculator",
+      "destination": "/calculators/flooring-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/flooring-cost-calculator",
+      "destination": "/calculators/flooring-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/false-ceiling-calculator",
+      "destination": "/calculators/false-ceiling-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/false-ceiling-calculator",
+      "destination": "/calculators/false-ceiling-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/modular-kitchen-cost-calculator",
+      "destination": "/calculators/modular-kitchen-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/modular-kitchen-cost-calculator",
+      "destination": "/calculators/modular-kitchen-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/wardrobe-cost-calculator",
+      "destination": "/calculators/wardrobe-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/wardrobe-cost-calculator",
+      "destination": "/calculators/wardrobe-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/advanced-boq-calculator-india",
+      "destination": "/civil/advanced-boq-calculator-india",
+      "permanent": true
+    },
+    {
       "source": "/tools/advanced-boq-calculator-india",
       "destination": "/civil/advanced-boq-calculator-india",
       "permanent": true
     },
     {
-      "source": "/tool/:slug",
+      "source": "/calculators/advanced-boq-calculator-india",
+      "destination": "/civil/advanced-boq-calculator-india",
+      "permanent": true
+    },
+    {
+      "source": "/tool/area-calculator",
+      "destination": "/architecture/area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/area-calculator",
+      "destination": "/architecture/area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/area-calculator",
+      "destination": "/architecture/area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/built-up-area-calculator",
+      "destination": "/architecture/built-up-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/built-up-area-calculator",
+      "destination": "/architecture/built-up-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/built-up-area-calculator",
+      "destination": "/architecture/built-up-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/super-built-up-area-calculator",
+      "destination": "/architecture/super-built-up-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/super-built-up-area-calculator",
+      "destination": "/architecture/super-built-up-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/super-built-up-area-calculator",
+      "destination": "/architecture/super-built-up-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/plot-coverage-calculator",
+      "destination": "/architecture/plot-coverage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/plot-coverage-calculator",
+      "destination": "/architecture/plot-coverage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/plot-coverage-calculator",
+      "destination": "/architecture/plot-coverage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/space-planning-calculator",
+      "destination": "/architecture/space-planning-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/space-planning-calculator",
+      "destination": "/architecture/space-planning-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/space-planning-calculator",
+      "destination": "/architecture/space-planning-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/occupancy-load-calculator",
+      "destination": "/architecture/occupancy-load-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/occupancy-load-calculator",
+      "destination": "/architecture/occupancy-load-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/occupancy-load-calculator",
+      "destination": "/architecture/occupancy-load-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/floor-efficiency-calculator",
+      "destination": "/architecture/floor-efficiency-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/floor-efficiency-calculator",
+      "destination": "/architecture/floor-efficiency-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/floor-efficiency-calculator",
+      "destination": "/architecture/floor-efficiency-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/ramp-slope-calculator",
+      "destination": "/architecture/ramp-slope-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/ramp-slope-calculator",
+      "destination": "/architecture/ramp-slope-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/ramp-slope-calculator",
+      "destination": "/architecture/ramp-slope-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/door-size-calculator",
+      "destination": "/architecture/door-size-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/door-size-calculator",
+      "destination": "/architecture/door-size-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/door-size-calculator",
+      "destination": "/architecture/door-size-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/window-size-calculator",
+      "destination": "/architecture/window-size-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/window-size-calculator",
+      "destination": "/architecture/window-size-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/window-size-calculator",
+      "destination": "/architecture/window-size-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/corridor-width-calculator",
+      "destination": "/architecture/corridor-width-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/corridor-width-calculator",
+      "destination": "/architecture/corridor-width-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/corridor-width-calculator",
+      "destination": "/architecture/corridor-width-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/ceiling-height-calculator",
+      "destination": "/architecture/ceiling-height-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/ceiling-height-calculator",
+      "destination": "/architecture/ceiling-height-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/ceiling-height-calculator",
+      "destination": "/architecture/ceiling-height-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/headroom-calculator",
+      "destination": "/architecture/headroom-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/headroom-calculator",
+      "destination": "/architecture/headroom-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/headroom-calculator",
+      "destination": "/architecture/headroom-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/parking-space-calculator",
+      "destination": "/architecture/parking-space-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/parking-space-calculator",
+      "destination": "/architecture/parking-space-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/parking-space-calculator",
+      "destination": "/architecture/parking-space-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/elevator-capacity-calculator",
+      "destination": "/architecture/elevator-capacity-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/elevator-capacity-calculator",
+      "destination": "/architecture/elevator-capacity-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/elevator-capacity-calculator",
+      "destination": "/architecture/elevator-capacity-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/fire-exit-width-calculator",
+      "destination": "/architecture/fire-exit-width-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/fire-exit-width-calculator",
+      "destination": "/architecture/fire-exit-width-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/fire-exit-width-calculator",
+      "destination": "/architecture/fire-exit-width-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/site-coverage-calculator",
+      "destination": "/architecture/site-coverage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/site-coverage-calculator",
+      "destination": "/architecture/site-coverage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/site-coverage-calculator",
+      "destination": "/architecture/site-coverage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/setback-calculator",
+      "destination": "/architecture/setback-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/setback-calculator",
+      "destination": "/architecture/setback-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/setback-calculator",
+      "destination": "/architecture/setback-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/building-height-calculator",
+      "destination": "/architecture/building-height-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/building-height-calculator",
+      "destination": "/architecture/building-height-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/building-height-calculator",
+      "destination": "/architecture/building-height-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/shadow-length-calculator",
+      "destination": "/architecture/shadow-length-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/shadow-length-calculator",
+      "destination": "/architecture/shadow-length-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/shadow-length-calculator",
+      "destination": "/architecture/shadow-length-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/sun-path-calculator",
+      "destination": "/architecture/sun-path-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/sun-path-calculator",
+      "destination": "/architecture/sun-path-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/sun-path-calculator",
+      "destination": "/architecture/sun-path-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/site-orientation-tool",
+      "destination": "/architecture/site-orientation-tool",
+      "permanent": true
+    },
+    {
+      "source": "/tools/site-orientation-tool",
+      "destination": "/architecture/site-orientation-tool",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/site-orientation-tool",
+      "destination": "/architecture/site-orientation-tool",
+      "permanent": true
+    },
+    {
+      "source": "/tool/wind-direction-analyzer",
+      "destination": "/architecture/wind-direction-analyzer",
+      "permanent": true
+    },
+    {
+      "source": "/tools/wind-direction-analyzer",
+      "destination": "/architecture/wind-direction-analyzer",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/wind-direction-analyzer",
+      "destination": "/architecture/wind-direction-analyzer",
+      "permanent": true
+    },
+    {
+      "source": "/tool/site-slope-calculator",
+      "destination": "/architecture/site-slope-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/site-slope-calculator",
+      "destination": "/architecture/site-slope-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/site-slope-calculator",
+      "destination": "/architecture/site-slope-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/contour-interval-calculator",
+      "destination": "/architecture/contour-interval-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/contour-interval-calculator",
+      "destination": "/architecture/contour-interval-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/contour-interval-calculator",
+      "destination": "/architecture/contour-interval-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/architectural-scale-calculator",
+      "destination": "/architecture/architectural-scale-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/architectural-scale-calculator",
+      "destination": "/architecture/architectural-scale-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/architectural-scale-calculator",
+      "destination": "/architecture/architectural-scale-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/drawing-scale-converter",
+      "destination": "/architecture/drawing-scale-converter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/drawing-scale-converter",
+      "destination": "/architecture/drawing-scale-converter",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/drawing-scale-converter",
+      "destination": "/architecture/drawing-scale-converter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/scale-factor-calculator",
+      "destination": "/architecture/scale-factor-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/scale-factor-calculator",
+      "destination": "/architecture/scale-factor-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/scale-factor-calculator",
+      "destination": "/architecture/scale-factor-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/blueprint-area-calculator",
+      "destination": "/architecture/blueprint-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/blueprint-area-calculator",
+      "destination": "/architecture/blueprint-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/blueprint-area-calculator",
+      "destination": "/architecture/blueprint-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pdf-scale-measurement-tool",
+      "destination": "/architecture/pdf-scale-measurement-tool",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pdf-scale-measurement-tool",
+      "destination": "/architecture/pdf-scale-measurement-tool",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pdf-scale-measurement-tool",
+      "destination": "/architecture/pdf-scale-measurement-tool",
+      "permanent": true
+    },
+    {
+      "source": "/tool/cad-scale-converter",
+      "destination": "/architecture/cad-scale-converter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/cad-scale-converter",
+      "destination": "/architecture/cad-scale-converter",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/cad-scale-converter",
+      "destination": "/architecture/cad-scale-converter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/polygon-area-calculator",
+      "destination": "/architecture/polygon-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/polygon-area-calculator",
+      "destination": "/architecture/polygon-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/polygon-area-calculator",
+      "destination": "/architecture/polygon-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/triangle-calculator",
+      "destination": "/architecture/triangle-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/triangle-calculator",
+      "destination": "/architecture/triangle-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/triangle-calculator",
+      "destination": "/architecture/triangle-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/circle-calculator",
+      "destination": "/architecture/circle-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/circle-calculator",
+      "destination": "/architecture/circle-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/circle-calculator",
+      "destination": "/architecture/circle-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/arc-calculator",
+      "destination": "/architecture/arc-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/arc-calculator",
+      "destination": "/architecture/arc-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/arc-calculator",
+      "destination": "/architecture/arc-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/angle-calculator",
+      "destination": "/architecture/angle-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/angle-calculator",
+      "destination": "/architecture/angle-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/angle-calculator",
+      "destination": "/architecture/angle-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/radius-diameter-calculator",
+      "destination": "/architecture/radius-diameter-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/radius-diameter-calculator",
+      "destination": "/architecture/radius-diameter-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/radius-diameter-calculator",
+      "destination": "/architecture/radius-diameter-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/daylight-factor-calculator",
+      "destination": "/architecture/daylight-factor-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/daylight-factor-calculator",
+      "destination": "/architecture/daylight-factor-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/daylight-factor-calculator",
+      "destination": "/architecture/daylight-factor-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/window-to-wall-ratio-calculator",
+      "destination": "/architecture/window-to-wall-ratio-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/window-to-wall-ratio-calculator",
+      "destination": "/architecture/window-to-wall-ratio-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/window-to-wall-ratio-calculator",
+      "destination": "/architecture/window-to-wall-ratio-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/natural-lighting-calculator",
+      "destination": "/architecture/natural-lighting-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/natural-lighting-calculator",
+      "destination": "/architecture/natural-lighting-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/natural-lighting-calculator",
+      "destination": "/architecture/natural-lighting-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/solar-exposure-calculator",
+      "destination": "/architecture/solar-exposure-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/solar-exposure-calculator",
+      "destination": "/architecture/solar-exposure-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/solar-exposure-calculator",
+      "destination": "/architecture/solar-exposure-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/room-ventilation-calculator",
+      "destination": "/architecture/room-ventilation-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/room-ventilation-calculator",
+      "destination": "/architecture/room-ventilation-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/room-ventilation-calculator",
+      "destination": "/architecture/room-ventilation-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/building-orientation-calculator",
+      "destination": "/architecture/building-orientation-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/building-orientation-calculator",
+      "destination": "/architecture/building-orientation-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/building-orientation-calculator",
+      "destination": "/architecture/building-orientation-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/occupant-load-calculator",
+      "destination": "/architecture/occupant-load-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/occupant-load-calculator",
+      "destination": "/architecture/occupant-load-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/occupant-load-calculator",
+      "destination": "/architecture/occupant-load-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/exit-capacity-calculator",
+      "destination": "/architecture/exit-capacity-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/exit-capacity-calculator",
+      "destination": "/architecture/exit-capacity-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/exit-capacity-calculator",
+      "destination": "/architecture/exit-capacity-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/accessible-ramp-calculator",
+      "destination": "/architecture/accessible-ramp-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/accessible-ramp-calculator",
+      "destination": "/architecture/accessible-ramp-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/accessible-ramp-calculator",
+      "destination": "/architecture/accessible-ramp-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/accessible-toilet-clearance-calculator",
+      "destination": "/architecture/accessible-toilet-clearance-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/accessible-toilet-clearance-calculator",
+      "destination": "/architecture/accessible-toilet-clearance-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/accessible-toilet-clearance-calculator",
+      "destination": "/architecture/accessible-toilet-clearance-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/parking-requirement-calculator",
+      "destination": "/architecture/parking-requirement-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/parking-requirement-calculator",
+      "destination": "/architecture/parking-requirement-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/parking-requirement-calculator",
+      "destination": "/architecture/parking-requirement-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/fire-escape-travel-distance-calculator",
+      "destination": "/architecture/fire-escape-travel-distance-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/fire-escape-travel-distance-calculator",
+      "destination": "/architecture/fire-escape-travel-distance-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/fire-escape-travel-distance-calculator",
+      "destination": "/architecture/fire-escape-travel-distance-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/floor-area-estimator",
+      "destination": "/architecture/floor-area-estimator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/floor-area-estimator",
+      "destination": "/architecture/floor-area-estimator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/floor-area-estimator",
+      "destination": "/architecture/floor-area-estimator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/building-volume-calculator",
+      "destination": "/architecture/building-volume-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/building-volume-calculator",
+      "destination": "/architecture/building-volume-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/building-volume-calculator",
+      "destination": "/architecture/building-volume-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/facade-area-calculator",
+      "destination": "/architecture/facade-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/facade-area-calculator",
+      "destination": "/architecture/facade-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/facade-area-calculator",
+      "destination": "/architecture/facade-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/wall-area-calculator",
+      "destination": "/architecture/wall-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/wall-area-calculator",
+      "destination": "/architecture/wall-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/wall-area-calculator",
+      "destination": "/architecture/wall-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/glass-area-calculator",
+      "destination": "/architecture/glass-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/glass-area-calculator",
+      "destination": "/architecture/glass-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/glass-area-calculator",
+      "destination": "/architecture/glass-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/material-quantity-estimator",
+      "destination": "/architecture/material-quantity-estimator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/material-quantity-estimator",
+      "destination": "/architecture/material-quantity-estimator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/material-quantity-estimator",
+      "destination": "/architecture/material-quantity-estimator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/dwg-version-checker",
+      "destination": "/architecture/dwg-version-checker",
+      "permanent": true
+    },
+    {
+      "source": "/tools/dwg-version-checker",
+      "destination": "/architecture/dwg-version-checker",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/dwg-version-checker",
+      "destination": "/architecture/dwg-version-checker",
+      "permanent": true
+    },
+    {
+      "source": "/tool/dxf-viewer",
+      "destination": "/architecture/dxf-viewer",
+      "permanent": true
+    },
+    {
+      "source": "/tools/dxf-viewer",
+      "destination": "/architecture/dxf-viewer",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/dxf-viewer",
+      "destination": "/architecture/dxf-viewer",
+      "permanent": true
+    },
+    {
+      "source": "/tool/cad-layer-counter",
+      "destination": "/architecture/cad-layer-counter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/cad-layer-counter",
+      "destination": "/architecture/cad-layer-counter",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/cad-layer-counter",
+      "destination": "/architecture/cad-layer-counter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/bim-file-information-viewer",
+      "destination": "/architecture/bim-file-information-viewer",
+      "permanent": true
+    },
+    {
+      "source": "/tools/bim-file-information-viewer",
+      "destination": "/architecture/bim-file-information-viewer",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/bim-file-information-viewer",
+      "destination": "/architecture/bim-file-information-viewer",
+      "permanent": true
+    },
+    {
+      "source": "/tool/drawing-revision-comparator",
+      "destination": "/architecture/drawing-revision-comparator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/drawing-revision-comparator",
+      "destination": "/architecture/drawing-revision-comparator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/drawing-revision-comparator",
+      "destination": "/architecture/drawing-revision-comparator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pdf-drawing-merger",
+      "destination": "/architecture/pdf-drawing-merger",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pdf-drawing-merger",
+      "destination": "/architecture/pdf-drawing-merger",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pdf-drawing-merger",
+      "destination": "/architecture/pdf-drawing-merger",
+      "permanent": true
+    },
+    {
+      "source": "/tool/cement-calculator",
+      "destination": "/civil/cement-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/cement-calculator",
+      "destination": "/civil/cement-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/cement-calculator",
+      "destination": "/civil/cement-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/sand-calculator",
+      "destination": "/civil/sand-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/sand-calculator",
+      "destination": "/civil/sand-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/sand-calculator",
+      "destination": "/civil/sand-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/plaster-calculator",
+      "destination": "/civil/plaster-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/plaster-calculator",
+      "destination": "/civil/plaster-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/plaster-calculator",
+      "destination": "/civil/plaster-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/plot-area-calculator",
+      "destination": "/architecture/plot-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/plot-area-calculator",
+      "destination": "/architecture/plot-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/plot-area-calculator",
+      "destination": "/architecture/plot-area-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/building-feasibility-checker",
+      "destination": "/architecture/building-feasibility-checker",
+      "permanent": true
+    },
+    {
+      "source": "/tools/building-feasibility-checker",
+      "destination": "/architecture/building-feasibility-checker",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/building-feasibility-checker",
+      "destination": "/architecture/building-feasibility-checker",
+      "permanent": true
+    },
+    {
+      "source": "/tool/gst-calculator",
+      "destination": "/calculators/gst-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/gst-calculator",
+      "destination": "/calculators/gst-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/sip-calculator",
+      "destination": "/calculators/sip-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/sip-calculator",
+      "destination": "/calculators/sip-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/emi-calculator",
+      "destination": "/calculators/emi-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/emi-calculator",
+      "destination": "/calculators/emi-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/tds-calculator",
+      "destination": "/calculators/tds-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/tds-calculator",
+      "destination": "/calculators/tds-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/in-hand-salary-calculator",
+      "destination": "/calculators/in-hand-salary-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/in-hand-salary-calculator",
+      "destination": "/calculators/in-hand-salary-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/fd-calculator",
+      "destination": "/calculators/fd-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/fd-calculator",
+      "destination": "/calculators/fd-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/rd-calculator",
+      "destination": "/calculators/rd-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/rd-calculator",
+      "destination": "/calculators/rd-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/ppf-calculator",
+      "destination": "/calculators/ppf-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/ppf-calculator",
+      "destination": "/calculators/ppf-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/nps-calculator",
+      "destination": "/calculators/nps-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/nps-calculator",
+      "destination": "/calculators/nps-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/gratuity-calculator",
+      "destination": "/calculators/gratuity-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/gratuity-calculator",
+      "destination": "/calculators/gratuity-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/hra-calculator",
+      "destination": "/calculators/hra-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/hra-calculator",
+      "destination": "/calculators/hra-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/cagr-calculator",
+      "destination": "/calculators/cagr-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/cagr-calculator",
+      "destination": "/calculators/cagr-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/compound-interest-calculator",
+      "destination": "/calculators/compound-interest-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/compound-interest-calculator",
+      "destination": "/calculators/compound-interest-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/income-tax-calculator",
+      "destination": "/calculators/income-tax-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/income-tax-calculator",
+      "destination": "/calculators/income-tax-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/economics-calculator",
+      "destination": "/economics/economics-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/economics-calculator",
+      "destination": "/economics/economics-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/economics-calculator",
+      "destination": "/economics/economics-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/price-elasticity-demand-calculator",
+      "destination": "/economics/price-elasticity-demand-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/price-elasticity-demand-calculator",
+      "destination": "/economics/price-elasticity-demand-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/price-elasticity-demand-calculator",
+      "destination": "/economics/price-elasticity-demand-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/income-elasticity-demand-calculator",
+      "destination": "/economics/income-elasticity-demand-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/income-elasticity-demand-calculator",
+      "destination": "/economics/income-elasticity-demand-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/income-elasticity-demand-calculator",
+      "destination": "/economics/income-elasticity-demand-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/cross-elasticity-demand-calculator",
+      "destination": "/economics/cross-elasticity-demand-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/cross-elasticity-demand-calculator",
+      "destination": "/economics/cross-elasticity-demand-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/cross-elasticity-demand-calculator",
+      "destination": "/economics/cross-elasticity-demand-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/price-elasticity-supply-calculator",
+      "destination": "/economics/price-elasticity-supply-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/price-elasticity-supply-calculator",
+      "destination": "/economics/price-elasticity-supply-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/price-elasticity-supply-calculator",
+      "destination": "/economics/price-elasticity-supply-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/marginal-cost-calculator",
+      "destination": "/economics/marginal-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/marginal-cost-calculator",
+      "destination": "/economics/marginal-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/marginal-cost-calculator",
+      "destination": "/economics/marginal-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/marginal-revenue-calculator",
+      "destination": "/economics/marginal-revenue-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/marginal-revenue-calculator",
+      "destination": "/economics/marginal-revenue-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/marginal-revenue-calculator",
+      "destination": "/economics/marginal-revenue-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/economic-profit-calculator",
+      "destination": "/economics/economic-profit-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/economic-profit-calculator",
+      "destination": "/economics/economic-profit-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/economic-profit-calculator",
+      "destination": "/economics/economic-profit-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/break-even-point-calculator",
+      "destination": "/economics/break-even-point-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/break-even-point-calculator",
+      "destination": "/economics/break-even-point-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/break-even-point-calculator",
+      "destination": "/economics/break-even-point-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/opportunity-cost-calculator",
+      "destination": "/economics/opportunity-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/opportunity-cost-calculator",
+      "destination": "/economics/opportunity-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/opportunity-cost-calculator",
+      "destination": "/economics/opportunity-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/production-function-calculator",
+      "destination": "/economics/production-function-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/production-function-calculator",
+      "destination": "/economics/production-function-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/production-function-calculator",
+      "destination": "/economics/production-function-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/market-equilibrium-calculator",
+      "destination": "/economics/market-equilibrium-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/market-equilibrium-calculator",
+      "destination": "/economics/market-equilibrium-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/market-equilibrium-calculator",
+      "destination": "/economics/market-equilibrium-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/total-revenue-calculator",
+      "destination": "/economics/total-revenue-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/total-revenue-calculator",
+      "destination": "/economics/total-revenue-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/total-revenue-calculator",
+      "destination": "/economics/total-revenue-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/gdp-growth-rate-calculator",
+      "destination": "/economics/gdp-growth-rate-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/gdp-growth-rate-calculator",
+      "destination": "/economics/gdp-growth-rate-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/gdp-growth-rate-calculator",
+      "destination": "/economics/gdp-growth-rate-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/real-gdp-calculator",
+      "destination": "/economics/real-gdp-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/real-gdp-calculator",
+      "destination": "/economics/real-gdp-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/real-gdp-calculator",
+      "destination": "/economics/real-gdp-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/inflation-rate-calculator",
+      "destination": "/economics/inflation-rate-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/inflation-rate-calculator",
+      "destination": "/economics/inflation-rate-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/inflation-rate-calculator",
+      "destination": "/economics/inflation-rate-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/purchasing-power-calculator",
+      "destination": "/economics/purchasing-power-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/purchasing-power-calculator",
+      "destination": "/economics/purchasing-power-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/purchasing-power-calculator",
+      "destination": "/economics/purchasing-power-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/unemployment-rate-calculator",
+      "destination": "/economics/unemployment-rate-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/unemployment-rate-calculator",
+      "destination": "/economics/unemployment-rate-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/unemployment-rate-calculator",
+      "destination": "/economics/unemployment-rate-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/economic-growth-rule-of-70-calculator",
+      "destination": "/economics/economic-growth-rule-of-70-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/economic-growth-rule-of-70-calculator",
+      "destination": "/economics/economic-growth-rule-of-70-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/economic-growth-rule-of-70-calculator",
+      "destination": "/economics/economic-growth-rule-of-70-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/keynesian-national-income-calculator",
+      "destination": "/economics/keynesian-national-income-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/keynesian-national-income-calculator",
+      "destination": "/economics/keynesian-national-income-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/keynesian-national-income-calculator",
+      "destination": "/economics/keynesian-national-income-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/keynesian-multiplier-calculator",
+      "destination": "/economics/keynesian-multiplier-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/keynesian-multiplier-calculator",
+      "destination": "/economics/keynesian-multiplier-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/keynesian-multiplier-calculator",
+      "destination": "/economics/keynesian-multiplier-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/comparative-advantage-calculator",
+      "destination": "/economics/comparative-advantage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/comparative-advantage-calculator",
+      "destination": "/economics/comparative-advantage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/comparative-advantage-calculator",
+      "destination": "/economics/comparative-advantage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/velocity-of-money-calculator",
+      "destination": "/economics/velocity-of-money-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/velocity-of-money-calculator",
+      "destination": "/economics/velocity-of-money-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/velocity-of-money-calculator",
+      "destination": "/economics/velocity-of-money-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/real-interest-rate-calculator",
+      "destination": "/economics/real-interest-rate-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/real-interest-rate-calculator",
+      "destination": "/economics/real-interest-rate-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/real-interest-rate-calculator",
+      "destination": "/economics/real-interest-rate-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/sql-formatter",
+      "destination": "/developer/sql-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/sql-formatter",
+      "destination": "/developer/sql-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/sql-formatter",
+      "destination": "/developer/sql-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/json-formatter",
+      "destination": "/developer/json-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/json-formatter",
+      "destination": "/developer/json-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/json-formatter",
+      "destination": "/developer/json-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/upi-qr-generator",
+      "destination": "/calculators/upi-qr-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/upi-qr-generator",
+      "destination": "/calculators/upi-qr-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/base64-encoder-decoder",
+      "destination": "/developer/base64-encoder-decoder",
+      "permanent": true
+    },
+    {
+      "source": "/tools/base64-encoder-decoder",
+      "destination": "/developer/base64-encoder-decoder",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/base64-encoder-decoder",
+      "destination": "/developer/base64-encoder-decoder",
+      "permanent": true
+    },
+    {
+      "source": "/tool/jwt-decoder",
+      "destination": "/developer/jwt-decoder",
+      "permanent": true
+    },
+    {
+      "source": "/tools/jwt-decoder",
+      "destination": "/developer/jwt-decoder",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/jwt-decoder",
+      "destination": "/developer/jwt-decoder",
+      "permanent": true
+    },
+    {
+      "source": "/tool/website-seo-audit",
+      "destination": "/developer/website-seo-audit",
+      "permanent": true
+    },
+    {
+      "source": "/tools/website-seo-audit",
+      "destination": "/developer/website-seo-audit",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/website-seo-audit",
+      "destination": "/developer/website-seo-audit",
+      "permanent": true
+    },
+    {
+      "source": "/tool/whats-my-ip",
+      "destination": "/developer/whats-my-ip",
+      "permanent": true
+    },
+    {
+      "source": "/tools/whats-my-ip",
+      "destination": "/developer/whats-my-ip",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/whats-my-ip",
+      "destination": "/developer/whats-my-ip",
+      "permanent": true
+    },
+    {
+      "source": "/tool/api-tester",
+      "destination": "/developer/api-tester",
+      "permanent": true
+    },
+    {
+      "source": "/tools/api-tester",
+      "destination": "/developer/api-tester",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/api-tester",
+      "destination": "/developer/api-tester",
+      "permanent": true
+    },
+    {
+      "source": "/tool/advanced-data-cleaner-quality-analyzer",
+      "destination": "/developer/advanced-data-cleaner-quality-analyzer",
+      "permanent": true
+    },
+    {
+      "source": "/tools/advanced-data-cleaner-quality-analyzer",
+      "destination": "/developer/advanced-data-cleaner-quality-analyzer",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/advanced-data-cleaner-quality-analyzer",
+      "destination": "/developer/advanced-data-cleaner-quality-analyzer",
+      "permanent": true
+    },
+    {
+      "source": "/tool/website-crawler",
+      "destination": "/developer/website-crawler",
+      "permanent": true
+    },
+    {
+      "source": "/tools/website-crawler",
+      "destination": "/developer/website-crawler",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/website-crawler",
+      "destination": "/developer/website-crawler",
+      "permanent": true
+    },
+    {
+      "source": "/tool/uuid-generator",
+      "destination": "/developer/uuid-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/uuid-generator",
+      "destination": "/developer/uuid-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/uuid-generator",
+      "destination": "/developer/uuid-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/hash-generator",
+      "destination": "/developer/hash-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/hash-generator",
+      "destination": "/developer/hash-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/hash-generator",
+      "destination": "/developer/hash-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/url-encoder-decoder",
+      "destination": "/developer/url-encoder-decoder",
+      "permanent": true
+    },
+    {
+      "source": "/tools/url-encoder-decoder",
+      "destination": "/developer/url-encoder-decoder",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/url-encoder-decoder",
+      "destination": "/developer/url-encoder-decoder",
+      "permanent": true
+    },
+    {
+      "source": "/tool/regex-tester",
+      "destination": "/developer/regex-tester",
+      "permanent": true
+    },
+    {
+      "source": "/tools/regex-tester",
+      "destination": "/developer/regex-tester",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/regex-tester",
+      "destination": "/developer/regex-tester",
+      "permanent": true
+    },
+    {
+      "source": "/tool/meta-tag-generator",
+      "destination": "/developer/meta-tag-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/meta-tag-generator",
+      "destination": "/developer/meta-tag-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/meta-tag-generator",
+      "destination": "/developer/meta-tag-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/password-generator",
+      "destination": "/developer/password-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/password-generator",
+      "destination": "/developer/password-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/password-generator",
+      "destination": "/developer/password-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/open-graph-preview",
+      "destination": "/developer/open-graph-preview",
+      "permanent": true
+    },
+    {
+      "source": "/tools/open-graph-preview",
+      "destination": "/developer/open-graph-preview",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/open-graph-preview",
+      "destination": "/developer/open-graph-preview",
+      "permanent": true
+    },
+    {
+      "source": "/tool/robots-txt-generator",
+      "destination": "/developer/robots-txt-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/robots-txt-generator",
+      "destination": "/developer/robots-txt-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/robots-txt-generator",
+      "destination": "/developer/robots-txt-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/sitemap-generator",
+      "destination": "/developer/sitemap-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/sitemap-generator",
+      "destination": "/developer/sitemap-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/sitemap-generator",
+      "destination": "/developer/sitemap-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/canonical-url-generator",
+      "destination": "/developer/canonical-url-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/canonical-url-generator",
+      "destination": "/developer/canonical-url-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/canonical-url-generator",
+      "destination": "/developer/canonical-url-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/favicon-generator",
+      "destination": "/developer/favicon-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/favicon-generator",
+      "destination": "/developer/favicon-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/favicon-generator",
+      "destination": "/developer/favicon-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/html-entity-encoder",
+      "destination": "/developer/html-entity-encoder",
+      "permanent": true
+    },
+    {
+      "source": "/tools/html-entity-encoder",
+      "destination": "/developer/html-entity-encoder",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/html-entity-encoder",
+      "destination": "/developer/html-entity-encoder",
+      "permanent": true
+    },
+    {
+      "source": "/tool/css-minifier",
+      "destination": "/developer/css-minifier",
+      "permanent": true
+    },
+    {
+      "source": "/tools/css-minifier",
+      "destination": "/developer/css-minifier",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/css-minifier",
+      "destination": "/developer/css-minifier",
+      "permanent": true
+    },
+    {
+      "source": "/tool/js-minifier",
+      "destination": "/developer/js-minifier",
+      "permanent": true
+    },
+    {
+      "source": "/tools/js-minifier",
+      "destination": "/developer/js-minifier",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/js-minifier",
+      "destination": "/developer/js-minifier",
+      "permanent": true
+    },
+    {
+      "source": "/tool/css-formatter",
+      "destination": "/developer/css-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/css-formatter",
+      "destination": "/developer/css-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/css-formatter",
+      "destination": "/developer/css-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/js-formatter",
+      "destination": "/developer/js-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/js-formatter",
+      "destination": "/developer/js-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/js-formatter",
+      "destination": "/developer/js-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/json-validator",
+      "destination": "/developer/json-validator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/json-validator",
+      "destination": "/developer/json-validator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/json-validator",
+      "destination": "/developer/json-validator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/json-compare",
+      "destination": "/developer/json-compare",
+      "permanent": true
+    },
+    {
+      "source": "/tools/json-compare",
+      "destination": "/developer/json-compare",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/json-compare",
+      "destination": "/developer/json-compare",
+      "permanent": true
+    },
+    {
+      "source": "/tool/sql-minifier",
+      "destination": "/developer/sql-minifier",
+      "permanent": true
+    },
+    {
+      "source": "/tools/sql-minifier",
+      "destination": "/developer/sql-minifier",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/sql-minifier",
+      "destination": "/developer/sql-minifier",
+      "permanent": true
+    },
+    {
+      "source": "/tool/xml-formatter",
+      "destination": "/developer/xml-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/xml-formatter",
+      "destination": "/developer/xml-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/xml-formatter",
+      "destination": "/developer/xml-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/yaml-formatter",
+      "destination": "/developer/yaml-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/yaml-formatter",
+      "destination": "/developer/yaml-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/yaml-formatter",
+      "destination": "/developer/yaml-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/html-formatter",
+      "destination": "/developer/html-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/html-formatter",
+      "destination": "/developer/html-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/html-formatter",
+      "destination": "/developer/html-formatter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/timestamp-converter",
+      "destination": "/developer/timestamp-converter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/timestamp-converter",
+      "destination": "/developer/timestamp-converter",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/timestamp-converter",
+      "destination": "/developer/timestamp-converter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/cron-generator",
+      "destination": "/developer/cron-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/cron-generator",
+      "destination": "/developer/cron-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/cron-generator",
+      "destination": "/developer/cron-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/lorem-ipsum-generator",
+      "destination": "/developer/lorem-ipsum-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/lorem-ipsum-generator",
+      "destination": "/developer/lorem-ipsum-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/lorem-ipsum-generator",
+      "destination": "/developer/lorem-ipsum-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/test-case-generator",
+      "destination": "/qa/test-case-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/test-case-generator",
+      "destination": "/qa/test-case-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/test-case-generator",
+      "destination": "/qa/test-case-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/bug-report-generator",
+      "destination": "/qa/bug-report-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/bug-report-generator",
+      "destination": "/qa/bug-report-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/bug-report-generator",
+      "destination": "/qa/bug-report-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/test-data-generator",
+      "destination": "/qa/test-data-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/test-data-generator",
+      "destination": "/qa/test-data-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/test-data-generator",
+      "destination": "/qa/test-data-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/boundary-value-analysis",
+      "destination": "/qa/boundary-value-analysis",
+      "permanent": true
+    },
+    {
+      "source": "/tools/boundary-value-analysis",
+      "destination": "/qa/boundary-value-analysis",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/boundary-value-analysis",
+      "destination": "/qa/boundary-value-analysis",
+      "permanent": true
+    },
+    {
+      "source": "/tool/equivalence-partitioning",
+      "destination": "/qa/equivalence-partitioning",
+      "permanent": true
+    },
+    {
+      "source": "/tools/equivalence-partitioning",
+      "destination": "/qa/equivalence-partitioning",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/equivalence-partitioning",
+      "destination": "/qa/equivalence-partitioning",
+      "permanent": true
+    },
+    {
+      "source": "/tool/xpath-tester",
+      "destination": "/qa/xpath-tester",
+      "permanent": true
+    },
+    {
+      "source": "/tools/xpath-tester",
+      "destination": "/qa/xpath-tester",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/xpath-tester",
+      "destination": "/qa/xpath-tester",
+      "permanent": true
+    },
+    {
+      "source": "/tool/test-scenario-generator",
+      "destination": "/qa/test-scenario-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/test-scenario-generator",
+      "destination": "/qa/test-scenario-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/test-scenario-generator",
+      "destination": "/qa/test-scenario-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/api-response-comparator",
+      "destination": "/qa/api-response-comparator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/api-response-comparator",
+      "destination": "/qa/api-response-comparator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/api-response-comparator",
+      "destination": "/qa/api-response-comparator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/internet-speed-test",
+      "destination": "/developer/internet-speed-test",
+      "permanent": true
+    },
+    {
+      "source": "/tools/internet-speed-test",
+      "destination": "/developer/internet-speed-test",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/internet-speed-test",
+      "destination": "/developer/internet-speed-test",
+      "permanent": true
+    },
+    {
+      "source": "/tool/qr-code-generator",
+      "destination": "/calculators/qr-code-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/qr-code-generator",
+      "destination": "/calculators/qr-code-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/image-studio",
+      "destination": "/calculators/image-studio",
+      "permanent": true
+    },
+    {
+      "source": "/tools/image-studio",
+      "destination": "/calculators/image-studio",
+      "permanent": true
+    },
+    {
+      "source": "/tool/image-converter",
+      "destination": "/calculators/image-converter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/image-converter",
+      "destination": "/calculators/image-converter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/image-rotator",
+      "destination": "/calculators/image-rotator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/image-rotator",
+      "destination": "/calculators/image-rotator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/image-watermark",
+      "destination": "/calculators/image-watermark",
+      "permanent": true
+    },
+    {
+      "source": "/tools/image-watermark",
+      "destination": "/calculators/image-watermark",
+      "permanent": true
+    },
+    {
+      "source": "/tool/image-blur",
+      "destination": "/calculators/image-blur",
+      "permanent": true
+    },
+    {
+      "source": "/tools/image-blur",
+      "destination": "/calculators/image-blur",
+      "permanent": true
+    },
+    {
+      "source": "/tool/background-remover",
+      "destination": "/calculators/background-remover",
+      "permanent": true
+    },
+    {
+      "source": "/tools/background-remover",
+      "destination": "/calculators/background-remover",
+      "permanent": true
+    },
+    {
+      "source": "/tool/metadata-viewer",
+      "destination": "/calculators/metadata-viewer",
+      "permanent": true
+    },
+    {
+      "source": "/tools/metadata-viewer",
+      "destination": "/calculators/metadata-viewer",
+      "permanent": true
+    },
+    {
+      "source": "/tool/image-to-base64",
+      "destination": "/calculators/image-to-base64",
+      "permanent": true
+    },
+    {
+      "source": "/tools/image-to-base64",
+      "destination": "/calculators/image-to-base64",
+      "permanent": true
+    },
+    {
+      "source": "/tool/base64-to-image",
+      "destination": "/calculators/base64-to-image",
+      "permanent": true
+    },
+    {
+      "source": "/tools/base64-to-image",
+      "destination": "/calculators/base64-to-image",
+      "permanent": true
+    },
+    {
+      "source": "/tool/images-to-zip",
+      "destination": "/calculators/images-to-zip",
+      "permanent": true
+    },
+    {
+      "source": "/tools/images-to-zip",
+      "destination": "/calculators/images-to-zip",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pdf-merge",
+      "destination": "/pdf/pdf-merge",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pdf-merge",
+      "destination": "/pdf/pdf-merge",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pdf-merge",
+      "destination": "/pdf/pdf-merge",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pdf-to-image",
+      "destination": "/pdf/pdf-to-image",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pdf-to-image",
+      "destination": "/pdf/pdf-to-image",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pdf-to-image",
+      "destination": "/pdf/pdf-to-image",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pdf-split",
+      "destination": "/pdf/pdf-split",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pdf-split",
+      "destination": "/pdf/pdf-split",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pdf-split",
+      "destination": "/pdf/pdf-split",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pdf-compressor",
+      "destination": "/pdf/pdf-compressor",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pdf-compressor",
+      "destination": "/pdf/pdf-compressor",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pdf-compressor",
+      "destination": "/pdf/pdf-compressor",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pdf-page-remover",
+      "destination": "/pdf/pdf-page-remover",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pdf-page-remover",
+      "destination": "/pdf/pdf-page-remover",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pdf-page-remover",
+      "destination": "/pdf/pdf-page-remover",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pdf-page-reorder",
+      "destination": "/pdf/pdf-page-reorder",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pdf-page-reorder",
+      "destination": "/pdf/pdf-page-reorder",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pdf-page-reorder",
+      "destination": "/pdf/pdf-page-reorder",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pdf-rotate",
+      "destination": "/pdf/pdf-rotate",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pdf-rotate",
+      "destination": "/pdf/pdf-rotate",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pdf-rotate",
+      "destination": "/pdf/pdf-rotate",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pdf-password-protect",
+      "destination": "/pdf/pdf-password-protect",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pdf-password-protect",
+      "destination": "/pdf/pdf-password-protect",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pdf-password-protect",
+      "destination": "/pdf/pdf-password-protect",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pdf-unlock",
+      "destination": "/pdf/pdf-unlock",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pdf-unlock",
+      "destination": "/pdf/pdf-unlock",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pdf-unlock",
+      "destination": "/pdf/pdf-unlock",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pdf-watermark",
+      "destination": "/pdf/pdf-watermark",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pdf-watermark",
+      "destination": "/pdf/pdf-watermark",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pdf-watermark",
+      "destination": "/pdf/pdf-watermark",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pdf-page-numbering",
+      "destination": "/pdf/pdf-page-numbering",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pdf-page-numbering",
+      "destination": "/pdf/pdf-page-numbering",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pdf-page-numbering",
+      "destination": "/pdf/pdf-page-numbering",
+      "permanent": true
+    },
+    {
+      "source": "/tool/extract-text-pdf",
+      "destination": "/pdf/extract-text-pdf",
+      "permanent": true
+    },
+    {
+      "source": "/tools/extract-text-pdf",
+      "destination": "/pdf/extract-text-pdf",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/extract-text-pdf",
+      "destination": "/pdf/extract-text-pdf",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pdf-metadata-viewer",
+      "destination": "/pdf/pdf-metadata-viewer",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pdf-metadata-viewer",
+      "destination": "/pdf/pdf-metadata-viewer",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pdf-metadata-viewer",
+      "destination": "/pdf/pdf-metadata-viewer",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pdf-to-word",
+      "destination": "/pdf/pdf-to-word",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pdf-to-word",
+      "destination": "/pdf/pdf-to-word",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pdf-to-word",
+      "destination": "/pdf/pdf-to-word",
+      "permanent": true
+    },
+    {
+      "source": "/tool/word-to-pdf",
+      "destination": "/pdf/word-to-pdf",
+      "permanent": true
+    },
+    {
+      "source": "/tools/word-to-pdf",
+      "destination": "/pdf/word-to-pdf",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/word-to-pdf",
+      "destination": "/pdf/word-to-pdf",
+      "permanent": true
+    },
+    {
+      "source": "/tool/excel-to-pdf",
+      "destination": "/pdf/excel-to-pdf",
+      "permanent": true
+    },
+    {
+      "source": "/tools/excel-to-pdf",
+      "destination": "/pdf/excel-to-pdf",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/excel-to-pdf",
+      "destination": "/pdf/excel-to-pdf",
+      "permanent": true
+    },
+    {
+      "source": "/tool/powerpoint-to-pdf",
+      "destination": "/pdf/powerpoint-to-pdf",
+      "permanent": true
+    },
+    {
+      "source": "/tools/powerpoint-to-pdf",
+      "destination": "/pdf/powerpoint-to-pdf",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/powerpoint-to-pdf",
+      "destination": "/pdf/powerpoint-to-pdf",
+      "permanent": true
+    },
+    {
+      "source": "/tool/instagram-caption-generator",
+      "destination": "/calculators/instagram-caption-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/instagram-caption-generator",
+      "destination": "/calculators/instagram-caption-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/hashtag-generator",
+      "destination": "/calculators/hashtag-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/hashtag-generator",
+      "destination": "/calculators/hashtag-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/bio-generator",
+      "destination": "/calculators/bio-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/bio-generator",
+      "destination": "/calculators/bio-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/youtube-thumbnail-resizer",
+      "destination": "/calculators/youtube-thumbnail-resizer",
+      "permanent": true
+    },
+    {
+      "source": "/tools/youtube-thumbnail-resizer",
+      "destination": "/calculators/youtube-thumbnail-resizer",
+      "permanent": true
+    },
+    {
+      "source": "/tool/instagram-post-resizer",
+      "destination": "/calculators/instagram-post-resizer",
+      "permanent": true
+    },
+    {
+      "source": "/tools/instagram-post-resizer",
+      "destination": "/calculators/instagram-post-resizer",
+      "permanent": true
+    },
+    {
+      "source": "/tool/story-resizer",
+      "destination": "/calculators/story-resizer",
+      "permanent": true
+    },
+    {
+      "source": "/tools/story-resizer",
+      "destination": "/calculators/story-resizer",
+      "permanent": true
+    },
+    {
+      "source": "/tool/facebook-cover-creator",
+      "destination": "/calculators/facebook-cover-creator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/facebook-cover-creator",
+      "destination": "/calculators/facebook-cover-creator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/linkedin-banner-resizer",
+      "destination": "/calculators/linkedin-banner-resizer",
+      "permanent": true
+    },
+    {
+      "source": "/tools/linkedin-banner-resizer",
+      "destination": "/calculators/linkedin-banner-resizer",
+      "permanent": true
+    },
+    {
+      "source": "/tool/whatsapp-link-generator",
+      "destination": "/calculators/whatsapp-link-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/whatsapp-link-generator",
+      "destination": "/calculators/whatsapp-link-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/filament-cost-calculator",
+      "destination": "/3d-printing-tools/filament-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/filament-cost-calculator",
+      "destination": "/3d-printing-tools/filament-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/filament-cost-calculator",
+      "destination": "/3d-printing-tools/filament-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/3d-printing-cost-calculator",
+      "destination": "/3d-printing-tools/3d-printing-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/3d-printing-cost-calculator",
+      "destination": "/3d-printing-tools/3d-printing-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/3d-printing-cost-calculator",
+      "destination": "/3d-printing-tools/3d-printing-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/print-profit-calculator",
+      "destination": "/3d-printing-tools/print-profit-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/print-profit-calculator",
+      "destination": "/3d-printing-tools/print-profit-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/print-profit-calculator",
+      "destination": "/3d-printing-tools/print-profit-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/print-farm-revenue-calculator",
+      "destination": "/3d-printing-tools/print-farm-revenue-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/print-farm-revenue-calculator",
+      "destination": "/3d-printing-tools/print-farm-revenue-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/print-farm-revenue-calculator",
+      "destination": "/3d-printing-tools/print-farm-revenue-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/filament-weight-calculator",
+      "destination": "/3d-printing-tools/filament-weight-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/filament-weight-calculator",
+      "destination": "/3d-printing-tools/filament-weight-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/filament-weight-calculator",
+      "destination": "/3d-printing-tools/filament-weight-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/filament-usage-calculator",
+      "destination": "/3d-printing-tools/filament-usage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/filament-usage-calculator",
+      "destination": "/3d-printing-tools/filament-usage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/filament-usage-calculator",
+      "destination": "/3d-printing-tools/filament-usage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/remaining-filament-calculator",
+      "destination": "/3d-printing-tools/remaining-filament-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/remaining-filament-calculator",
+      "destination": "/3d-printing-tools/remaining-filament-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/remaining-filament-calculator",
+      "destination": "/3d-printing-tools/remaining-filament-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/material-cost-comparison",
+      "destination": "/3d-printing-tools/material-cost-comparison",
+      "permanent": true
+    },
+    {
+      "source": "/tools/material-cost-comparison",
+      "destination": "/3d-printing-tools/material-cost-comparison",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/material-cost-comparison",
+      "destination": "/3d-printing-tools/material-cost-comparison",
+      "permanent": true
+    },
+    {
+      "source": "/tool/print-time-estimator",
+      "destination": "/3d-printing-tools/print-time-estimator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/print-time-estimator",
+      "destination": "/3d-printing-tools/print-time-estimator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/print-time-estimator",
+      "destination": "/3d-printing-tools/print-time-estimator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/layer-height-calculator",
+      "destination": "/3d-printing-tools/layer-height-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/layer-height-calculator",
+      "destination": "/3d-printing-tools/layer-height-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/layer-height-calculator",
+      "destination": "/3d-printing-tools/layer-height-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/print-speed-calculator",
+      "destination": "/3d-printing-tools/print-speed-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/print-speed-calculator",
+      "destination": "/3d-printing-tools/print-speed-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/print-speed-calculator",
+      "destination": "/3d-printing-tools/print-speed-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/nozzle-flow-calculator",
+      "destination": "/3d-printing-tools/nozzle-flow-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/nozzle-flow-calculator",
+      "destination": "/3d-printing-tools/nozzle-flow-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/nozzle-flow-calculator",
+      "destination": "/3d-printing-tools/nozzle-flow-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/volumetric-flow-calculator",
+      "destination": "/3d-printing-tools/volumetric-flow-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/volumetric-flow-calculator",
+      "destination": "/3d-printing-tools/volumetric-flow-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/volumetric-flow-calculator",
+      "destination": "/3d-printing-tools/volumetric-flow-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/cooling-fan-recommendation",
+      "destination": "/3d-printing-tools/cooling-fan-recommendation",
+      "permanent": true
+    },
+    {
+      "source": "/tools/cooling-fan-recommendation",
+      "destination": "/3d-printing-tools/cooling-fan-recommendation",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/cooling-fan-recommendation",
+      "destination": "/3d-printing-tools/cooling-fan-recommendation",
+      "permanent": true
+    },
+    {
+      "source": "/tool/nozzle-size-comparison",
+      "destination": "/3d-printing-tools/nozzle-size-comparison",
+      "permanent": true
+    },
+    {
+      "source": "/tools/nozzle-size-comparison",
+      "destination": "/3d-printing-tools/nozzle-size-comparison",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/nozzle-size-comparison",
+      "destination": "/3d-printing-tools/nozzle-size-comparison",
+      "permanent": true
+    },
+    {
+      "source": "/tool/line-width-calculator",
+      "destination": "/3d-printing-tools/line-width-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/line-width-calculator",
+      "destination": "/3d-printing-tools/line-width-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/line-width-calculator",
+      "destination": "/3d-printing-tools/line-width-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/layer-width-calculator",
+      "destination": "/3d-printing-tools/layer-width-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/layer-width-calculator",
+      "destination": "/3d-printing-tools/layer-width-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/layer-width-calculator",
+      "destination": "/3d-printing-tools/layer-width-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/stl-volume-calculator",
+      "destination": "/3d-printing-tools/stl-volume-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/stl-volume-calculator",
+      "destination": "/3d-printing-tools/stl-volume-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/stl-volume-calculator",
+      "destination": "/3d-printing-tools/stl-volume-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/stl-bounding-box-calculator",
+      "destination": "/3d-printing-tools/stl-bounding-box-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/stl-bounding-box-calculator",
+      "destination": "/3d-printing-tools/stl-bounding-box-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/stl-bounding-box-calculator",
+      "destination": "/3d-printing-tools/stl-bounding-box-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/scale-calculator",
+      "destination": "/3d-printing-tools/scale-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/scale-calculator",
+      "destination": "/3d-printing-tools/scale-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/scale-calculator",
+      "destination": "/3d-printing-tools/scale-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/model-weight-calculator",
+      "destination": "/3d-printing-tools/model-weight-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/model-weight-calculator",
+      "destination": "/3d-printing-tools/model-weight-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/model-weight-calculator",
+      "destination": "/3d-printing-tools/model-weight-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/resin-cost-calculator",
+      "destination": "/3d-printing-tools/resin-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/resin-cost-calculator",
+      "destination": "/3d-printing-tools/resin-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/resin-cost-calculator",
+      "destination": "/3d-printing-tools/resin-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/resin-volume-calculator",
+      "destination": "/3d-printing-tools/resin-volume-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/resin-volume-calculator",
+      "destination": "/3d-printing-tools/resin-volume-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/resin-volume-calculator",
+      "destination": "/3d-printing-tools/resin-volume-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/exposure-time-helper",
+      "destination": "/3d-printing-tools/exposure-time-helper",
+      "permanent": true
+    },
+    {
+      "source": "/tools/exposure-time-helper",
+      "destination": "/3d-printing-tools/exposure-time-helper",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/exposure-time-helper",
+      "destination": "/3d-printing-tools/exposure-time-helper",
+      "permanent": true
+    },
+    {
+      "source": "/tool/electricity-cost-calculator",
+      "destination": "/3d-printing-tools/electricity-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/electricity-cost-calculator",
+      "destination": "/3d-printing-tools/electricity-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/electricity-cost-calculator",
+      "destination": "/3d-printing-tools/electricity-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/packaging-cost-calculator",
+      "destination": "/3d-printing-tools/packaging-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/packaging-cost-calculator",
+      "destination": "/3d-printing-tools/packaging-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/packaging-cost-calculator",
+      "destination": "/3d-printing-tools/packaging-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/shipping-cost-calculator",
+      "destination": "/3d-printing-tools/shipping-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/shipping-cost-calculator",
+      "destination": "/3d-printing-tools/shipping-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/shipping-cost-calculator",
+      "destination": "/3d-printing-tools/shipping-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/machine-utilization-calculator",
+      "destination": "/3d-printing-tools/machine-utilization-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/machine-utilization-calculator",
+      "destination": "/3d-printing-tools/machine-utilization-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/machine-utilization-calculator",
+      "destination": "/3d-printing-tools/machine-utilization-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/monthly-production-calculator",
+      "destination": "/3d-printing-tools/monthly-production-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/monthly-production-calculator",
+      "destination": "/3d-printing-tools/monthly-production-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/monthly-production-calculator",
+      "destination": "/3d-printing-tools/monthly-production-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/print-queue-time-calculator",
+      "destination": "/3d-printing-tools/print-queue-time-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/print-queue-time-calculator",
+      "destination": "/3d-printing-tools/print-queue-time-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/print-queue-time-calculator",
+      "destination": "/3d-printing-tools/print-queue-time-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/hueforge-filament-calculator",
+      "destination": "/3d-printing-tools/hueforge-filament-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/hueforge-filament-calculator",
+      "destination": "/3d-printing-tools/hueforge-filament-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/hueforge-filament-calculator",
+      "destination": "/3d-printing-tools/hueforge-filament-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/hueforge-layer-calculator",
+      "destination": "/3d-printing-tools/hueforge-layer-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/hueforge-layer-calculator",
+      "destination": "/3d-printing-tools/hueforge-layer-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/hueforge-layer-calculator",
+      "destination": "/3d-printing-tools/hueforge-layer-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/hueforge-color-swap-planner",
+      "destination": "/3d-printing-tools/hueforge-color-swap-planner",
+      "permanent": true
+    },
+    {
+      "source": "/tools/hueforge-color-swap-planner",
+      "destination": "/3d-printing-tools/hueforge-color-swap-planner",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/hueforge-color-swap-planner",
+      "destination": "/3d-printing-tools/hueforge-color-swap-planner",
+      "permanent": true
+    },
+    {
+      "source": "/tool/ams-filament-planner",
+      "destination": "/3d-printing-tools/ams-filament-planner",
+      "permanent": true
+    },
+    {
+      "source": "/tools/ams-filament-planner",
+      "destination": "/3d-printing-tools/ams-filament-planner",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/ams-filament-planner",
+      "destination": "/3d-printing-tools/ams-filament-planner",
+      "permanent": true
+    },
+    {
+      "source": "/tool/filament-change-estimator",
+      "destination": "/3d-printing-tools/filament-change-estimator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/filament-change-estimator",
+      "destination": "/3d-printing-tools/filament-change-estimator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/filament-change-estimator",
+      "destination": "/3d-printing-tools/filament-change-estimator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/purge-waste-calculator",
+      "destination": "/3d-printing-tools/purge-waste-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/purge-waste-calculator",
+      "destination": "/3d-printing-tools/purge-waste-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/purge-waste-calculator",
+      "destination": "/3d-printing-tools/purge-waste-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/flush-volume-calculator",
+      "destination": "/3d-printing-tools/flush-volume-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/flush-volume-calculator",
+      "destination": "/3d-printing-tools/flush-volume-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/flush-volume-calculator",
+      "destination": "/3d-printing-tools/flush-volume-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/ams-slot-planner",
+      "destination": "/3d-printing-tools/ams-slot-planner",
+      "permanent": true
+    },
+    {
+      "source": "/tools/ams-slot-planner",
+      "destination": "/3d-printing-tools/ams-slot-planner",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/ams-slot-planner",
+      "destination": "/3d-printing-tools/ams-slot-planner",
+      "permanent": true
+    },
+    {
+      "source": "/tool/build-plate-utilization-calculator",
+      "destination": "/3d-printing-tools/build-plate-utilization-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/build-plate-utilization-calculator",
+      "destination": "/3d-printing-tools/build-plate-utilization-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/build-plate-utilization-calculator",
+      "destination": "/3d-printing-tools/build-plate-utilization-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/filament-art-maker",
+      "destination": "/3d-printing-tools/filament-art-maker",
+      "permanent": true
+    },
+    {
+      "source": "/tools/filament-art-maker",
+      "destination": "/3d-printing-tools/filament-art-maker",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/filament-art-maker",
+      "destination": "/3d-printing-tools/filament-art-maker",
+      "permanent": true
+    },
+    {
+      "source": "/tool/percentage-calculator",
+      "destination": "/calculators/percentage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/percentage-calculator",
+      "destination": "/calculators/percentage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/gpa-calculator",
+      "destination": "/calculators/gpa-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/gpa-calculator",
+      "destination": "/calculators/gpa-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/equation-solver",
+      "destination": "/calculators/equation-solver",
+      "permanent": true
+    },
+    {
+      "source": "/tools/equation-solver",
+      "destination": "/calculators/equation-solver",
+      "permanent": true
+    },
+    {
+      "source": "/tool/matrix-calculator",
+      "destination": "/calculators/matrix-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/matrix-calculator",
+      "destination": "/calculators/matrix-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/statistics-calculator",
+      "destination": "/calculators/statistics-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/statistics-calculator",
+      "destination": "/calculators/statistics-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/data-analysis-calculator",
+      "destination": "/calculators/data-analysis-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/data-analysis-calculator",
+      "destination": "/calculators/data-analysis-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/unit-converter-pro",
+      "destination": "/calculators/unit-converter-pro",
+      "permanent": true
+    },
+    {
+      "source": "/tools/unit-converter-pro",
+      "destination": "/calculators/unit-converter-pro",
+      "permanent": true
+    },
+    {
+      "source": "/tool/geometry-solver",
+      "destination": "/calculators/geometry-solver",
+      "permanent": true
+    },
+    {
+      "source": "/tools/geometry-solver",
+      "destination": "/calculators/geometry-solver",
+      "permanent": true
+    },
+    {
+      "source": "/tool/3d-geometry-volume-calculator",
+      "destination": "/calculators/3d-geometry-volume-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/3d-geometry-volume-calculator",
+      "destination": "/calculators/3d-geometry-volume-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/probability-calculator",
+      "destination": "/calculators/probability-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/probability-calculator",
+      "destination": "/calculators/probability-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/coordinate-geometry-calculator",
+      "destination": "/calculators/coordinate-geometry-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/coordinate-geometry-calculator",
+      "destination": "/calculators/coordinate-geometry-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/derivative-calculator",
+      "destination": "/calculators/derivative-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/derivative-calculator",
+      "destination": "/calculators/derivative-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/integral-calculator",
+      "destination": "/calculators/integral-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/integral-calculator",
+      "destination": "/calculators/integral-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/limit-calculator",
+      "destination": "/calculators/limit-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/limit-calculator",
+      "destination": "/calculators/limit-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/graphing-calculator",
+      "destination": "/calculators/graphing-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/graphing-calculator",
+      "destination": "/calculators/graphing-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/numerical-root-finder",
+      "destination": "/calculators/numerical-root-finder",
+      "permanent": true
+    },
+    {
+      "source": "/tools/numerical-root-finder",
+      "destination": "/calculators/numerical-root-finder",
+      "permanent": true
+    },
+    {
+      "source": "/tool/numerical-integration-calculator",
+      "destination": "/calculators/numerical-integration-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/numerical-integration-calculator",
+      "destination": "/calculators/numerical-integration-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/differential-equation-solver",
+      "destination": "/calculators/differential-equation-solver",
+      "permanent": true
+    },
+    {
+      "source": "/tools/differential-equation-solver",
+      "destination": "/calculators/differential-equation-solver",
+      "permanent": true
+    },
+    {
+      "source": "/tool/linear-programming-solver",
+      "destination": "/calculators/linear-programming-solver",
+      "permanent": true
+    },
+    {
+      "source": "/tools/linear-programming-solver",
+      "destination": "/calculators/linear-programming-solver",
+      "permanent": true
+    },
+    {
+      "source": "/tool/fourier-transform-tool",
+      "destination": "/calculators/fourier-transform-tool",
+      "permanent": true
+    },
+    {
+      "source": "/tools/fourier-transform-tool",
+      "destination": "/calculators/fourier-transform-tool",
+      "permanent": true
+    },
+    {
+      "source": "/tool/complex-number-calculator",
+      "destination": "/calculators/complex-number-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/complex-number-calculator",
+      "destination": "/calculators/complex-number-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/vector-calculator",
+      "destination": "/calculators/vector-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/vector-calculator",
+      "destination": "/calculators/vector-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/regression-calculator",
+      "destination": "/calculators/regression-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/regression-calculator",
+      "destination": "/calculators/regression-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/probability-distribution-calculator",
+      "destination": "/calculators/probability-distribution-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/probability-distribution-calculator",
+      "destination": "/calculators/probability-distribution-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/voltage-drop-calculator",
+      "destination": "/calculators/voltage-drop-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/voltage-drop-calculator",
+      "destination": "/calculators/voltage-drop-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/cable-size-calculator",
+      "destination": "/calculators/cable-size-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/cable-size-calculator",
+      "destination": "/calculators/cable-size-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/load-calculator",
+      "destination": "/calculators/load-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/load-calculator",
+      "destination": "/calculators/load-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/power-consumption-calculator",
+      "destination": "/calculators/power-consumption-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/power-consumption-calculator",
+      "destination": "/calculators/power-consumption-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/ups-calculator",
+      "destination": "/calculators/ups-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/ups-calculator",
+      "destination": "/calculators/ups-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/solar-panel-calculator",
+      "destination": "/calculators/solar-panel-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/solar-panel-calculator",
+      "destination": "/calculators/solar-panel-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/battery-backup-calculator",
+      "destination": "/calculators/battery-backup-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/battery-backup-calculator",
+      "destination": "/calculators/battery-backup-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/kw-hp-converter",
+      "destination": "/calculators/kw-hp-converter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/kw-hp-converter",
+      "destination": "/calculators/kw-hp-converter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/transformer-calculator",
+      "destination": "/calculators/transformer-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/transformer-calculator",
+      "destination": "/calculators/transformer-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/led-lighting-calculator",
+      "destination": "/calculators/led-lighting-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/led-lighting-calculator",
+      "destination": "/calculators/led-lighting-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/biometric-device-tester",
+      "destination": "/compliance/biometric-device-tester",
+      "permanent": true
+    },
+    {
+      "source": "/tools/biometric-device-tester",
+      "destination": "/compliance/biometric-device-tester",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/biometric-device-tester",
+      "destination": "/compliance/biometric-device-tester",
+      "permanent": true
+    },
+    {
+      "source": "/tool/dpdp-readiness-evaluator",
+      "destination": "/compliance/dpdp-readiness-evaluator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/dpdp-readiness-evaluator",
+      "destination": "/compliance/dpdp-readiness-evaluator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/dpdp-readiness-evaluator",
+      "destination": "/compliance/dpdp-readiness-evaluator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/rbi-digital-lending-checker",
+      "destination": "/compliance/rbi-digital-lending-checker",
+      "permanent": true
+    },
+    {
+      "source": "/tools/rbi-digital-lending-checker",
+      "destination": "/compliance/rbi-digital-lending-checker",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/rbi-digital-lending-checker",
+      "destination": "/compliance/rbi-digital-lending-checker",
+      "permanent": true
+    },
+    {
+      "source": "/tool/aadhaar-data-vault-validator",
+      "destination": "/compliance/aadhaar-data-vault-validator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/aadhaar-data-vault-validator",
+      "destination": "/compliance/aadhaar-data-vault-validator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/aadhaar-data-vault-validator",
+      "destination": "/compliance/aadhaar-data-vault-validator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/cert-in-incident-calculator",
+      "destination": "/compliance/cert-in-incident-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/cert-in-incident-calculator",
+      "destination": "/compliance/cert-in-incident-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/cert-in-incident-calculator",
+      "destination": "/compliance/cert-in-incident-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/dpdp-compliance-checklist",
+      "destination": "/compliance/dpdp-compliance-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/tools/dpdp-compliance-checklist",
+      "destination": "/compliance/dpdp-compliance-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/dpdp-compliance-checklist",
+      "destination": "/compliance/dpdp-compliance-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pii-aadhaar-data-scanner",
+      "destination": "/compliance/pii-aadhaar-data-scanner",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pii-aadhaar-data-scanner",
+      "destination": "/compliance/pii-aadhaar-data-scanner",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pii-aadhaar-data-scanner",
+      "destination": "/compliance/pii-aadhaar-data-scanner",
+      "permanent": true
+    },
+    {
+      "source": "/tool/personal-data-masking-tool",
+      "destination": "/compliance/personal-data-masking-tool",
+      "permanent": true
+    },
+    {
+      "source": "/tools/personal-data-masking-tool",
+      "destination": "/compliance/personal-data-masking-tool",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/personal-data-masking-tool",
+      "destination": "/compliance/personal-data-masking-tool",
+      "permanent": true
+    },
+    {
+      "source": "/tool/consent-record-validator",
+      "destination": "/compliance/consent-record-validator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/consent-record-validator",
+      "destination": "/compliance/consent-record-validator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/consent-record-validator",
+      "destination": "/compliance/consent-record-validator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/privacy-policy-checklist",
+      "destination": "/compliance/privacy-policy-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/tools/privacy-policy-checklist",
+      "destination": "/compliance/privacy-policy-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/privacy-policy-checklist",
+      "destination": "/compliance/privacy-policy-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/tool/data-retention-planner",
+      "destination": "/compliance/data-retention-planner",
+      "permanent": true
+    },
+    {
+      "source": "/tools/data-retention-planner",
+      "destination": "/compliance/data-retention-planner",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/data-retention-planner",
+      "destination": "/compliance/data-retention-planner",
+      "permanent": true
+    },
+    {
+      "source": "/tool/data-breach-assessment",
+      "destination": "/compliance/data-breach-assessment",
+      "permanent": true
+    },
+    {
+      "source": "/tools/data-breach-assessment",
+      "destination": "/compliance/data-breach-assessment",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/data-breach-assessment",
+      "destination": "/compliance/data-breach-assessment",
+      "permanent": true
+    },
+    {
+      "source": "/tool/data-principal-rights-tracker",
+      "destination": "/compliance/data-principal-rights-tracker",
+      "permanent": true
+    },
+    {
+      "source": "/tools/data-principal-rights-tracker",
+      "destination": "/compliance/data-principal-rights-tracker",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/data-principal-rights-tracker",
+      "destination": "/compliance/data-principal-rights-tracker",
+      "permanent": true
+    },
+    {
+      "source": "/tool/rbi-compliance-checklist",
+      "destination": "/compliance/rbi-compliance-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/tools/rbi-compliance-checklist",
+      "destination": "/compliance/rbi-compliance-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/rbi-compliance-checklist",
+      "destination": "/compliance/rbi-compliance-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/tool/kyc-aml-control-assessment",
+      "destination": "/compliance/kyc-aml-control-assessment",
+      "permanent": true
+    },
+    {
+      "source": "/tools/kyc-aml-control-assessment",
+      "destination": "/compliance/kyc-aml-control-assessment",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/kyc-aml-control-assessment",
+      "destination": "/compliance/kyc-aml-control-assessment",
+      "permanent": true
+    },
+    {
+      "source": "/tool/digital-payment-security-checklist",
+      "destination": "/compliance/digital-payment-security-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/tools/digital-payment-security-checklist",
+      "destination": "/compliance/digital-payment-security-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/digital-payment-security-checklist",
+      "destination": "/compliance/digital-payment-security-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/tool/transaction-reversal-sla-calculator",
+      "destination": "/compliance/transaction-reversal-sla-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/transaction-reversal-sla-calculator",
+      "destination": "/compliance/transaction-reversal-sla-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/transaction-reversal-sla-calculator",
+      "destination": "/compliance/transaction-reversal-sla-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/api-security-checklist",
+      "destination": "/compliance/api-security-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/tools/api-security-checklist",
+      "destination": "/compliance/api-security-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/api-security-checklist",
+      "destination": "/compliance/api-security-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/tool/vendor-risk-assessment",
+      "destination": "/compliance/vendor-risk-assessment",
+      "permanent": true
+    },
+    {
+      "source": "/tools/vendor-risk-assessment",
+      "destination": "/compliance/vendor-risk-assessment",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/vendor-risk-assessment",
+      "destination": "/compliance/vendor-risk-assessment",
+      "permanent": true
+    },
+    {
+      "source": "/tool/access-control-audit",
+      "destination": "/compliance/access-control-audit",
+      "permanent": true
+    },
+    {
+      "source": "/tools/access-control-audit",
+      "destination": "/compliance/access-control-audit",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/access-control-audit",
+      "destination": "/compliance/access-control-audit",
+      "permanent": true
+    },
+    {
+      "source": "/tool/regulatory-circular-tracker",
+      "destination": "/compliance/regulatory-circular-tracker",
+      "permanent": true
+    },
+    {
+      "source": "/tools/regulatory-circular-tracker",
+      "destination": "/compliance/regulatory-circular-tracker",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/regulatory-circular-tracker",
+      "destination": "/compliance/regulatory-circular-tracker",
+      "permanent": true
+    },
+    {
+      "source": "/tool/aadhaar-data-masking-tool",
+      "destination": "/compliance/aadhaar-data-masking-tool",
+      "permanent": true
+    },
+    {
+      "source": "/tools/aadhaar-data-masking-tool",
+      "destination": "/compliance/aadhaar-data-masking-tool",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/aadhaar-data-masking-tool",
+      "destination": "/compliance/aadhaar-data-masking-tool",
+      "permanent": true
+    },
+    {
+      "source": "/tool/ekyc-data-validator",
+      "destination": "/compliance/ekyc-data-validator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/ekyc-data-validator",
+      "destination": "/compliance/ekyc-data-validator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/ekyc-data-validator",
+      "destination": "/compliance/ekyc-data-validator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/aadhaar-xml-validator",
+      "destination": "/compliance/aadhaar-xml-validator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/aadhaar-xml-validator",
+      "destination": "/compliance/aadhaar-xml-validator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/aadhaar-xml-validator",
+      "destination": "/compliance/aadhaar-xml-validator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/kyc-name-dob-match-analyzer",
+      "destination": "/compliance/kyc-name-dob-match-analyzer",
+      "permanent": true
+    },
+    {
+      "source": "/tools/kyc-name-dob-match-analyzer",
+      "destination": "/compliance/kyc-name-dob-match-analyzer",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/kyc-name-dob-match-analyzer",
+      "destination": "/compliance/kyc-name-dob-match-analyzer",
+      "permanent": true
+    },
+    {
+      "source": "/tool/rd-service-health-tester",
+      "destination": "/compliance/rd-service-health-tester",
+      "permanent": true
+    },
+    {
+      "source": "/tools/rd-service-health-tester",
+      "destination": "/compliance/rd-service-health-tester",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/rd-service-health-tester",
+      "destination": "/compliance/rd-service-health-tester",
+      "permanent": true
+    },
+    {
+      "source": "/tool/auth-response-analyzer",
+      "destination": "/compliance/auth-response-analyzer",
+      "permanent": true
+    },
+    {
+      "source": "/tools/auth-response-analyzer",
+      "destination": "/compliance/auth-response-analyzer",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/auth-response-analyzer",
+      "destination": "/compliance/auth-response-analyzer",
+      "permanent": true
+    },
+    {
+      "source": "/tool/pid-xml-structure-validator",
+      "destination": "/compliance/pid-xml-structure-validator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pid-xml-structure-validator",
+      "destination": "/compliance/pid-xml-structure-validator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/pid-xml-structure-validator",
+      "destination": "/compliance/pid-xml-structure-validator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/aadhaar-data-exposure-scanner",
+      "destination": "/compliance/aadhaar-data-exposure-scanner",
+      "permanent": true
+    },
+    {
+      "source": "/tools/aadhaar-data-exposure-scanner",
+      "destination": "/compliance/aadhaar-data-exposure-scanner",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/aadhaar-data-exposure-scanner",
+      "destination": "/compliance/aadhaar-data-exposure-scanner",
+      "permanent": true
+    },
+    {
+      "source": "/tool/compliance-audit-checklist",
+      "destination": "/compliance/compliance-audit-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/tools/compliance-audit-checklist",
+      "destination": "/compliance/compliance-audit-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/compliance-audit-checklist",
+      "destination": "/compliance/compliance-audit-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/tool/audit-evidence-organizer",
+      "destination": "/compliance/audit-evidence-organizer",
+      "permanent": true
+    },
+    {
+      "source": "/tools/audit-evidence-organizer",
+      "destination": "/compliance/audit-evidence-organizer",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/audit-evidence-organizer",
+      "destination": "/compliance/audit-evidence-organizer",
+      "permanent": true
+    },
+    {
+      "source": "/tool/control-gap-assessment",
+      "destination": "/compliance/control-gap-assessment",
+      "permanent": true
+    },
+    {
+      "source": "/tools/control-gap-assessment",
+      "destination": "/compliance/control-gap-assessment",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/control-gap-assessment",
+      "destination": "/compliance/control-gap-assessment",
+      "permanent": true
+    },
+    {
+      "source": "/tool/risk-register-generator",
+      "destination": "/compliance/risk-register-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/risk-register-generator",
+      "destination": "/compliance/risk-register-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/risk-register-generator",
+      "destination": "/compliance/risk-register-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/remediation-tracker",
+      "destination": "/compliance/remediation-tracker",
+      "permanent": true
+    },
+    {
+      "source": "/tools/remediation-tracker",
+      "destination": "/compliance/remediation-tracker",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/remediation-tracker",
+      "destination": "/compliance/remediation-tracker",
+      "permanent": true
+    },
+    {
+      "source": "/tool/policy-document-analyzer",
+      "destination": "/compliance/policy-document-analyzer",
+      "permanent": true
+    },
+    {
+      "source": "/tools/policy-document-analyzer",
+      "destination": "/compliance/policy-document-analyzer",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/policy-document-analyzer",
+      "destination": "/compliance/policy-document-analyzer",
+      "permanent": true
+    },
+    {
+      "source": "/tool/audit-report-generator",
+      "destination": "/compliance/audit-report-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/audit-report-generator",
+      "destination": "/compliance/audit-report-generator",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/audit-report-generator",
+      "destination": "/compliance/audit-report-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/regulatory-evidence-mapping",
+      "destination": "/compliance/regulatory-evidence-mapping",
+      "permanent": true
+    },
+    {
+      "source": "/tools/regulatory-evidence-mapping",
+      "destination": "/compliance/regulatory-evidence-mapping",
+      "permanent": true
+    },
+    {
+      "source": "/calculators/regulatory-evidence-mapping",
+      "destination": "/compliance/regulatory-evidence-mapping",
+      "permanent": true
+    },
+    {
+      "source": "/tool/age-calculator",
+      "destination": "/calculators/age-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/age-calculator",
+      "destination": "/calculators/age-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/experience-calculator",
+      "destination": "/calculators/experience-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/experience-calculator",
+      "destination": "/calculators/experience-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/date-calculator",
+      "destination": "/calculators/date-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/date-calculator",
+      "destination": "/calculators/date-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/currency-converter",
+      "destination": "/calculators/currency-converter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/currency-converter",
+      "destination": "/calculators/currency-converter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/unit-converter",
+      "destination": "/calculators/unit-converter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/unit-converter",
+      "destination": "/calculators/unit-converter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/word-counter",
+      "destination": "/calculators/word-counter",
+      "permanent": true
+    },
+    {
+      "source": "/tools/word-counter",
+      "destination": "/calculators/word-counter",
+      "permanent": true
+    },
+    {
+      "source": "/tool/discount-calculator",
+      "destination": "/calculators/discount-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/discount-calculator",
+      "destination": "/calculators/discount-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/bmi-calculator",
+      "destination": "/calculators/bmi-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/bmi-calculator",
+      "destination": "/calculators/bmi-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/mileage-calculator",
+      "destination": "/calculators/mileage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/mileage-calculator",
+      "destination": "/calculators/mileage-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/car-depreciation-calculator",
+      "destination": "/calculators/car-depreciation-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/car-depreciation-calculator",
+      "destination": "/calculators/car-depreciation-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/profit-margin-calculator",
+      "destination": "/calculators/profit-margin-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/profit-margin-calculator",
+      "destination": "/calculators/profit-margin-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/break-even-calculator",
+      "destination": "/calculators/break-even-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/break-even-calculator",
+      "destination": "/calculators/break-even-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/roi-calculator",
+      "destination": "/calculators/roi-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/roi-calculator",
+      "destination": "/calculators/roi-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/invoice-number-generator",
+      "destination": "/calculators/invoice-number-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/invoice-number-generator",
+      "destination": "/calculators/invoice-number-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/barcode-generator",
+      "destination": "/calculators/barcode-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/barcode-generator",
+      "destination": "/calculators/barcode-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/inventory-calculator",
+      "destination": "/calculators/inventory-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/inventory-calculator",
+      "destination": "/calculators/inventory-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/tool/gst-invoice-generator",
+      "destination": "/calculators/gst-invoice-generator",
+      "permanent": true
+    },
+    {
+      "source": "/tools/gst-invoice-generator",
+      "destination": "/calculators/gst-invoice-generator",
+      "permanent": true
+    },
+    {
+      "source": "/3d-printing/:slug",
+      "destination": "/3d-printing-tools/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/3d-print-studio/:slug",
+      "destination": "/3d-printing-tools/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/pdf-tools/:slug",
+      "destination": "/pdf/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/math-studio/:slug",
+      "destination": "/calculators/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/finance/:slug",
       "destination": "/calculators/:slug",
       "permanent": true
     }

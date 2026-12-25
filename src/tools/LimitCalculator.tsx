@@ -2,153 +2,81 @@ import { useState, useMemo } from 'react';
 import { Copy, RotateCcw } from 'lucide-react';
 import * as math from 'mathjs';
 import SEO from '../components/SEO';
+import { computeLimit } from '../utils/mathAdvanced';
 
 interface LimitRow {
   h: number;
   xLeft: number;
   yLeft: number | string;
-  xRight: number;
+  xRight: number | null;
   yRight: number | string;
 }
+
+const fmtSample = (v: number) => (Number.isNaN(v) ? 'Undefined' : v);
 
 export default function LimitCalculator() {
   const [expression, setExpression] = useState<string>('sin(x) / x');
   const [variable, setVariable] = useState<string>('x');
   const [limitPoint, setLimitPoint] = useState<string>('0');
   const [copied, setCopied] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
 
   // Example inputs
   const loadExample = (expr: string, pt: string) => {
     setExpression(expr);
     setLimitPoint(pt);
-    setError(null);
   };
 
-  // Perform Limit Approximation
-  const limitAnalysis = useMemo(() => {
-    setError(null);
-    if (!expression.trim()) return null;
+  // Perform numerical limit analysis (one-sided sequences + divergence detection)
+  const analysis = useMemo((): { error: string | null; result: null | {
+    rows: LimitRow[];
+    overallLimitVal: number | string;
+    existsMessage: string;
+  } } => {
+    if (!expression.trim()) return { error: null, result: null };
 
-    const rows: LimitRow[] = [];
-    const hSteps = [0.1, 0.01, 0.001, 0.0001, 0.00001];
-
-    const isInf = limitPoint.trim().toLowerCase() === 'inf' || limitPoint.trim().toLowerCase() === 'infinity';
-    const isNegInf = limitPoint.trim().toLowerCase() === '-inf' || limitPoint.trim().toLowerCase() === '-infinity';
-
-    let leftLimitVal: number | string = 'Undefined';
-    let rightLimitVal: number | string = 'Undefined';
-    let overallLimitVal: number | string = 'Undefined';
-    let existsMessage = '';
-
-    const safeEval = (expr: string, xVal: number) => {
-      try {
-        const val = math.evaluate(expr, { [variable]: xVal });
-        if (typeof val === 'number' && !isNaN(val) && isFinite(val)) {
-          return val;
-        }
-        return 'Undefined';
-      } catch {
-        return 'Undefined';
-      }
-    };
-
-    if (isInf) {
-      // Evaluate for large positive values: 10, 100, 1000, 10000, 100000
-      const steps = [10, 100, 1000, 10000, 100000];
-      const vals = steps.map(x => safeEval(expression, x));
-      
-      const lastVal = vals[vals.length - 1];
-      overallLimitVal = lastVal;
-      leftLimitVal = 'N/A';
-      rightLimitVal = 'N/A';
-      existsMessage = typeof lastVal === 'number' 
-        ? `Approaches ${lastVal.toFixed(6)} as x ➔ ➔ +∞` 
-        : `Diverges or is undefined.`;
-
-      // Build mock rows for the table
-      steps.forEach((x, idx) => {
-        rows.push({
-          h: x,
-          xLeft: x,
-          yLeft: vals[idx],
-          xRight: 0,
-          yRight: 'N/A'
-        });
-      });
-
-    } else if (isNegInf) {
-      // Evaluate for large negative values
-      const steps = [-10, -100, -1000, -10000, -100000];
-      const vals = steps.map(x => safeEval(expression, x));
-      
-      const lastVal = vals[vals.length - 1];
-      overallLimitVal = lastVal;
-      leftLimitVal = 'N/A';
-      rightLimitVal = 'N/A';
-      existsMessage = typeof lastVal === 'number' 
-        ? `Approaches ${lastVal.toFixed(6)} as x ➔ -∞` 
-        : `Diverges or is undefined.`;
-
-      steps.forEach((x, idx) => {
-        rows.push({
-          h: x,
-          xLeft: x,
-          yLeft: vals[idx],
-          xRight: 0,
-          yRight: 'N/A'
-        });
-      });
-
-    } else {
-      const c = parseFloat(limitPoint);
-      if (isNaN(c)) {
-        setError('Please enter a valid numeric limit point or "inf" / "-inf".');
-        return null;
-      }
-
-      hSteps.forEach((h) => {
-        const xL = c - h;
-        const xR = c + h;
-        rows.push({
-          h,
-          xLeft: xL,
-          yLeft: safeEval(expression, xL),
-          xRight: xR,
-          yRight: safeEval(expression, xR)
-        });
-      });
-
-      // Analyze convergence from last rows
-      const lastRow = rows[rows.length - 1];
-      leftLimitVal = lastRow.yLeft;
-      rightLimitVal = lastRow.yRight;
-
-      if (typeof leftLimitVal === 'number' && typeof rightLimitVal === 'number') {
-        const diff = Math.abs(leftLimitVal - rightLimitVal);
-        if (diff < 1e-4) {
-          overallLimitVal = (leftLimitVal + rightLimitVal) / 2;
-          existsMessage = `Limit exists. Both sides converge to ≈ ${overallLimitVal.toFixed(6)}`;
-        } else {
-          overallLimitVal = 'Does Not Exist';
-          existsMessage = `Limit DNE. Left-hand converges to ${leftLimitVal.toFixed(4)}, right-hand converges to ${rightLimitVal.toFixed(4)}.`;
-        }
-      } else {
-        // Divergence checking
-        if (leftLimitVal === 'Undefined' || rightLimitVal === 'Undefined') {
-          existsMessage = `Undefined or diverges to infinity.`;
-        }
+    const pt = limitPoint.trim().toLowerCase();
+    let c: number;
+    if (pt === 'inf' || pt === 'infinity' || pt === '+inf' || pt === '+infinity') c = Infinity;
+    else if (pt === '-inf' || pt === '-infinity') c = -Infinity;
+    else {
+      c = Number(pt);
+      if (pt === '' || isNaN(c)) {
+        return { error: 'Please enter a valid numeric limit point or "inf" / "-inf".', result: null };
       }
     }
 
-    return {
-      rows,
-      leftLimitVal,
-      rightLimitVal,
-      overallLimitVal,
-      existsMessage
+    let compiled: math.EvalFunction;
+    try {
+      compiled = math.compile(expression);
+    } catch {
+      return { error: 'Could not parse the expression.', result: null };
+    }
+    const f = (xVal: number) => {
+      const val = compiled.evaluate({ [variable]: xVal });
+      return typeof val === 'number' ? val : NaN;
     };
+
+    const res = computeLimit(f, c);
+    const finite = Number.isFinite(c);
+    const rows: LimitRow[] = res.samples.map(s => ({
+      h: s.h,
+      xLeft: s.xLeft,
+      yLeft: fmtSample(s.yLeft),
+      xRight: finite ? s.xRight : null,
+      yRight: finite ? fmtSample(s.yRight) : 'N/A'
+    }));
+
+    const overallLimitVal: number | string =
+      res.kind === 'exists' ? (res.value as number)
+        : res.kind === '+inf' ? '+∞ (no finite limit)'
+          : res.kind === '-inf' ? '−∞ (no finite limit)'
+            : 'Does Not Exist';
+
+    return { error: null, result: { rows, overallLimitVal, existsMessage: res.message } };
   }, [expression, variable, limitPoint]);
+
+  const error = analysis.error;
+  const limitAnalysis = analysis.result;
 
   const svgWidth = 400;
   const svgHeight = 200;
@@ -186,7 +114,7 @@ export default function LimitCalculator() {
             points.push(`${px.toFixed(1)},${py.toFixed(1)}`);
           }
         }
-      } catch {}
+      } catch { /* skip points where f is undefined */ }
     }
 
     return points.length > 1 ? `M ${points.join(' L ')}` : '';
@@ -207,7 +135,6 @@ export default function LimitCalculator() {
     setExpression('sin(x) / x');
     setVariable('x');
     setLimitPoint('0');
-    setError(null);
   };
 
   return (
@@ -327,7 +254,7 @@ export default function LimitCalculator() {
 
                 <div className="space-y-3">
                   <div className="text-[10px] text-zinc-450 block uppercase tracking-wider">
-                    Overall Two-Sided Limit
+                    Overall Two-Sided Limit (numerical estimate)
                   </div>
                   <div className="font-mono text-2xl font-black text-emerald-400">
                     {typeof limitAnalysis.overallLimitVal === 'number' 
@@ -336,6 +263,10 @@ export default function LimitCalculator() {
                   </div>
                   <p className="text-[11px] text-zinc-300 font-medium">
                     {limitAnalysis.existsMessage}
+                  </p>
+                  <p className="text-[10px] text-zinc-500">
+                    Estimated from f(x) sampled at c ± 10⁻¹ … 10⁻⁶ (or x = 10 … 10⁷ for ±∞). Very slowly converging or
+                    rapidly oscillating functions can fool any numerical method; verify analytically when it matters.
                   </p>
                 </div>
               </div>
@@ -423,12 +354,12 @@ export default function LimitCalculator() {
                     <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/40">
                       {limitAnalysis.rows.map((row, idx) => (
                         <tr key={idx} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20">
-                          <td className="px-4 py-2 text-zinc-450">{row.h.toString()}</td>
-                          <td className="px-4 py-2">{row.xLeft.toFixed(5)}</td>
+                          <td className="px-4 py-2 text-zinc-450">{row.h.toExponential(0)}</td>
+                          <td className="px-4 py-2">{Math.abs(row.xLeft) >= 1e5 ? row.xLeft.toExponential(0) : row.xLeft.toFixed(6)}</td>
                           <td className="px-4 py-2 font-bold text-indigo-500">
                             {typeof row.yLeft === 'number' ? row.yLeft.toFixed(6) : row.yLeft}
                           </td>
-                          <td className="px-4 py-2">{row.xRight.toFixed(5)}</td>
+                          <td className="px-4 py-2">{row.xRight === null ? 'N/A' : row.xRight.toFixed(5)}</td>
                           <td className="px-4 py-2 font-bold text-purple-500">
                             {typeof row.yRight === 'number' ? row.yRight.toFixed(6) : row.yRight}
                           </td>

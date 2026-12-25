@@ -130,7 +130,8 @@ export interface CostCalculatorOutputs {
   labourCost: number;
   extraMaterialCost: number;
   customCostTotal: number;
-  totalProductionCost: number; // Per single unit or for full batch depending on context
+  totalProductionCost: number; // Full batch total (all breakdown components are batch totals)
+  miscellaneousCost: number; // fixed per batch
 
   // Business overheads & Taxes
   platformCommissionAmount: number;
@@ -328,88 +329,97 @@ export function calculate3DPrintCosts(inputs: CostCalculatorInputs): CostCalcula
     (inputs.courierHandlingCost || inputs.shippingCost || 0);
   const extraMaterialCost = extraMaterialPerUnit * qty;
 
-  // 6. Custom Accessories
-  const customCostTotal = (inputs.customCosts || []).reduce((acc, curr) => acc + (curr.cost || 0), 0) * qty;
+  // 6. Custom Accessories (per unit)
+  const customPerUnit = (inputs.customCosts || []).reduce((acc, curr) => acc + (curr.cost || 0), 0);
+  const customCostTotal = customPerUnit * qty;
 
-  // 7. Total Production Cost (For the full batch)
-  // Variable costs scale by qty, fixed costs stay fixed
+  // 7. Total Production Cost (for the full batch)
+  // Variable costs scale by qty, fixed costs (setup labour, misc) stay fixed.
   const totalVariableCostPerUnit =
     materialCost +
     electricityCost +
     machineCost +
     variableLabourCost +
     extraMaterialPerUnit +
-    ((inputs.customCosts || []).reduce((acc, curr) => acc + (curr.cost || 0), 0));
+    customPerUnit;
 
-  const totalProductionCost = (totalVariableCostPerUnit * qty) + setupLabourCost + (inputs.miscellaneousCost || 0);
+  const miscCost = inputs.miscellaneousCost || 0;
+  const totalProductionCost = (totalVariableCostPerUnit * qty) + setupLabourCost + miscCost;
   const unitProductionCost = totalProductionCost / qty;
 
-  // 8. Profit Calculation
+  // 8. Pricing model
+  // - Profit margin is a markup on production cost (target net profit = cost × margin%).
+  // - Platform commission, payment-gateway fee and marketing are percentages of the
+  //   customer price (GST-inclusive selling price), not of cost.
+  // - GST is collected on top of the taxable value and passed to the government.
+  // Price G (incl. GST) that yields a target net profit P:
+  //   G / (1 + gst) − fees% × G − cost = P   →   G = (cost + P) / (1/(1+gst) − fees%)
   const profitMargin = inputs.profitMargin ?? inputs.profitMarginPercentage ?? 0;
-  const profitAmount = totalProductionCost * (profitMargin / 100);
-
-  // 9. Business Overheads & Merchant Fees
   const platformComm = inputs.platformCommission ?? inputs.transactionFeePercentage ?? 0;
   const paymentGw = inputs.paymentGateway || 0;
   const marketing = inputs.marketingCost || 0;
   const gstRate = inputs.gst ?? inputs.gstPercentage ?? 0;
+  const feeRate = (platformComm + paymentGw + marketing) / 100;
+  const gstFactor = 1 + gstRate / 100;
+  const priceDenominator = 1 / gstFactor - feeRate;
 
-  const overheadsBase = totalProductionCost + profitAmount;
-  const platformCommissionAmount = overheadsBase * (platformComm / 100);
-  const paymentGatewayAmount = overheadsBase * (paymentGw / 100);
-  const marketingCostAmount = overheadsBase * (marketing / 100);
-  const businessOverhead = platformCommissionAmount + paymentGatewayAmount + marketingCostAmount;
+  // Returns Infinity when fees ≥ the taxable share of the price (no price can cover them).
+  const priceForTargetProfit = (cost: number, targetProfit: number): number =>
+    priceDenominator > 0 ? (cost + targetProfit) / priceDenominator : Infinity;
+  const netProfitAtPrice = (grossPrice: number, cost: number): number =>
+    grossPrice / gstFactor - grossPrice * feeRate - cost;
 
-  // 10. Suggested Selling Price before GST & Taxes
-  const subtotalBeforeGst = overheadsBase + businessOverhead;
-  const gstAmount = subtotalBeforeGst * (gstRate / 100);
-  const suggestedSellingPrice = subtotalBeforeGst + gstAmount;
+  const targetProfit = totalProductionCost * (profitMargin / 100);
+  const suggestedSellingPrice = priceForTargetProfit(totalProductionCost, targetProfit); // before discount
 
-  // 11. Discount Deductions
+  // 9. Discount Deductions
   const discountAmount = suggestedSellingPrice * ((inputs.discount || 0) / 100);
   const finalSellingPrice = Math.max(suggestedSellingPrice - discountAmount, 0);
+
+  // 10. Actual fees, GST and net profit at the final (discounted) price
+  const platformCommissionAmount = finalSellingPrice * (platformComm / 100);
+  const paymentGatewayAmount = finalSellingPrice * (paymentGw / 100);
+  const marketingCostAmount = finalSellingPrice * (marketing / 100);
+  const businessOverhead = platformCommissionAmount + paymentGatewayAmount + marketingCostAmount;
+  const gstAmount = finalSellingPrice - finalSellingPrice / gstFactor;
+  // Net profit after GST, fees and discount (can be negative if the discount is too deep)
+  const profitAmount = netProfitAtPrice(finalSellingPrice, totalProductionCost);
 
   // Unit metrics for batch
   const unitSellingPrice = finalSellingPrice / qty;
   const unitProfitAmount = profitAmount / qty;
 
-  // 12. Unit Rates (Price per Gram & Price per Print Hour)
+  // 11. Unit Rates (Price per Gram & Price per Print Hour) — per unit
   const activeWeight = totalFilamentGrams > 0 ? totalFilamentGrams : 1;
   const activeDuration = effectiveDuration > 0 ? effectiveDuration : 1;
   const pricePerGram = unitSellingPrice / activeWeight;
   const pricePerPrintHour = unitSellingPrice / activeDuration;
   const costPerPrintHour = unitProductionCost / activeDuration;
 
-  // 13. Smart Pricing Tiers (Minimum, Recommended, Premium)
-  // Minimum: 0% profit margin
-  const minBase = totalProductionCost;
-  const minOverheads = minBase * (((inputs.platformCommission || 0) + (inputs.paymentGateway || 0) + (inputs.marketingCost || 0)) / 100);
-  const minSubtotal = minBase + minOverheads;
-  const minSellingPrice = minSubtotal + (minSubtotal * ((inputs.gst || 0) / 100));
-
+  // 13. Smart Pricing Tiers (Minimum, Recommended, Premium) — batch totals
+  // Minimum: break-even (0% profit after fees and GST)
+  const minSellingPrice = priceForTargetProfit(totalProductionCost, 0);
   // Recommended: User's set profit margin
   const recSellingPrice = finalSellingPrice;
-
-  // Premium: Higher profit margin (e.g. 55% or 1.6x)
-  const premiumMargin = Math.max((inputs.profitMargin || 0) * 1.5, 50);
-  const premiumProfit = totalProductionCost * (premiumMargin / 100);
-  const premiumBase = totalProductionCost + premiumProfit;
-  const premiumOverheads = premiumBase * (((inputs.platformCommission || 0) + (inputs.paymentGateway || 0) + (inputs.marketingCost || 0)) / 100);
-  const premiumSubtotal = premiumBase + premiumOverheads;
-  const premiumSellingPrice = premiumSubtotal + (premiumSubtotal * ((inputs.gst || 0) / 100));
+  // Premium: higher margin (1.5× the user's margin, at least 50%)
+  const premiumMargin = Math.max(profitMargin * 1.5, 50);
+  const premiumSellingPrice = priceForTargetProfit(totalProductionCost, totalProductionCost * (premiumMargin / 100));
 
   // 14. Psychological / Charm Pricing
   const rounded49 = Math.max(Math.round((unitSellingPrice - 49) / 100) * 100 + 49, 49);
   const rounded99 = Math.max(Math.round((unitSellingPrice - 99) / 100) * 100 + 99, 99);
   const rounded95 = Math.max(Math.round((unitSellingPrice - 95) / 100) * 100 + 95, 95);
 
-  // 15. Batch Quantity Tier Matrix (1x, 5x, 10x, 25x, 50x, 100x)
+  // 15. Batch Quantity Tier Matrix (1x, 5x, 10x, 25x, 50x, 100x) — per-unit figures
   const tierCounts = [1, 5, 10, 25, 50, 100];
+  const unitListPriceAt = (tQty: number) => {
+    const tUnitCost = totalVariableCostPerUnit + (setupLabourCost + miscCost) / tQty;
+    return { tUnitCost, rawPrice: priceForTargetProfit(tUnitCost, tUnitCost * (profitMargin / 100)) };
+  };
+  const singleUnitListPrice = unitListPriceAt(1).rawPrice;
   const batchTiers: BatchTier[] = tierCounts.map((tQty) => {
-    // Fixed setup cost amortized across tQty
-    const tSetupPerUnit = setupLabourCost / tQty;
-    const tUnitCost = totalVariableCostPerUnit + tSetupPerUnit + ((inputs.miscellaneousCost || 0) / tQty);
-    
+    const { tUnitCost, rawPrice } = unitListPriceAt(tQty);
+
     // Volume discount tiers
     let discountPct = 0;
     if (tQty >= 50) discountPct = 15;
@@ -417,17 +427,10 @@ export function calculate3DPrintCosts(inputs: CostCalculatorInputs): CostCalcula
     else if (tQty >= 10) discountPct = 7;
     else if (tQty >= 5) discountPct = 4;
 
-    const tProfit = tUnitCost * (profitMargin / 100);
-    const tOverheadsBase = tUnitCost + tProfit;
-    const tOverhead = tOverheadsBase * ((platformComm + paymentGw + marketing) / 100);
-    const tSub = tOverheadsBase + tOverhead;
-    const tGst = tSub * (gstRate / 100);
-    const rawPrice = tSub + tGst;
-
     const discountedUnitPrice = rawPrice * (1 - discountPct / 100);
     const totalOrderPrice = discountedUnitPrice * tQty;
-    const singleBasePriceTotal = (unitSellingPrice * tQty);
-    const totalSavings = Math.max(singleBasePriceTotal - totalOrderPrice, 0);
+    const tProfit = netProfitAtPrice(discountedUnitPrice, tUnitCost);
+    const totalSavings = Math.max(singleUnitListPrice * tQty - totalOrderPrice, 0);
 
     return {
       qty: tQty,
@@ -461,20 +464,23 @@ export function calculate3DPrintCosts(inputs: CostCalculatorInputs): CostCalcula
     monthlyDepreciationFund: Math.round(monthlyDepreciationFund)
   };
 
+  // All breakdown components below are batch totals, so that
+  // material + electricity + machine + labour + extras + custom + misc = totalProductionCost.
   return {
-    materialCost,
-    totalFilamentGrams,
-    filamentSlotsBreakdown,
-    electricityCost,
-    machineCost,
-    machineWearCost,
-    maintenanceCost,
+    materialCost: materialCost * qty,
+    totalFilamentGrams: totalFilamentGrams * qty,
+    filamentSlotsBreakdown: filamentSlotsBreakdown.map(slot => ({ ...slot, cost: slot.cost * qty, weight: slot.weight * qty })),
+    electricityCost: electricityCost * qty,
+    machineCost: machineCost * qty,
+    machineWearCost: machineWearCost * qty,
+    maintenanceCost: maintenanceCost * qty,
     setupLabourCost,
-    variableLabourCost,
+    variableLabourCost: variableLabourCost * qty,
     labourCost,
     extraMaterialCost,
     customCostTotal,
     totalProductionCost,
+    miscellaneousCost: miscCost,
     platformCommissionAmount,
     paymentGatewayAmount,
     marketingCostAmount,
@@ -499,10 +505,229 @@ export function calculate3DPrintCosts(inputs: CostCalculatorInputs): CostCalcula
     rounded99,
     rounded95,
     roi,
-    powerCost: electricityCost,
+    powerCost: electricityCost * qty,
     totalCost: totalProductionCost,
     sellingPrice: finalSellingPrice,
     costPerUnit: unitProductionCost,
-    resinConsumablesCost
+    resinConsumablesCost: resinConsumablesCost * qty
+  };
+}
+
+// ==========================================
+// Courier shipping cost (volumetric weight)
+// ==========================================
+
+export interface ShippingCostInputs {
+  actualWeightKg: number;
+  lengthCm: number;
+  widthCm: number;
+  heightCm: number;
+  /** Carrier volumetric divisor in cm³/kg (5000 is the common courier default; some use 4000 or 6000). */
+  volumetricDivisor: number;
+  /** Rate covering the first `baseWeightKg` of chargeable weight. */
+  baseRate: number;
+  baseWeightKg: number;
+  /** Charge per additional kg beyond the base weight. */
+  ratePerAdditionalKg: number;
+  /** Chargeable weight is rounded up to this slab (e.g. 0.5 kg). 0 disables rounding. */
+  slabKg: number;
+}
+
+export interface ShippingCostOutputs {
+  volumetricWeightKg: number;
+  chargeableWeightKg: number;
+  billedWeightKg: number;
+  billedOn: 'actual' | 'volumetric';
+  additionalKg: number;
+  totalCost: number;
+}
+
+/**
+ * Volumetric weight = L × W × H (cm) / divisor. Couriers bill the greater of
+ * actual and volumetric weight, rounded up to their weight slab.
+ */
+export function calculateShippingCost(i: ShippingCostInputs): ShippingCostOutputs {
+  const nn = (v: number) => (Number.isFinite(v) && v > 0 ? v : 0);
+  const divisor = nn(i.volumetricDivisor) || 5000;
+  const volumetricWeightKg = (nn(i.lengthCm) * nn(i.widthCm) * nn(i.heightCm)) / divisor;
+  const actual = nn(i.actualWeightKg);
+  const chargeableWeightKg = Math.max(actual, volumetricWeightKg);
+  const slab = nn(i.slabKg);
+  // small epsilon so 1.0000000001 (float noise) does not jump a slab
+  const billedWeightKg = slab > 0 ? Math.ceil(chargeableWeightKg / slab - 1e-9) * slab : chargeableWeightKg;
+  const additionalKg = Math.max(0, billedWeightKg - nn(i.baseWeightKg));
+  const totalCost = billedWeightKg > 0 ? nn(i.baseRate) + additionalKg * nn(i.ratePerAdditionalKg) : 0;
+  return {
+    volumetricWeightKg,
+    chargeableWeightKg,
+    billedWeightKg,
+    billedOn: volumetricWeightKg > actual ? 'volumetric' : 'actual',
+    additionalKg,
+    totalCost
+  };
+}
+
+// ==========================================
+// STL helpers
+// ==========================================
+
+/**
+ * Decide whether an STL buffer is binary or ASCII. Many binary exporters write
+ * "solid" at the start of the 80-byte header, so the prefix alone is not
+ * reliable: a buffer whose size is exactly 84 + 50 × (triangle count in the
+ * header) is binary.
+ */
+export function detectStlFormat(buffer: ArrayBuffer): 'binary' | 'ascii' | 'invalid' {
+  if (buffer.byteLength < 84) {
+    // tiny files can only be (very small) ASCII
+    const t = new TextDecoder('ascii').decode(new Uint8Array(buffer));
+    return /^\s*solid/.test(t) && t.includes('facet') ? 'ascii' : 'invalid';
+  }
+  const count = new DataView(buffer).getUint32(80, true);
+  if (84 + 50 * count === buffer.byteLength) return 'binary';
+  const head = new TextDecoder('ascii').decode(new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 1024)));
+  if (/^\s*solid/.test(head) && /facet\s+normal|endsolid|vertex/.test(head + new TextDecoder('ascii').decode(new Uint8Array(buffer, Math.max(0, buffer.byteLength - 256))))) {
+    return 'ascii';
+  }
+  // Some exporters append padding after the triangles; accept if large enough.
+  if (count > 0 && 84 + 50 * count <= buffer.byteLength) return 'binary';
+  return 'invalid';
+}
+
+/** Signed volume of the tetrahedron (origin, a, b, c) = a · (b × c) / 6. */
+export function signedTetraVolume(
+  x1: number, y1: number, z1: number,
+  x2: number, y2: number, z2: number,
+  x3: number, y3: number, z3: number
+): number {
+  return (x1 * (y2 * z3 - z2 * y3) - y1 * (x2 * z3 - z2 * x3) + z1 * (x2 * y3 - y2 * x3)) / 6;
+}
+
+export interface MeshTopology {
+  checked: boolean;
+  openEdges: number; // edges used by only one triangle (holes)
+  nonManifoldEdges: number; // edges shared by more than two triangles
+  inconsistentEdges: number; // shared edges whose triangles have opposite winding
+  watertight: boolean;
+}
+
+/**
+ * Edge-based manifold check on a flat triangle array (x1,y1,z1,x2,…; 9 numbers
+ * per triangle). Vertices are welded by exact coordinate match (STL stores
+ * repeated coordinates verbatim). A closed, consistently oriented mesh has every
+ * edge shared by exactly two triangles traversing it in opposite directions —
+ * only then is the signed-tetrahedron volume meaningful.
+ */
+export function analyzeMeshTopology(tris: ArrayLike<number>, maxTriangles = 3_000_000): MeshTopology {
+  const triCount = Math.floor(tris.length / 9);
+  if (triCount === 0 || triCount > maxTriangles) {
+    return { checked: false, openEdges: 0, nonManifoldEdges: 0, inconsistentEdges: 0, watertight: false };
+  }
+  const vIndex = new Map<string, number>();
+  const idx = (o: number) => {
+    const key = `${tris[o]},${tris[o + 1]},${tris[o + 2]}`;
+    let id = vIndex.get(key);
+    if (id === undefined) {
+      id = vIndex.size;
+      vIndex.set(key, id);
+    }
+    return id;
+  };
+  // edge key → [count, orientation sum]
+  const edges = new Map<number, number[]>();
+  const N = triCount * 3 + 1;
+  const addEdge = (a: number, b: number) => {
+    if (a === b) return; // degenerate
+    const lo = Math.min(a, b);
+    const hi = Math.max(a, b);
+    const key = lo * N + hi;
+    const e = edges.get(key);
+    const dir = a < b ? 1 : -1;
+    if (e) {
+      e[0]++;
+      e[1] += dir;
+    } else {
+      edges.set(key, [1, dir]);
+    }
+  };
+  for (let t = 0; t < triCount; t++) {
+    const a = idx(t * 9);
+    const b = idx(t * 9 + 3);
+    const c = idx(t * 9 + 6);
+    addEdge(a, b);
+    addEdge(b, c);
+    addEdge(c, a);
+  }
+  let openEdges = 0;
+  let nonManifoldEdges = 0;
+  let inconsistentEdges = 0;
+  edges.forEach(([count, sum]) => {
+    if (count === 1) openEdges++;
+    else if (count > 2) nonManifoldEdges++;
+    else if (sum !== 0) inconsistentEdges++;
+  });
+  return {
+    checked: true,
+    openEdges,
+    nonManifoldEdges,
+    inconsistentEdges,
+    watertight: openEdges === 0 && nonManifoldEdges === 0 && inconsistentEdges === 0
+  };
+}
+
+// ==========================================
+// FDM print-time estimate (volumetric)
+// ==========================================
+
+export interface PrintTimeInputs {
+  /** Plastic volume to extrude (cm³), including infill, walls and supports — e.g. slicer's filament volume, or weight ÷ density. */
+  extrudedVolumeCm3: number;
+  layerHeightMm: number;
+  lineWidthMm: number;
+  /** Average extrusion (printing) speed in mm/s. */
+  printSpeedMmS: number;
+  modelHeightMm: number;
+  /** Extra time for travel moves, retractions and acceleration, as % of extrusion time. */
+  travelOverheadPct: number;
+  /** Fixed time per layer change (z-hop, wipe, cooling minimum), seconds. */
+  layerChangeSec: number;
+  /** Fixed time for heating, homing, levelling (minutes). */
+  startupMin: number;
+}
+
+export interface PrintTimeOutputs {
+  valid: boolean;
+  layers: number;
+  volumetricFlowMm3S: number;
+  extrusionSeconds: number;
+  overheadSeconds: number;
+  totalSeconds: number;
+}
+
+/**
+ * time = extruded volume / (layer height × line width × speed)   [pure extrusion]
+ *        × (1 + travel overhead %) + layers × layer-change time + start-up time.
+ * Assumes the average speed is actually reached (real printers lose time to
+ * acceleration on short moves, which the overhead % is meant to cover).
+ */
+export function estimatePrintTime(i: PrintTimeInputs): PrintTimeOutputs {
+  const pos = (v: number) => Number.isFinite(v) && v > 0;
+  if (!pos(i.extrudedVolumeCm3) || !pos(i.layerHeightMm) || !pos(i.lineWidthMm) || !pos(i.printSpeedMmS)) {
+    return { valid: false, layers: 0, volumetricFlowMm3S: 0, extrusionSeconds: 0, overheadSeconds: 0, totalSeconds: 0 };
+  }
+  const flow = i.layerHeightMm * i.lineWidthMm * i.printSpeedMmS; // mm³/s
+  const extrusionSeconds = (i.extrudedVolumeCm3 * 1000) / flow;
+  const layers = pos(i.modelHeightMm) ? Math.ceil(i.modelHeightMm / i.layerHeightMm - 1e-9) : 0;
+  const overheadSeconds =
+    extrusionSeconds * Math.max(0, i.travelOverheadPct || 0) / 100 +
+    layers * Math.max(0, i.layerChangeSec || 0) +
+    Math.max(0, i.startupMin || 0) * 60;
+  return {
+    valid: true,
+    layers,
+    volumetricFlowMm3S: flow,
+    extrusionSeconds,
+    overheadSeconds,
+    totalSeconds: extrusionSeconds + overheadSeconds
   };
 }

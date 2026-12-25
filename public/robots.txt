@@ -1,6 +1,8 @@
+# Every group repeats the same rules: a crawler obeys only the most specific
+# group that matches it, so named groups must not be left without rules.
+
 User-agent: *
 Allow: /
-
 # Prevent indexing of duplicate query-parameter URLs
 # (search results and filtered views are handled by canonical tags)
 Disallow: /*?q=
@@ -8,43 +10,31 @@ Disallow: /*?search=
 Disallow: /*?category=
 Disallow: /*?view=
 
-# Allow major search engine crawlers
+# Major search engine crawlers
 User-agent: Googlebot
-Allow: /
-
 User-agent: Bingbot
-Allow: /
-
 User-agent: Slurp
-Allow: /
-
 User-agent: DuckDuckBot
 Allow: /
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?category=
+Disallow: /*?view=
 
-# Allow AI Answer Engines & LLM Web Crawlers for AEO (Answer Engine Optimization)
+# AI answer engines & LLM crawlers (AEO)
 User-agent: GPTBot
-Allow: /
-
 User-agent: ChatGPT-User
-Allow: /
-
 User-agent: ClaudeBot
-Allow: /
-
 User-agent: Claude-Web
-Allow: /
-
 User-agent: PerplexityBot
-Allow: /
-
 User-agent: Google-Extended
-Allow: /
-
 User-agent: Applebot-Extended
-Allow: /
-
 User-agent: Bytespider
 Allow: /
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?category=
+Disallow: /*?view=
 
 # Sitemaps & Machine Readable Indexes
 Sitemap: https://www.toolique.in/sitemap.xml

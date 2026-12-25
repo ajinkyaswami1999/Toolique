@@ -1,3 +1,4 @@
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import { useState, useMemo } from 'react';
 import {
   ShieldCheck,
@@ -30,7 +31,7 @@ const DIGITAL_PAYMENT_CONTROLS: SecurityControl[] = [
     domain: 'AFA & Tokenization',
     title: 'Mandatory Additional Factor of Authentication (AFA / 2FA)',
     requirement: 'All domestic payment transactions (cards, net banking, UPI, PPI) must enforce dynamic 2-factor authentication, with OTP/cryptographic token generated independently of card credentials.',
-    statutoryRef: 'RBI MD-DPSC Section 15(1)',
+    statutoryRef: 'RBI MD on Digital Payment Security Controls, 2021',
     severity: 'Critical'
   },
   {
@@ -54,7 +55,7 @@ const DIGITAL_PAYMENT_CONTROLS: SecurityControl[] = [
     domain: 'Mobile App Security',
     title: 'Root and Jailbreak Detection with App Termination',
     requirement: 'Payment applications must actively detect rooted or jailbroken operating environments, modified bootloaders, or debug modes, and instantly terminate execution.',
-    statutoryRef: 'RBI MD-DPSC Section 27(1)',
+    statutoryRef: 'RBI MD on Digital Payment Security Controls, 2021',
     severity: 'Critical'
   },
   {
@@ -62,7 +63,7 @@ const DIGITAL_PAYMENT_CONTROLS: SecurityControl[] = [
     domain: 'Mobile App Security',
     title: 'SSL / TLS Certificate Pinning',
     requirement: 'Mobile apps must enforce SSL Pinning to prevent Man-in-the-Middle (MITM) proxy inspection or malicious certificate authority injection.',
-    statutoryRef: 'RBI MD-DPSC Section 28',
+    statutoryRef: 'RBI MD on Digital Payment Security Controls, 2021',
     severity: 'Critical'
   },
   {
@@ -70,7 +71,7 @@ const DIGITAL_PAYMENT_CONTROLS: SecurityControl[] = [
     domain: 'Mobile App Security',
     title: 'Code Obfuscation & Anti-Tamper Packaging',
     requirement: 'Client binaries must employ robust code obfuscation, anti-repackaging checks, and runtime application self-protection (RASP) against reverse engineering.',
-    statutoryRef: 'RBI MD-DPSC Section 29',
+    statutoryRef: 'RBI MD on Digital Payment Security Controls, 2021',
     severity: 'High'
   },
   {
@@ -78,7 +79,7 @@ const DIGITAL_PAYMENT_CONTROLS: SecurityControl[] = [
     domain: 'Session & Fraud',
     title: '5-Minute Inactivity Auto-Logout',
     requirement: 'Web and mobile digital payment sessions must automatically terminate after an inactivity period of not more than 5 minutes.',
-    statutoryRef: 'RBI MD-DPSC Section 21',
+    statutoryRef: 'RBI MD on Digital Payment Security Controls, 2021',
     severity: 'High'
   },
   {
@@ -86,7 +87,7 @@ const DIGITAL_PAYMENT_CONTROLS: SecurityControl[] = [
     domain: 'Session & Fraud',
     title: 'Concurrent Session Restriction & Device Binding',
     requirement: 'Payment applications must tie accounts to unique device hardware fingerprints and prevent concurrent authenticated logins across multiple devices.',
-    statutoryRef: 'RBI MD-DPSC Section 23',
+    statutoryRef: 'RBI MD on Digital Payment Security Controls, 2021',
     severity: 'Critical'
   },
   {
@@ -94,7 +95,7 @@ const DIGITAL_PAYMENT_CONTROLS: SecurityControl[] = [
     domain: 'Session & Fraud',
     title: 'Real-time Risk-Based Authentication (RBA) & Velocity Checks',
     requirement: 'Transaction monitoring engines must analyze IP reputation, velocity spikes, unusual transaction values, and geographical anomalies before authorizing transactions.',
-    statutoryRef: 'RBI MD-DPSC Section 17',
+    statutoryRef: 'RBI MD on Digital Payment Security Controls, 2021',
     severity: 'High'
   },
   {
@@ -102,7 +103,7 @@ const DIGITAL_PAYMENT_CONTROLS: SecurityControl[] = [
     domain: 'Session & Fraud',
     title: 'Payee Cooling-off Period & Cumulative Limits',
     requirement: 'Enforce a minimum cooling-off window (min 2 hours, standard 24 hours) for newly registered beneficiaries with capped initial transaction limits.',
-    statutoryRef: 'RBI MD-DPSC Section 19',
+    statutoryRef: 'RBI MD on Digital Payment Security Controls, 2021',
     severity: 'Medium'
   },
   {
@@ -118,7 +119,7 @@ const DIGITAL_PAYMENT_CONTROLS: SecurityControl[] = [
     domain: 'Escrow & Settlement',
     title: 'Strict Merchant Settlement Turnaround (T+1 / T+2)',
     requirement: 'All authorized transactions must be settled to final merchant accounts within designated statutory SLA timelines without withholding funds.',
-    statutoryRef: 'RBI PA/PG Directions Para 8',
+    statutoryRef: 'RBI PA / PG Guidelines',
     severity: 'High'
   }
 ];
@@ -211,7 +212,7 @@ AUDIT FINDINGS BY CONTROL:
 ${DIGITAL_PAYMENT_CONTROLS.map(c => `[${controlStatus[c.id].toUpperCase()}] ${c.title} (${c.statutoryRef}) - Severity: ${c.severity}`).join('\n')}
 =====================================================`;
 
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -247,6 +248,7 @@ ${DIGITAL_PAYMENT_CONTROLS.map(c => `[${controlStatus[c.id].toUpperCase()}] ${c.
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="the RBI Master Direction on Digital Payment Security Controls (2021) and related circulars. Document references are indicative" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-emerald-500/5 dark:bg-emerald-500/10 border-emerald-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
@@ -324,7 +326,7 @@ ${DIGITAL_PAYMENT_CONTROLS.map(c => `[${controlStatus[c.id].toUpperCase()}] ${c.
                 <CheckCircle2 className="w-5 h-5" />
                 {stats.compliant} / {DIGITAL_PAYMENT_CONTROLS.length}
               </div>
-              <span className="text-xs text-slate-500 mt-1 block">Statutorily Verified</span>
+              <span className="text-xs text-slate-500 mt-1 block">Self-reported</span>
             </div>
 
             <div className="saas-card p-4 rounded-xl">

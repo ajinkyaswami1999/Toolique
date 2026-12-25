@@ -1,64 +1,88 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { RefreshCw, Copy, Check } from 'lucide-react';
+
+type Connection = 'star' | 'delta';
+
+const SQRT3 = Math.sqrt(3);
+
+/**
+ * Winding (phase) quantities from line quantities.
+ * Star (Y):   V_L = √3 · V_ph,  I_L = I_ph
+ * Delta (Δ):  V_L = V_ph,       I_L = √3 · I_ph
+ */
+function phaseQuantities(conn: Connection, lineV: number, lineI: number) {
+  return conn === 'star'
+    ? { vPh: lineV / SQRT3, iPh: lineI }
+    : { vPh: lineV, iPh: lineI / SQRT3 };
+}
+
+const safe = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
 
 export default function TransformerCalculator() {
   const [kva, setKva] = useState<number>(10); // 10 kVA default
   const [phase, setPhase] = useState<'1phase' | '3phase'>('1phase');
-  const [vPrimary, setVPrimary] = useState<number>(440); // 440V Primary default
-  const [vSecondary, setVSecondary] = useState<number>(220); // 220V Secondary default
+  const [vPrimary, setVPrimary] = useState<number>(440); // 440V Primary default (line voltage for 3-phase)
+  const [vSecondary, setVSecondary] = useState<number>(220); // 220V Secondary default (line voltage for 3-phase)
+  const [primaryConn, setPrimaryConn] = useState<Connection>('delta');
+  const [secondaryConn, setSecondaryConn] = useState<Connection>('star');
   const [turnsPerVolt, setTurnsPerVolt] = useState<number>(4); // default 4 turns/volt
-
-  // Outputs
-  const [iPrimary, setIPrimary] = useState<number>(0);
-  const [iSecondary, setISecondary] = useState<number>(0);
-  const [turnsRatio, setTurnsRatio] = useState<number>(0);
-  const [nPrimary, setNPrimary] = useState<number>(0);
-  const [nSecondary, setNSecondary] = useState<number>(0);
   const [copied, setCopied] = useState<boolean>(false);
 
-  useEffect(() => {
-    // 1. Calculate Full load currents
-    let ip = 0;
-    let is = 0;
-
+  const result = useMemo(() => {
+    const va = kva * 1000;
     if (phase === '1phase') {
-      ip = (kva * 1000) / vPrimary;
-      is = (kva * 1000) / vSecondary;
-    } else {
-      // 3 phase: I = kVA * 1000 / (sqrt(3) * V)
-      ip = (kva * 1000) / (Math.sqrt(3) * vPrimary);
-      is = (kva * 1000) / (Math.sqrt(3) * vSecondary);
+      const ip = safe(va / vPrimary);
+      const is = safe(va / vSecondary);
+      return {
+        iPrimary: ip,
+        iSecondary: is,
+        vPhPrimary: vPrimary,
+        vPhSecondary: vSecondary,
+        iPhPrimary: ip,
+        iPhSecondary: is,
+      };
     }
+    // Three-phase: S = √3 · V_L · I_L  →  I_L = S / (√3 · V_L), independent of star/delta.
+    const ip = safe(va / (SQRT3 * vPrimary));
+    const is = safe(va / (SQRT3 * vSecondary));
+    const p = phaseQuantities(primaryConn, vPrimary, ip);
+    const s = phaseQuantities(secondaryConn, vSecondary, is);
+    return {
+      iPrimary: ip,
+      iSecondary: is,
+      vPhPrimary: p.vPh,
+      vPhSecondary: s.vPh,
+      iPhPrimary: p.iPh,
+      iPhSecondary: s.iPh,
+    };
+  }, [kva, phase, vPrimary, vSecondary, primaryConn, secondaryConn]);
 
-    setIPrimary(isNaN(ip) || ip < 0 ? 0 : ip);
-    setISecondary(isNaN(is) || is < 0 ? 0 : is);
-
-    // 2. Turns ratio Vp / Vs
-    const ratio = vPrimary / vSecondary;
-    setTurnsRatio(isNaN(ratio) || ratio < 0 ? 0 : ratio);
-
-    // 3. Winding turns
-    const np = vPrimary * turnsPerVolt;
-    const ns = vSecondary * turnsPerVolt;
-    setNPrimary(isNaN(np) ? 0 : Math.round(np));
-    setNSecondary(isNaN(ns) ? 0 : Math.round(ns));
-
-  }, [kva, phase, vPrimary, vSecondary, turnsPerVolt]);
+  const { iPrimary, iSecondary, vPhPrimary, vPhSecondary, iPhPrimary, iPhSecondary } = result;
+  // Turns follow the voltage across each winding (phase voltage), not the line voltage.
+  const turnsRatio = safe(vPhPrimary / vPhSecondary);
+  const nPrimary = Math.round(safe(vPhPrimary * turnsPerVolt));
+  const nSecondary = Math.round(safe(vPhSecondary * turnsPerVolt));
+  const connLabel = (c: Connection) => (c === 'star' ? 'Star (Y)' : 'Delta (Δ)');
 
   const handleCopy = () => {
     const summary = `Transformer Sizing & Winding Report
 --------------------------------------
 Rating: ${kva} kVA
-System Phase: ${phase === '1phase' ? 'Single Phase' : 'Three Phase'}
-Primary Voltage: ${vPrimary} V
-Secondary Voltage: ${vSecondary} V
+System Phase: ${phase === '1phase' ? 'Single Phase' : `Three Phase (${connLabel(primaryConn)} / ${connLabel(secondaryConn)})`}
+Primary ${phase === '3phase' ? 'Line ' : ''}Voltage: ${vPrimary} V
+Secondary ${phase === '3phase' ? 'Line ' : ''}Voltage: ${vSecondary} V
 Turns per Volt Constant: ${turnsPerVolt}
 --------------------------------------
-Primary Full-Load Current: ${iPrimary.toFixed(2)} A
-Secondary Full-Load Current: ${iSecondary.toFixed(2)} A
+Primary Full-Load ${phase === '3phase' ? 'Line ' : ''}Current: ${iPrimary.toFixed(2)} A
+Secondary Full-Load ${phase === '3phase' ? 'Line ' : ''}Current: ${iSecondary.toFixed(2)} A${phase === '3phase' ? `
+Primary Winding (Phase) Voltage / Current: ${vPhPrimary.toFixed(1)} V / ${iPhPrimary.toFixed(2)} A
+Secondary Winding (Phase) Voltage / Current: ${vPhSecondary.toFixed(1)} V / ${iPhSecondary.toFixed(2)} A` : ''}
 Turns Ratio (Np/Ns): ${turnsRatio.toFixed(3)}
 Primary Winding Turns (Np): ${nPrimary} turns
-Secondary Winding Turns (Ns): ${nSecondary} turns`;
+Secondary Winding Turns (Ns): ${nSecondary} turns
+--------------------------------------
+Indicative design values only. Turns/volt depends on core area and flux density;
+verify with the transformer manufacturer / IS 2026 before construction.`;
 
     navigator.clipboard.writeText(summary).then(() => {
       setCopied(true);
@@ -72,6 +96,8 @@ Secondary Winding Turns (Ns): ${nSecondary} turns`;
     setVPrimary(440);
     setVSecondary(220);
     setTurnsPerVolt(4);
+    setPrimaryConn('delta');
+    setSecondaryConn('star');
   };
 
   return (
@@ -106,7 +132,7 @@ Secondary Winding Turns (Ns): ${nSecondary} turns`;
               <select
                 value={phase}
                 onChange={(e) => {
-                  const val = e.target.value as any;
+                  const val = e.target.value as '1phase' | '3phase';
                   setPhase(val);
                   if (val === '3phase') {
                     setVPrimary(11000);
@@ -124,9 +150,36 @@ Secondary Winding Turns (Ns): ${nSecondary} turns`;
             </div>
           </div>
 
+          {phase === '3phase' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-zinc-500 mb-1.5">PRIMARY CONNECTION</label>
+                <select
+                  value={primaryConn}
+                  onChange={(e) => setPrimaryConn(e.target.value as Connection)}
+                  className="saas-select w-full"
+                >
+                  <option value="delta">Delta (Δ)</option>
+                  <option value="star">Star / Wye (Y)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-zinc-500 mb-1.5">SECONDARY CONNECTION</label>
+                <select
+                  value={secondaryConn}
+                  onChange={(e) => setSecondaryConn(e.target.value as Connection)}
+                  className="saas-select w-full"
+                >
+                  <option value="star">Star / Wye (Y)</option>
+                  <option value="delta">Delta (Δ)</option>
+                </select>
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-zinc-500 mb-1.5">PRIMARY VOLTAGE (V_PRIMARY)</label>
+              <label className="block text-xs font-bold text-zinc-500 mb-1.5">PRIMARY {phase === '3phase' ? 'LINE ' : ''}VOLTAGE (V_PRIMARY)</label>
               <input
                 type="number"
                 value={vPrimary}
@@ -136,7 +189,7 @@ Secondary Winding Turns (Ns): ${nSecondary} turns`;
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-zinc-500 mb-1.5">SECONDARY VOLTAGE (V_SECONDARY)</label>
+              <label className="block text-xs font-bold text-zinc-500 mb-1.5">SECONDARY {phase === '3phase' ? 'LINE ' : ''}VOLTAGE (V_SECONDARY)</label>
               <input
                 type="number"
                 value={vSecondary}
@@ -185,14 +238,14 @@ Secondary Winding Turns (Ns): ${nSecondary} turns`;
 
           <div className="grid grid-cols-2 gap-4">
             <div className="p-3.5 rounded-xl border border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/40">
-              <span className="block text-[10px] font-bold text-zinc-400">PRIMARY CURRENT (Ip)</span>
+              <span className="block text-[10px] font-bold text-zinc-400">PRIMARY {phase === '3phase' ? 'LINE ' : ''}CURRENT (Ip)</span>
               <span className="text-lg font-black text-zinc-850 dark:text-zinc-100">
                 {iPrimary.toFixed(2)} A
               </span>
             </div>
 
             <div className="p-3.5 rounded-xl border border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/40">
-              <span className="block text-[10px] font-bold text-zinc-400">SECONDARY CURRENT (Is)</span>
+              <span className="block text-[10px] font-bold text-zinc-400">SECONDARY {phase === '3phase' ? 'LINE ' : ''}CURRENT (Is)</span>
               <span className="text-lg font-black text-zinc-850 dark:text-zinc-100">
                 {iSecondary.toFixed(2)} A
               </span>
@@ -222,6 +275,22 @@ Secondary Winding Turns (Ns): ${nSecondary} turns`;
                 {turnsRatio.toFixed(3)}
               </span>
             </div>
+            {phase === '3phase' && (
+              <>
+                <div className="flex justify-between text-zinc-650 dark:text-zinc-400">
+                  <span>Primary Winding V / I ({connLabel(primaryConn)}):</span>
+                  <span className="font-bold text-zinc-800 dark:text-zinc-200">
+                    {vPhPrimary.toFixed(1)} V / {iPhPrimary.toFixed(2)} A
+                  </span>
+                </div>
+                <div className="flex justify-between text-zinc-650 dark:text-zinc-400">
+                  <span>Secondary Winding V / I ({connLabel(secondaryConn)}):</span>
+                  <span className="font-bold text-zinc-800 dark:text-zinc-200">
+                    {vPhSecondary.toFixed(1)} V / {iPhSecondary.toFixed(2)} A
+                  </span>
+                </div>
+              </>
+            )}
             <div className="flex justify-between text-zinc-650 dark:text-zinc-400">
               <span>Transformer Type:</span>
               <span className="font-bold text-zinc-800 dark:text-zinc-200">
@@ -229,6 +298,13 @@ Secondary Winding Turns (Ns): ${nSecondary} turns`;
               </span>
             </div>
           </div>
+
+          <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400 border-t border-zinc-100 dark:border-zinc-850 pt-3">
+            Formulas: 1-phase I = kVA × 1000 / V. 3-phase I<sub>L</sub> = kVA × 1000 / (√3 × V<sub>L</sub>).
+            Star: V<sub>L</sub> = √3·V<sub>ph</sub>, I<sub>L</sub> = I<sub>ph</sub>. Delta: V<sub>L</sub> = V<sub>ph</sub>, I<sub>L</sub> = √3·I<sub>ph</sub>.
+            Winding turns use the phase (winding) voltage. Values are indicative; turns per volt depends on core
+            area and flux density — confirm with the manufacturer / IS 2026 and a qualified engineer.
+          </p>
         </div>
       </div>
     </div>

@@ -68,7 +68,7 @@ export interface ScheduledWall {
   openings: WallOpening[];
 }
 
-export const BRICK_PRESETS: Record<string, BrickType> = {
+const BRICK_PRESETS: Record<string, BrickType> = {
   modular: {
     id: 'modular',
     name: 'Modular Standard Brick (IS 1077: 190x90x90 mm)',
@@ -188,7 +188,7 @@ export const BRICK_PRESETS: Record<string, BrickType> = {
   }
 };
 
-export const MORTAR_PRESETS: Record<string, MortarRatio> = {
+const MORTAR_PRESETS: Record<string, MortarRatio> = {
   '1:3': { id: '1:3', name: '1:3 (Rich Mortar)', cement: 1, sand: 3, description: 'Water retaining structures, parapets, and heavy foundation loads.' },
   '1:4': { id: '1:4', name: '1:4 (Standard 4.5" Partition)', cement: 1, sand: 4, description: 'Recommended for 4.5" half-brick partition walls per CPWD specifications.' },
   '1:5': { id: '1:5', name: '1:5 (Medium Masonry)', cement: 1, sand: 5, description: 'Standard general purpose masonry for load bearing walls.' },
@@ -198,7 +198,7 @@ export const MORTAR_PRESETS: Record<string, MortarRatio> = {
   'aac_adhesive': { id: 'aac_adhesive', name: 'Polymer Thin-Bed Block Adhesive (3mm)', cement: 0, sand: 0, isAdhesive: true, description: 'Pre-mixed polymer modified thin joint adhesive (1 bag 20kg covers ~120 sq.ft of 4" AAC blockwork).' }
 };
 
-export const STANDARD_OPENINGS = [
+const STANDARD_OPENINGS = [
   { name: 'Main Door (3.5 ft x 7 ft)', widthFt: 3.5, heightFt: 7.0, widthM: 1.05, heightM: 2.13 },
   { name: 'Internal Room Door (3 ft x 7 ft)', widthFt: 3.0, heightFt: 7.0, widthM: 0.91, heightM: 2.13 },
   { name: 'Bathroom Door (2.5 ft x 7 ft)', widthFt: 2.5, heightFt: 7.0, widthM: 0.76, heightM: 2.13 },
@@ -208,7 +208,7 @@ export const STANDARD_OPENINGS = [
   { name: 'Toilet Ventilator (2 ft x 1.5 ft)', widthFt: 2.0, heightFt: 1.5, widthM: 0.61, heightM: 0.46 }
 ];
 
-export const CITY_RATE_PRESETS: Record<string, { name: string; brick: number; aac: number; cement: number; sand: number; masonWage: number; helperWage: number }> = {
+const CITY_RATE_PRESETS: Record<string, { name: string; brick: number; aac: number; cement: number; sand: number; masonWage: number; helperWage: number }> = {
   mumbai: { name: 'Mumbai (MMR)', brick: 10.5, aac: 68, cement: 395, sand: 52, masonWage: 950, helperWage: 650 },
   delhi: { name: 'Delhi NCR', brick: 9.0, aac: 62, cement: 375, sand: 45, masonWage: 850, helperWage: 600 },
   bengaluru: { name: 'Bengaluru', brick: 10.0, aac: 65, cement: 390, sand: 55, masonWage: 900, helperWage: 650 },
@@ -387,23 +387,20 @@ export default function BrickCalculator() {
     const nominalBrickVolM3 = (bLenM + jointM) * (bWidM + jointM) * (bHtM + jointM);
 
     // 4. Quantity of Bricks with Bond Adjustment
-    let baseBricksCount = netWallVolM3 > 0 && nominalBrickVolM3 > 0 ? netWallVolM3 / nominalBrickVolM3 : 0;
+    const solidBricksCount = netWallVolM3 > 0 && nominalBrickVolM3 > 0 ? netWallVolM3 / nominalBrickVolM3 : 0;
 
-    // Rat-Trap bond saves ~24% bricks and creates cavity
-    if (bond === 'rattrap') {
-      baseBricksCount = baseBricksCount * 0.76;
-    }
+    // 5. Mortar volume of an equivalent SOLID wall = wall volume − volume of the bricks themselves.
+    // This must use the solid-wall brick count: with a rat-trap bond the wall contains an air
+    // cavity, and "wall volume − fewer bricks" would wrongly count that cavity as mortar.
+    const solidWetMortarVolM3 = Math.max(0, netWallVolM3 - solidBricksCount * singleBrickVolM3);
 
-    const netBricksWithWastage = Math.ceil(baseBricksCount * (1 + wastagePct / 100));
+    // Rat-trap bond (bricks on edge with an internal cavity): commonly quoted savings of
+    // ~20-25 % bricks and ~30-35 % mortar vs a solid 9" wall (Laurie Baker / COSTFORD practice).
+    // These are indicative factors — actual savings depend on detailing.
+    const baseBricksCount = bond === 'rattrap' ? solidBricksCount * 0.76 : solidBricksCount;
+    const wetMortarVolM3 = bond === 'rattrap' ? solidWetMortarVolM3 * 0.65 : solidWetMortarVolM3;
 
-    // 5. Mortar Volume Calculation
-    const cleanBricksTotalVolM3 = baseBricksCount * singleBrickVolM3;
-    let wetMortarVolM3 = Math.max(0, netWallVolM3 - cleanBricksTotalVolM3);
-
-    // Rat-Trap bond reduces mortar consumption by ~35%
-    if (bond === 'rattrap') {
-      wetMortarVolM3 = wetMortarVolM3 * 0.65;
-    }
+    const netBricksWithWastage = Math.ceil(baseBricksCount * (1 + Math.max(0, wastagePct) / 100));
 
     // Dry volume factor: 1.33 for conventional cement-sand mortar per IS 2212
     const dryMortarVolM3 = wetToDryVolumeMortar(wetMortarVolM3);
@@ -656,9 +653,9 @@ export default function BrickCalculator() {
         type: 'Rat-Trap Cavity Bond (9")',
         isRecommended: true,
         spec: 'Laurie Baker Cavity Bond, 1:6 Mortar',
-        unitsRequired: `${ratTrapRes.numBricks.toLocaleString()} Bricks (-24%)`,
-        cementReq: `${ratTrapRes.cementBags} Bags (-35%)`,
-        sandReq: `${ratTrapRes.sandCft} cft (-35%)`,
+        unitsRequired: `${ratTrapRes.numBricks.toLocaleString()} Bricks (~24% fewer, indicative)`,
+        cementReq: `${ratTrapRes.cementBags} Bags (~35% less mortar, indicative)`,
+        sandReq: `${ratTrapRes.sandCft} cft (~35% less, indicative)`,
         deadWeight: `${ratTrapRes.totalWallDeadWeightTonnes} Tonnes`,
         thermalInsulation: 'Built-in Air Cavity Insulation',
         speed: 'Requires skilled mason',
@@ -1010,7 +1007,7 @@ export default function BrickCalculator() {
       title: 'Brick Masonry & Material Quantity Takeoff',
       subtitle: 'Compliant with IS 1077, IS 2212, IS 1200 (Part 3) & CPWD DSR Specifications',
       category: 'civil',
-      complianceBadge: 'IS 1077 & IS 2212 COMPLIANT',
+      complianceBadge: 'INDICATIVE ESTIMATE (IS 1077 / IS 2212 basis)',
       referenceId: `BM-${Date.now().toString().slice(-6)}`,
       theme: 'amber',
       project: {
@@ -1137,7 +1134,7 @@ export default function BrickCalculator() {
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
+                  onClick={() => setActiveTab(tab.id as typeof activeTab)}
                   className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
                     isActive
                       ? 'bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/30'

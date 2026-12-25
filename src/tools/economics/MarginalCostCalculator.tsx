@@ -173,7 +173,7 @@ export default function MarginalCostCalculator() {
     if (mode === 'discrete') {
       deltaTC = tc2 - tc1;
       deltaQ = q2 - q1;
-      rawMc = deltaQ !== 0 ? deltaTC / deltaQ : 0;
+      rawMc = deltaQ !== 0 ? deltaTC / deltaQ : NaN; // ΔQ = 0 → undefined
       effectiveQ1 = q1;
       effectiveQ2 = q2;
       effectiveTc1 = tc1;
@@ -213,7 +213,17 @@ export default function MarginalCostCalculator() {
       rawMc = simCostPerUnitAdded;
     }
 
-    const mc = isNaN(rawMc) || !isFinite(rawMc) ? 0 : rawMc;
+    const mcUndefined = !Number.isFinite(rawMc);
+    const mc = mcUndefined ? 0 : rawMc;
+    // Disclose how MC was obtained in each mode
+    const methodNote =
+      mode === 'discrete'
+        ? 'Arc (average incremental) MC = ΔTC ÷ ΔQ between the two output levels'
+        : mode === 'components'
+          ? 'Variable cost of the next unit (next-unit labour + materials as entered)'
+          : mode === 'cubic'
+            ? `Exact derivative dTC/dQ of the cubic cost function at Q = ${cubicEvalQ}`
+            : 'Cost per added unit as entered (constant over the batch)';
     const vc2 = Math.max(0, effectiveTc2 - effectiveFC);
     const vc1 = Math.max(0, effectiveTc1 - effectiveFC);
     const atc2 = effectiveQ2 > 0 ? effectiveTc2 / effectiveQ2 : 0;
@@ -276,6 +286,8 @@ export default function MarginalCostCalculator() {
       deltaTC,
       deltaQ,
       mc,
+      mcUndefined,
+      methodNote,
       atc1,
       atc2,
       afc1,
@@ -910,11 +922,14 @@ Generated via Toolique Economics Suite (https://www.toolique.in/economics/margin
               </div>
 
               <div className="flex items-baseline gap-3 my-2">
-                <div className="text-5xl sm:text-6xl font-black font-mono tracking-tight text-white">{currency}{calc.mc.toFixed(2)}
+                <div className="text-5xl sm:text-6xl font-black font-mono tracking-tight text-white">{calc.mcUndefined ? 'Undefined' : `${currency}${calc.mc.toFixed(2)}`}
                 </div>
                 <div className="text-xs text-rose-200 font-mono">
-                  per additional unit (ΔTC/ΔQ)
+                  {calc.mcUndefined ? 'ΔQ is 0 — output must change to compute MC' : 'per additional unit'}
                 </div>
+              </div>
+              <div className="text-[11px] text-rose-100/80 font-medium">
+                Method: {calc.methodNote}
               </div>
 
               {/* Economic Diagnosis Box */}

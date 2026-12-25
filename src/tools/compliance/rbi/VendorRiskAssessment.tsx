@@ -1,3 +1,4 @@
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
 import { useState, useMemo } from 'react';
 import {
   Building2,
@@ -28,7 +29,7 @@ const VENDOR_CLAUSES: VendorClause[] = [
     category: 'Contractual Safeguards',
     title: 'Unrestricted Right to Audit by RE & RBI',
     requirement: 'The outsourcing agreement must explicitly grant the RE, its internal/external auditors, and RBI supervisory officials unrestricted access to inspect and audit facilities, systems, and logs.',
-    statutoryRef: 'RBI Outsourcing MD 2023 Section 14(a)',
+    statutoryRef: 'RBI MD on Outsourcing of IT Services, 2023',
     severity: 'Critical'
   },
   {
@@ -36,7 +37,7 @@ const VENDOR_CLAUSES: VendorClause[] = [
     category: 'Contractual Safeguards',
     title: 'Prior Written Approval for Sub-Contracting',
     requirement: 'The service provider shall not sub-contract any part of the outsourced IT service without prior written consent from the Regulated Entity.',
-    statutoryRef: 'RBI Outsourcing MD 2023 Section 15',
+    statutoryRef: 'RBI MD on Outsourcing of IT Services, 2023',
     severity: 'Critical'
   },
   {
@@ -44,7 +45,7 @@ const VENDOR_CLAUSES: VendorClause[] = [
     category: 'Data Security & Sovereignty',
     title: '2-Hour Incident Notification SLA to RE',
     requirement: 'The vendor must contractually commit to notifying the RE of any cybersecurity breach, unauthorized access, or data leakage within 2 hours of detection.',
-    statutoryRef: 'RBI Outsourcing MD 2023 Section 16(b)',
+    statutoryRef: 'RBI MD on Outsourcing of IT Services, 2023',
     severity: 'Critical'
   },
   {
@@ -60,7 +61,7 @@ const VENDOR_CLAUSES: VendorClause[] = [
     category: 'Governance & Due Diligence',
     title: 'Comprehensive Financial & Technical Due Diligence',
     requirement: 'Mandatory evaluation of vendor financial viability, SOC 2 Type II reports, ISO 27001 certifications, litigation history, and beneficial ownership prior to onboarding.',
-    statutoryRef: 'RBI Outsourcing MD 2023 Section 8',
+    statutoryRef: 'RBI MD on Outsourcing of IT Services, 2023',
     severity: 'High'
   },
   {
@@ -68,7 +69,7 @@ const VENDOR_CLAUSES: VendorClause[] = [
     category: 'Governance & Due Diligence',
     title: 'Vendor Concentration & Single Point of Failure (SPOF) Audit',
     requirement: 'Evaluation of system dependency on a single vendor or geographic cluster, ensuring alternative failover or secondary provider availability.',
-    statutoryRef: 'RBI Outsourcing MD 2023 Section 10',
+    statutoryRef: 'RBI MD on Outsourcing of IT Services, 2023',
     severity: 'High'
   },
   {
@@ -76,7 +77,7 @@ const VENDOR_CLAUSES: VendorClause[] = [
     category: 'BCP & Exit Strategy',
     title: 'Annual Joint BCP / Disaster Recovery Drills',
     requirement: 'Vendor must participate in annual joint business continuity drills demonstrating an RTO under 4 hours and RPO under 15 minutes for critical banking services.',
-    statutoryRef: 'RBI Outsourcing MD 2023 Section 18',
+    statutoryRef: 'RBI MD on Outsourcing of IT Services, 2023',
     severity: 'Critical'
   },
   {
@@ -84,7 +85,7 @@ const VENDOR_CLAUSES: VendorClause[] = [
     category: 'BCP & Exit Strategy',
     title: 'Documented Exit Management & Transition Escrow',
     requirement: 'Legally enforceable exit clause mandating vendor cooperation, secure data repatriation, code escrow, and complete data purging upon contract termination.',
-    statutoryRef: 'RBI Outsourcing MD 2023 Section 20',
+    statutoryRef: 'RBI MD on Outsourcing of IT Services, 2023',
     severity: 'High'
   }
 ];
@@ -172,7 +173,7 @@ MANDATORY STATUTORY CLAUSE AUDIT:
 ${VENDOR_CLAUSES.map(c => `[${clauseStatus[c.id].toUpperCase()}] ${c.title} (${c.statutoryRef}) - Severity: ${c.severity}`).join('\n')}
 =====================================================`;
 
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -213,6 +214,7 @@ ${VENDOR_CLAUSES.map(c => `[${clauseStatus[c.id].toUpperCase()}] ${c.title} (${c
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="the RBI Master Direction on Outsourcing of IT Services (2023) and related directions. Document references are indicative" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-emerald-500/5 dark:bg-emerald-500/10 border-emerald-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
@@ -223,7 +225,7 @@ ${VENDOR_CLAUSES.map(c => `[${clauseStatus[c.id].toUpperCase()}] ${c.title} (${c
         </div>
         <div className="flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20">
           <ShieldCheck className="w-4 h-4" />
-          <span>RBI MD 2023 Compliant</span>
+          <span>Based on RBI IT Outsourcing MD 2023</span>
         </div>
       </div>
 

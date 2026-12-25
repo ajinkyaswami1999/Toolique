@@ -858,11 +858,37 @@ export default function WebsiteSeoAudit() {
 
     const startTime = performance.now();
     try {
-      // Direct browser-based fetch to verify actual CORS constraints (Section 5 requirement)
-      const response = await fetch(val.normalizedUrl, {
-        method: 'GET',
-        headers: { 'Accept': 'text/html' }
-      });
+      // Direct browser-based fetch (no proxy). Network-level failures are reported separately
+      // from analysis failures so a parser problem is never blamed on the site or on CORS.
+      let response: Response;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
+      try {
+        response = await fetch(val.normalizedUrl, {
+          method: 'GET',
+          headers: { 'Accept': 'text/html' },
+          credentials: 'omit',
+          signal: controller.signal
+        });
+      } catch (fetchErr) {
+        clearTimeout(timeoutId);
+        clearInterval(stepInterval);
+        const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        const timedOut = fetchErr instanceof DOMException && fetchErr.name === 'AbortError';
+        setAuditState({
+          status: 'unavailable',
+          errorReason: timedOut || offline ? 'GENERIC_FETCH_ERROR' : 'CORS_BLOCKED',
+          errorMessage: offline
+            ? 'Your browser is offline. Reconnect and try again.'
+            : timedOut
+              ? 'The site did not respond within 20 seconds.'
+              : 'Your browser could not read this page. The most common cause is that the site does not allow cross-origin (CORS) requests from other websites, which is normal and not an error on the site. It can also mean the domain does not exist, the server is unreachable, or an extension/ad-blocker blocked the request; browsers do not reveal which. Use the Paste HTML tab to audit the page source instead.',
+          scanReport: null
+        });
+        setIsScanning(false);
+        return;
+      }
+      clearTimeout(timeoutId);
       
       const endTime = performance.now();
       const responseTime = Math.round(endTime - startTime);
@@ -874,7 +900,7 @@ export default function WebsiteSeoAudit() {
         let msg = `HTTP response returned status code ${response.status}.`;
         if (response.status === 403) {
           reason = 'ACCESS_DENIED';
-          msg = 'Access Denied (HTTP 403). The website is blocking client crawler requests.';
+          msg = 'Access Denied (HTTP 403). The server refused this request (often bot protection or a firewall).';
         } else if (response.status === 404) {
           reason = 'NOT_FOUND';
           msg = 'Page Not Found (HTTP 404). Verify the URL structure.';
@@ -920,7 +946,7 @@ export default function WebsiteSeoAudit() {
       let robotsTxtContent: string | null = null;
       try {
         const originUrl = new URL(val.normalizedUrl).origin + '/robots.txt';
-        const robotsRes = await fetch(originUrl);
+        const robotsRes = await fetch(originUrl, { credentials: 'omit' });
         if (robotsRes.ok) {
           robotsTxtContent = await robotsRes.text();
         }
@@ -941,11 +967,11 @@ export default function WebsiteSeoAudit() {
 
     } catch (err) {
       clearInterval(stepInterval);
-      // Browser blocked by CORS - Never Silently Fall Back to mock data (Section 5 requirement)
+      // The page was fetched, but reading or analysing it failed: never blame CORS or the site for this.
       setAuditState({
-        status: 'unavailable',
-        errorReason: 'CORS_BLOCKED',
-        errorMessage: 'This website does not allow browser-based analysis from Toolique due to browser security policy (CORS).',
+        status: 'failed',
+        errorReason: 'GENERIC_FETCH_ERROR',
+        errorMessage: `The page was downloaded but could not be analysed: ${err instanceof Error ? err.message : String(err)}. Try the Paste HTML tab.`,
         scanReport: null
       });
       setIsScanning(false);
@@ -1004,7 +1030,7 @@ export default function WebsiteSeoAudit() {
     const lines = rules.split('\n');
     let isBlocked = false;
 
-    for (let line of lines) {
+    for (const line of lines) {
       const trimmed = line.trim();
       if (trimmed.startsWith('Disallow:')) {
         const pathBlock = trimmed.replace('Disallow:', '').trim();
@@ -1297,7 +1323,7 @@ ${prioritizedFixes.map((f: any) => `- [Priority ${f.priorityScore}] ${f.title}`)
         <div className="p-6 rounded-3xl border border-rose-500/20 bg-rose-500/[0.02] space-y-4 text-xs">
           <div className="flex items-center gap-2">
             <span className="px-2 py-0.5 rounded text-[9px] font-black bg-rose-500/10 text-rose-600 uppercase font-mono">⚠ Website could not be analyzed</span>
-            <span className="text-zinc-400 font-bold">Reason: {auditState.errorReason === 'CORS_BLOCKED' ? 'Browser security policy (CORS)' : 'Fetch failure code'}</span>
+            <span className="text-zinc-400 font-bold">Reason: {auditState.errorReason === 'CORS_BLOCKED' ? 'Blocked or unreachable (likely CORS)' : auditState.errorReason ? auditState.errorReason.replace(/_/g, ' ').toLowerCase() : 'unknown'}</span>
           </div>
           <p className="text-zinc-650 leading-relaxed font-semibold">
             {auditState.errorMessage}

@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react';
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
+import { applyMasks, findIndianPII, maskAadhaar, maskSixteen } from '../piiPatterns';
 import {
   Lock,
   Copy,
@@ -37,7 +39,6 @@ export default function PersonalDataMaskingTool() {
   const maskedResult = useMemo(() => {
     if (!inputText) return { text: '', stats: { aadhaar: 0, pan: 0, email: 0, phone: 0, card: 0, passport: 0 } };
 
-    let out = inputText;
     let aadhaarCount = 0;
     let panCount = 0;
     let emailCount = 0;
@@ -45,59 +46,50 @@ export default function PersonalDataMaskingTool() {
     let cardCount = 0;
     let passportCount = 0;
 
-    // 1. Aadhaar Masking
-    out = out.replace(/\b[2-9]{1}[0-9]{3}[-\s]?[0-9]{4}[-\s]?[0-9]{4}\b/g, (match) => {
-      aadhaarCount++;
-      const clean = match.replace(/\D/g, '');
-      if (aadhaarMode === 'masked_last4') return `XXXX-XXXX-${clean.slice(-4)}`;
-      if (aadhaarMode === 'full_mask') return 'XXXX-XXXX-XXXX';
-      return '[REDACTED_AADHAAR]';
-    });
-
-    // 2. PAN Masking
-    out = out.replace(/\b[A-Z]{5}[0-9]{4}[A-Z]{1}\b/g, (match) => {
-      panCount++;
-      if (panMode === 'mask_digits') return `${match.slice(0, 5)}****${match.slice(-1)}`;
-      if (panMode === 'mask_letters') return `*****${match.slice(5)}`;
-      return '[REDACTED_PAN]';
-    });
-
-    // 3. Payment Cards (16 digits / 4 groups of 4)
-    out = out.replace(/\b(?:\d{4}[-\s]?){3}\d{4}\b/g, (match) => {
-      cardCount++;
-      const clean = match.replace(/\D/g, '');
-      if (cardMode === 'pci_last4') return `****-****-****-${clean.slice(-4)}`;
-      if (cardMode === 'full_mask') return '****-****-****-****';
-      return '[REDACTED_CARD]';
-    });
-
-    // 4. Passports (1 letter + 7 digits)
-    out = out.replace(/\b[A-PR-WYa-pr-wy][1-9][0-9]{6}\b/g, (match) => {
-      passportCount++;
-      if (passportMode === 'mask_middle') return `${match.slice(0, 2)}****${match.slice(-1)}`;
-      return '[REDACTED_PASSPORT]';
-    });
-
-    // 5. Emails
-    out = out.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, (match) => {
-      emailCount++;
-      if (emailMode === 'token') return '[REDACTED_EMAIL]';
-      const parts = match.split('@');
-      if (emailMode === 'domain_only') return `****@${parts[1]}`;
-      const user = parts[0];
-      const maskedUser = user.length > 2 ? `${user.slice(0, 1)}***${user.slice(-1)}` : '***';
-      return `${maskedUser}@${parts[1]}`;
-    });
-
-    // 6. Phones (+91 or 10 digits)
-    out = out.replace(/(?:\+91[\s-]?)?[6-9]\d{9}\b/g, (match) => {
-      phoneCount++;
-      const clean = match.replace(/\D/g, '');
-      const last4 = clean.slice(-4);
-      if (phoneMode === 'token') return '[REDACTED_PHONE]';
-      if (phoneMode === 'mask_first6') return `+91 ******${last4}`;
-      const first2 = clean.slice(-10, -8);
-      return `+91 ${first2}*** **${clean.slice(-2)}`;
+    // Detection runs 16-digit card / VID patterns before 12-digit Aadhaar, so
+    // card numbers are never half-masked as Aadhaar.
+    const matches = findIndianPII(inputText);
+    const out = applyMasks(inputText, matches, (m) => {
+      switch (m.type) {
+        case 'aadhaar':
+        case 'vid':
+          aadhaarCount++;
+          if (aadhaarMode === 'token') return m.type === 'vid' ? '[REDACTED_VID]' : '[REDACTED_AADHAAR]';
+          if (aadhaarMode === 'full_mask') return m.type === 'vid' ? 'XXXX XXXX XXXX XXXX' : 'XXXX XXXX XXXX';
+          return m.type === 'vid' ? maskSixteen(m.digits) : maskAadhaar(m.digits);
+        case 'card':
+          cardCount++;
+          if (cardMode === 'token') return '[REDACTED_CARD]';
+          if (cardMode === 'full_mask') return 'XXXX XXXX XXXX XXXX';
+          return maskSixteen(m.digits);
+        case 'pan':
+          panCount++;
+          if (panMode === 'mask_digits') return `${m.raw.slice(0, 5)}XXXX${m.raw.slice(-1)}`;
+          if (panMode === 'mask_letters') return `XXXXX${m.raw.slice(5)}`;
+          return '[REDACTED_PAN]';
+        case 'passport':
+          passportCount++;
+          if (passportMode === 'mask_middle') return `${m.raw.slice(0, 2)}XXXX${m.raw.slice(-1)}`;
+          return '[REDACTED_PASSPORT]';
+        case 'email': {
+          emailCount++;
+          if (emailMode === 'token') return '[REDACTED_EMAIL]';
+          const [user, domain] = m.raw.split('@');
+          if (emailMode === 'domain_only') return `****@${domain}`;
+          return `${user.length > 2 ? `${user.slice(0, 1)}***${user.slice(-1)}` : '***'}@${domain}`;
+        }
+        case 'phone': {
+          phoneCount++;
+          const last4 = m.digits.slice(-4);
+          if (phoneMode === 'token') return '[REDACTED_PHONE]';
+          if (phoneMode === 'mask_first6') return `XXXXXX${last4}`;
+          const national = m.digits.slice(-10);
+          return `${national.slice(0, 2)}XXXXXX${national.slice(-2)}`;
+        }
+        default:
+          // Voter IDs are not part of this tool's options; mask them conservatively.
+          return `${m.raw.slice(0, 3)}XXXXX${m.raw.slice(-2)}`;
+      }
     });
 
     return {
@@ -119,7 +111,7 @@ export default function PersonalDataMaskingTool() {
   }, [maskedResult.stats]);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(maskedResult.text);
+    void navigator.clipboard.writeText(maskedResult.text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -136,13 +128,14 @@ export default function PersonalDataMaskingTool() {
 
   return (
     <div className="space-y-6">
+      <ComplianceDisclaimer sources="pattern matching for common Indian identifiers. Automated masking can miss data in unusual formats; review the output before sharing" />
       {/* Top Action Toolbar */}
       <div className="bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-blue-500/10 border border-emerald-500/20 dark:border-emerald-500/30 rounded-2xl p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 flex items-center gap-1.5">
               <Lock className="w-3.5 h-3.5" />
-              <span>Statutory Masking Engine (Aadhaar &bull; PAN &bull; Card Redaction)</span>
+              <span>Masking Engine (Aadhaar / VID &bull; PAN &bull; Card Redaction)</span>
             </span>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
               100% In-Browser &bull; Zero Server Transfer
@@ -172,11 +165,11 @@ export default function PersonalDataMaskingTool() {
             </label>
             <select
               value={aadhaarMode}
-              onChange={(e) => setAadhaarMode(e.target.value as any)}
+              onChange={(e) => setAadhaarMode(e.target.value as typeof aadhaarMode)}
               className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
             >
-              <option value="masked_last4">XXXX-XXXX-1234 (UIDAI Statutory)</option>
-              <option value="full_mask">XXXX-XXXX-XXXX (Full Redact)</option>
+              <option value="masked_last4">XXXX XXXX 1234 (last 4 only; VID: last 4 of 16)</option>
+              <option value="full_mask">XXXX XXXX XXXX (Full Redact)</option>
               <option value="token">[REDACTED_AADHAAR]</option>
             </select>
           </div>
@@ -187,7 +180,7 @@ export default function PersonalDataMaskingTool() {
             </label>
             <select
               value={panMode}
-              onChange={(e) => setPanMode(e.target.value as any)}
+              onChange={(e) => setPanMode(e.target.value as typeof panMode)}
               className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
             >
               <option value="mask_digits">ABCDE****F (Mask Digits)</option>
@@ -202,7 +195,7 @@ export default function PersonalDataMaskingTool() {
             </label>
             <select
               value={emailMode}
-              onChange={(e) => setEmailMode(e.target.value as any)}
+              onChange={(e) => setEmailMode(e.target.value as typeof emailMode)}
               className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
             >
               <option value="partial">a***a@domain.com (Partial)</option>
@@ -217,7 +210,7 @@ export default function PersonalDataMaskingTool() {
             </label>
             <select
               value={phoneMode}
-              onChange={(e) => setPhoneMode(e.target.value as any)}
+              onChange={(e) => setPhoneMode(e.target.value as typeof phoneMode)}
               className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
             >
               <option value="mask_middle">+91 98*** **210 (Middle Mask)</option>
@@ -232,7 +225,7 @@ export default function PersonalDataMaskingTool() {
             </label>
             <select
               value={cardMode}
-              onChange={(e) => setCardMode(e.target.value as any)}
+              onChange={(e) => setCardMode(e.target.value as typeof cardMode)}
               className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
             >
               <option value="pci_last4">****-****-****-1234 (PCI-DSS)</option>
@@ -247,7 +240,7 @@ export default function PersonalDataMaskingTool() {
             </label>
             <select
               value={passportMode}
-              onChange={(e) => setPassportMode(e.target.value as any)}
+              onChange={(e) => setPassportMode(e.target.value as typeof passportMode)}
               className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
             >
               <option value="mask_middle">A1****7 (Middle Mask)</option>

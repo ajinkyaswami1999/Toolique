@@ -1,10 +1,11 @@
 import type { Question } from '../types';
+import { isQuestionInTrack } from './trackIds';
 
 export function getDailyChallenge(questions: Question[], categoryId?: string): Question | null {
   if (!questions || questions.length === 0) return null;
 
   const filtered = categoryId 
-    ? questions.filter(q => q.id.startsWith(categoryId) || q.slug.includes(categoryId))
+    ? questions.filter(q => isQuestionInTrack(q.id, categoryId))
     : questions;
 
   if (filtered.length === 0) return null;

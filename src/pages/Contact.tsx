@@ -69,19 +69,19 @@ const INQUIRY_CATEGORIES: InquiryCategory[] = [
 const CONTACT_FAQS = [
   {
     q: 'How fast are new tool proposals and bug reports reviewed?',
-    a: 'Our engineering team reviews community submissions daily. High-demand engineering calculators and verified mathematical bug fixes are typically developed, tested, and deployed to production within 48 to 72 hours.'
+    a: 'Toolique is maintained by a small team (currently its founder), so there is no guaranteed turnaround. Messages are read as time allows, and confirmed calculation bugs are prioritised over new tool requests.'
   },
   {
     q: 'Can enterprise teams request a custom offline or air-gapped build?',
-    a: 'Yes! Toolique is engineered with zero remote server dependencies. If your corporate intranet or banking lab requires an air-gapped offline package or custom internal calculators, reach out via swamiajinkya2@gmail.com.'
+    a: 'You can ask. Most tools run in the browser without a backend, but some load libraries from a CDN or use the network by design, so an offline package is not available off the shelf. If your organisation needs one, describe your requirements via swamiajinkya2@gmail.com.'
   },
   {
     q: 'Is my email or submitted message logged or shared with third parties?',
-    a: 'Never. In alignment with our strict DPDP Act 2023 and GDPR privacy architecture, your contact submissions are used solely to reply to your inquiry. We never share, sell, or monetize user correspondence.'
+    a: 'This form does not send anything to a Toolique server: it opens your own email app with a pre-filled message, and you choose whether to send it. Emails you send are used only to reply to you and are never sold or shared for marketing. Email itself is handled by your provider and Gmail.'
   },
   {
     q: 'How can I report a mathematical calculation discrepancy in a tool?',
-    a: 'Select the "Bug / Math Discrepancy" category in the contact form above, include the tool name, your input values, and the statutory reference formula (e.g. IS 456:2000, Section 87A of Income Tax Act), and our mathematical engineering team will audit it.'
+    a: 'Select the "Bug / Math Discrepancy" category in the contact form above, include the tool name, your input values, and the statutory reference formula (e.g. IS 456:2000, Section 87A of Income Tax Act), and we will review it.'
   }
 ];
 
@@ -115,15 +115,12 @@ export default function Contact() {
     e.preventDefault();
     if (!name || !email || !message) return;
     
-    // Construct mailto link as fallback backup
+    // There is no backend: the form only builds a pre-filled email for the user's own mail app.
     const mailtoLink = `mailto:swamiajinkya2@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
       `Name: ${name}\nEmail: ${email}\nCategory: ${selectedCategory}\nTool Reference: ${toolUrl || 'N/A'}\n\nMessage:\n${message}`
     )}`;
     
-    // Record submission state
     setSubmitted(true);
-    
-    // Optional client-side trigger
     window.location.href = mailtoLink;
   };
 
@@ -195,7 +192,7 @@ export default function Contact() {
     <div className="max-w-6xl mx-auto space-y-16 text-left py-8 px-4 sm:px-6 animate-fadeIn">
       <SEO
         title="Contact Us | Toolique - Direct Engineering & Tool Proposals"
-        description="Have suggestions for new calculators, found a mathematical discrepancy, or need enterprise DLP clearance? Get in touch directly with our engineering team."
+        description="Have suggestions for new calculators or found a calculation discrepancy? Email Toolique directly with tool proposals and bug reports."
         keywords={[
           'contact toolique',
           'suggest a tool',
@@ -226,7 +223,7 @@ export default function Contact() {
           className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-white/80 dark:bg-zinc-900/80 text-teal-700 dark:text-teal-400 border border-teal-500/30 dark:border-teal-700/40 shadow-xs backdrop-blur-sm"
         >
           <Sparkles className="w-4 h-4 text-teal-500" />
-          <span>Direct Engineering Support • Tool Proposals • 48-Hour Response</span>
+          <span>Bug Reports • Tool Proposals • Feedback</span>
         </motion.div>
 
         <motion.h1
@@ -235,9 +232,9 @@ export default function Contact() {
           transition={{ delay: 0.1 }}
           className="text-3xl sm:text-5xl md:text-6xl font-black text-zinc-900 dark:text-white tracking-tight leading-[1.12]"
         >
-          Connect With Our{' '}
+          Get In{' '}
           <span className="bg-clip-text text-transparent bg-gradient-to-r from-teal-600 via-indigo-600 to-purple-600 dark:from-teal-400 dark:via-indigo-400 dark:to-purple-400">
-            Engineering Team
+            Touch
           </span>
         </motion.h1>
 
@@ -405,10 +402,10 @@ export default function Contact() {
           <div className="py-12 text-center space-y-4 max-w-lg mx-auto bg-emerald-500/5 border border-emerald-500/20 rounded-2xl p-8">
             <CheckCircle2 className="w-14 h-14 text-emerald-500 mx-auto animate-bounce" />
             <h3 className="text-xl font-black text-zinc-900 dark:text-white">
-              Message Prepared & Transmitted!
+              Email Draft Opened. Please Press Send
             </h3>
             <p className="text-xs sm:text-sm text-zinc-650 dark:text-zinc-400 leading-relaxed">
-              Thank you for reaching out. Your default email client was launched. If it did not open automatically, you can email us directly at{' '}
+              Your message has <strong>not been sent yet</strong>. We tried to open your email app with a pre-filled draft; review it and press send there. If no email app opened, you can email us directly at{' '}
               <a href="mailto:swamiajinkya2@gmail.com" className="text-indigo-600 dark:text-indigo-400 font-bold underline">
                 swamiajinkya2@gmail.com
               </a>.
@@ -504,7 +501,7 @@ export default function Contact() {
             <div className="flex items-center justify-between flex-wrap gap-4 pt-2">
               <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 font-medium">
                 <Lock className="w-4 h-4 text-emerald-500" />
-                <span>Zero telemetry tracking • 100% confidential correspondence</span>
+                <span>Opens your email app; nothing is sent until you press send there</span>
               </div>
 
               <button
@@ -512,7 +509,7 @@ export default function Contact() {
                 className="saas-button-primary py-3.5 px-8 text-xs font-black inline-flex items-center gap-2 shadow-md cursor-pointer"
               >
                 <Send className="w-4 h-4" />
-                <span>Submit Message to Engineering</span>
+                <span>Open Email Draft</span>
               </button>
             </div>
           </form>
@@ -529,11 +526,11 @@ export default function Contact() {
             Created by Ajinkya Swami
           </h3>
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed font-medium">
-            Toolique was designed and engineered by Ajinkya Swami, a software architect and FinTech / Systems engineer dedicated to radical open access and zero-knowledge computing.
+            Toolique was designed and engineered by Ajinkya Swami, a software architect and FinTech / Systems engineer dedicated to open access and privacy-first, browser-based tools.
           </p>
           <div className="pt-2">
             <Link
-              to="/about/founder"
+              to="/about-founder"
               className="text-xs font-black text-indigo-600 dark:text-indigo-400 inline-flex items-center gap-1 hover:underline"
             >
               <span>Read Founder Story & Background</span>
@@ -550,7 +547,7 @@ export default function Contact() {
             Why Client-Side Execution Matters
           </h3>
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed font-medium">
-            Curious why your confidential queries, SQL scripts, and financial balances are never uploaded to any remote database? Explore our architectural deep-dive.
+            Curious why most Toolique tools process your queries, SQL scripts and financial figures on your own device instead of a server? Explore our architectural deep-dive.
           </p>
           <div className="pt-2">
             <Link

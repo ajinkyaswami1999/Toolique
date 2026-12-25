@@ -12,41 +12,8 @@ import {
   Lock
 } from 'lucide-react';
 
-// Official UIDAI Verhoeff Dihedral D5 tables
-const VERHOEFF_D = [
-  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-  [1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
-  [2, 3, 4, 0, 1, 7, 8, 9, 5, 6],
-  [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
-  [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
-  [5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
-  [6, 5, 9, 8, 7, 1, 0, 4, 3, 2],
-  [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
-  [8, 7, 6, 5, 9, 3, 2, 1, 0, 4],
-  [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]
-];
-
-const VERHOEFF_P = [
-  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-  [1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
-  [5, 8, 0, 3, 7, 9, 6, 1, 4, 2],
-  [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
-  [9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
-  [4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
-  [2, 7, 9, 3, 8, 0, 6, 4, 1, 5],
-  [7, 0, 4, 6, 9, 1, 3, 2, 5, 8]
-];
-
-function validateVerhoeff(str: string): boolean {
-  let c = 0;
-  const digits = str.split('').map(Number);
-  const len = digits.length;
-  for (let i = 0; i < len; i++) {
-    const digit = digits[len - 1 - i];
-    c = VERHOEFF_D[c][VERHOEFF_P[i % 8][digit]];
-  }
-  return c === 0;
-}
+import ComplianceDisclaimer from '../../../components/compliance/ComplianceDisclaimer';
+import { applyMasks, findIndianPII, maskAadhaar, maskSixteen } from '../piiPatterns';
 
 interface ExposureFinding {
   lineNum: number;
@@ -57,10 +24,11 @@ interface ExposureFinding {
 }
 
 const SAMPLE_LOG_WITH_EXPOSURES = `2024-10-14 10:14:22 [INFO] Processing customer KYC onboarding request ID 982103
-2024-10-14 10:14:23 [DEBUG] Incoming JSON: {"name": "Rahul Sharma", "aadhaar": "234567890128", "phone": "9876543210"}
+2024-10-14 10:14:23 [DEBUG] Incoming JSON: {"name": "Rahul Sharma", "aadhaar": "234567890124", "phone": "9876543210"}
 2024-10-14 10:14:24 [WARN] Internal order sequence: 123456789012 (order reference non-aadhaar)
-2024-10-14 10:14:25 [INFO] Verified secondary user: Priya Patel with document 3456-7890-1237
-2024-10-14 10:14:26 [INFO] Compliant Masked Record: XXXX-XXXX-9912 stored in ADV surrogate table.`;
+2024-10-14 10:14:25 [INFO] Verified secondary user: Priya Patel with document 3456-7890-1238
+2024-10-14 10:14:26 [INFO] Card token for payment: 4111 1111 1111 1111 (not an Aadhaar number)
+2024-10-14 10:14:27 [INFO] Masked Record: XXXX XXXX 9912 stored with ADV reference token.`;
 
 export default function AadhaarDataExposureScanner() {
   const [inputText, setInputText] = useState<string>(SAMPLE_LOG_WITH_EXPOSURES);
@@ -68,53 +36,30 @@ export default function AadhaarDataExposureScanner() {
 
   // Scan and identify exposures
   const scanResult = useMemo(() => {
-    const lines = inputText.split('\n');
     const findings: ExposureFinding[] = [];
     let criticalLeaks = 0;
     let falsePositives = 0;
 
-    const regex = /\b([2-9]\d{3})[\s-]?(\d{4})[\s-]?(\d{4})\b/g;
+    // Shared detector: 16-digit card / VID patterns are matched before 12-digit Aadhaar.
+    const matches = findIndianPII(inputText).filter((m) => m.type === 'aadhaar' || m.type === 'vid');
+    const lineOf = (pos: number) => inputText.slice(0, pos).split('\n').length;
+    const maskOf = (m: (typeof matches)[number]) => (m.type === 'vid' ? maskSixteen(m.digits) : maskAadhaar(m.digits));
 
-    lines.forEach((line, idx) => {
-      let match: RegExpExecArray | null;
-      while ((match = regex.exec(line)) !== null) {
-        const rawMatch = match[0];
-        const cleanDigits = rawMatch.replace(/[\s-]/g, '');
-        const isValid = validateVerhoeff(cleanDigits);
+    for (const m of matches) {
+      const isValid = Boolean(m.checksumValid);
+      if (isValid) criticalLeaks++;
+      else falsePositives++;
+      findings.push({
+        lineNum: lineOf(m.start),
+        rawMatch: m.raw,
+        verhoeffValid: isValid,
+        maskedVersion: maskOf(m),
+        risk: isValid ? 'CRITICAL_LEAK' : 'BENIGN_SEQUENCE'
+      });
+    }
 
-        const last4 = cleanDigits.slice(-4);
-        const maskedVersion = `XXXX-XXXX-${last4}`;
-
-        if (isValid) {
-          criticalLeaks++;
-          findings.push({
-            lineNum: idx + 1,
-            rawMatch,
-            verhoeffValid: true,
-            maskedVersion,
-            risk: 'CRITICAL_LEAK'
-          });
-        } else {
-          falsePositives++;
-          findings.push({
-            lineNum: idx + 1,
-            rawMatch,
-            verhoeffValid: false,
-            maskedVersion,
-            risk: 'BENIGN_SEQUENCE'
-          });
-        }
-      }
-    });
-
-    // Sanitized output text
-    const sanitizedText = inputText.replace(regex, (m) => {
-      const clean = m.replace(/[\s-]/g, '');
-      if (validateVerhoeff(clean)) {
-        return `XXXX-XXXX-${clean.slice(-4)}`;
-      }
-      return m;
-    });
+    // Sanitized output: checksum-valid Aadhaar numbers / VIDs are masked to the last 4 digits.
+    const sanitizedText = applyMasks(inputText, matches.filter((m) => m.checksumValid), maskOf);
 
     return {
       findings,
@@ -125,7 +70,7 @@ export default function AadhaarDataExposureScanner() {
   }, [inputText]);
 
   const handleCopySanitized = () => {
-    navigator.clipboard.writeText(scanResult.sanitizedText);
+    void navigator.clipboard.writeText(scanResult.sanitizedText);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -142,6 +87,7 @@ export default function AadhaarDataExposureScanner() {
 
   return (
     <div className="space-y-8">
+      <ComplianceDisclaimer sources="the Aadhaar Act 2016 (s.29) and UIDAI's Aadhaar Data Vault circular. Checksum matching can produce false positives and false negatives" />
       {/* Top Action Toolbar */}
       <div className="saas-card bg-amber-500/5 dark:bg-amber-500/10 border-amber-500/20 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
@@ -152,7 +98,7 @@ export default function AadhaarDataExposureScanner() {
         </div>
         <div className="flex items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-300 bg-amber-500/10 px-3 py-1.5 rounded-full border border-amber-500/20">
           <ShieldCheck className="w-4 h-4" />
-          <span>Section 42 Aadhaar Act Safe</span>
+          <span>Processed in your browser</span>
         </div>
       </div>
 
@@ -192,7 +138,7 @@ export default function AadhaarDataExposureScanner() {
               </>
             )}
           </div>
-          <span className="text-xs text-slate-500 mt-1 block">UIDAI ADV Mandate</span>
+          <span className="text-xs text-slate-500 mt-1 block">Checksum-valid matches</span>
         </div>
 
         <div className="saas-card p-4 rounded-xl">
@@ -261,11 +207,11 @@ export default function AadhaarDataExposureScanner() {
                     <div className="flex items-center gap-2">
                       {f.risk === 'CRITICAL_LEAK' ? (
                         <span className="text-[11px] font-semibold text-rose-700 dark:text-rose-400 bg-rose-100 dark:bg-rose-950 px-2 py-0.5 rounded">
-                          Verhoeff Checksum Valid (Aadhaar Leak)
+                          Verhoeff checksum valid (likely Aadhaar / VID)
                         </span>
                       ) : (
                         <span className="text-[11px] text-slate-500 bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded">
-                          Checksum Invalid (False Positive)
+                          Checksum invalid (probably not Aadhaar - review)
                         </span>
                       )}
                       <span className="font-mono text-emerald-600">→ {f.maskedVersion}</span>
@@ -317,10 +263,10 @@ export default function AadhaarDataExposureScanner() {
           <div className="saas-card p-4 rounded-xl text-xs space-y-2 text-slate-600 dark:text-slate-400">
             <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
               <Lock className="w-4 h-4 text-amber-600" />
-              Section 42 of Aadhaar Act, 2016 Penalty
+              Aadhaar Act, 2016 consequences
             </div>
             <p>
-              Storing or publishing raw, unencrypted 12-digit Aadhaar numbers in databases, logs, or public websites without an authorized Aadhaar Data Vault carries severe criminal penalties, including imprisonment up to 3 years and substantial financial fines.
+              Section 29(4) bars publishing or displaying Aadhaar numbers publicly, and UIDAI requires requesting entities to store Aadhaar numbers only in an Aadhaar Data Vault. Contraventions can attract civil penalties (s.33A, inserted in 2019) and offences under Chapter VII (including the general penalty in s.42). Verify amounts and applicability with the current text.
             </p>
           </div>
         </div>

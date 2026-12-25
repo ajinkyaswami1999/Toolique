@@ -1,4 +1,5 @@
 import { aboutHighlights } from '../../data/founder';
+import { TOOL_COUNT_LABEL } from '../../data/siteStats';
 import { Quote, Sparkles, Terminal, Code2, ShieldCheck } from 'lucide-react';
 
 export default function About() {
@@ -23,7 +24,7 @@ export default function About() {
             </p>
             
             <p className="text-xs sm:text-sm text-zinc-650 dark:text-zinc-400 leading-relaxed font-normal">
-              Today, I channel that rigor into engineering <strong>Toolique</strong> — a lightning-fast, zero-tracking ecosystem of 250+ tools where every calculation runs completely in the user's browser RAM without sending a single byte of sensitive user data to external servers.
+              Today, I channel that rigor into engineering <strong>Toolique</strong> — a fast, privacy-first collection of {TOOL_COUNT_LABEL} tools where most calculations run entirely in the user's browser, so sensitive inputs are not uploaded to a server.
             </p>
 
             <p className="text-xs sm:text-sm text-zinc-650 dark:text-zinc-400 leading-relaxed font-normal">

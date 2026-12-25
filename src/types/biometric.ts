@@ -54,18 +54,65 @@ export interface BiometricDevice {
   serviceName?: string;
 }
 
+export type RDServiceStatus = 'READY' | 'NOTREADY' | 'USED' | 'UNKNOWN';
+
+/** DeviceInfo attributes as the device reported them. Absent values are undefined. */
+export interface ParsedDeviceInfo {
+  dpId?: string;
+  rdsId?: string;
+  rdsVer?: string;
+  mi?: string;
+  mc?: string;
+  dc?: string;
+  srno?: string;
+  /** Vendor error code from <Param name="error">, e.g. 720 for an unregistered device. */
+  errorCode?: string;
+}
+
+/** Validity data read from the device certificate (mc). The signature is not verified. */
+export interface DeviceCertificateInfo {
+  notBefore: Date;
+  notAfter: Date;
+  subjectCN?: string;
+  issuerCN?: string;
+  expired: boolean;
+  notYetValid: boolean;
+}
+
 export interface DiscoveredRDService {
   port: number;
   protocol: 'http' | 'https';
-  host?: '127.0.0.1' | 'localhost';
+  host: '127.0.0.1' | 'localhost';
   url: string;
-  status: 'READY' | 'NOTREADY' | 'USED' | 'UNKNOWN';
+  status: RDServiceStatus;
   info: string;
   vendorId: string;
   vendorName: string;
   capturePath: string;
   infoPath: string;
   rawXml: string;
+  latencyMs: number;
+  /** DeviceInfo fetched during the scan, when the service answered. */
+  deviceInfo?: ParsedDeviceInfo;
+  deviceInfoRawXml?: string;
+}
+
+/** One request or response line in the live wire log. */
+export interface WireLogEntry {
+  id: number;
+  time: string;
+  direction: 'out' | 'in' | 'err';
+  text: string;
+}
+
+export interface ParsedCaptureResponse {
+  errCode: number;
+  errInfo: string;
+  qScore: number | null;
+  nmPoints: number | null;
+  fCount: number | null;
+  iCount: number | null;
+  deviceInfo: ParsedDeviceInfo | null;
 }
 
 export interface DiagnosticCheck {
@@ -85,7 +132,7 @@ export interface MockScenario {
   id: string;
   label: string;
   description: string;
-  outcomes: Record<DiagnosticCheckId, {
+  outcomes: Partial<Record<DiagnosticCheckId, {
     status: DiagnosticStatus;
     durationMs: number;
     message: string;
@@ -93,7 +140,7 @@ export interface MockScenario {
     recommendation?: string;
     rawPayload?: string;
     logs: string[];
-  }>;
+  }>>;
 }
 
 export interface TroubleshootingGuideItem {
@@ -121,17 +168,15 @@ export interface CaptureResult {
   status: 'success' | 'error';
   errorCode: number;
   errorInfo: string;
-  qScore: number;
-  nmPoints: number;
-  fCount: number;
+  /** Null when the device did not report a quality score. */
+  qScore: number | null;
+  nmPoints: number | null;
+  fCount: number | null;
   durationMs: number;
   rawXml: string;
   timestamp: string;
-  deviceInfo?: {
-    mi: string;
-    rdsId: string;
-    rdsVer: string;
-    srno?: string;
-  };
+  deviceInfo?: ParsedDeviceInfo;
+  /** Set when the device's reported model (mi) does not match the selected model. */
+  modelMismatch?: string;
   isMock: boolean;
 }

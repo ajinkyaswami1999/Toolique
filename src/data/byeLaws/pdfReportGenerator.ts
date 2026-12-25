@@ -167,14 +167,14 @@ export function generateFeasibilityPdf(report: FeasibilityReport): void {
       param: 'Front Setback',
       perm: `Min ${report.developmentControls.setbacks.frontM} m`,
       prop: `${report.developmentControls.setbacks.frontM} m`,
-      status: 'COMPLIANT',
+      status: 'REQUIRED MIN (verify)', // provided = required; not an independent check
       clause: report.developmentControls.setbacks.clause
     },
     {
       param: 'Rear & Side Setbacks',
       perm: `Rear: ${report.developmentControls.setbacks.rearM}m | Sides: ${report.developmentControls.setbacks.leftM}m`,
       prop: `Rear: ${report.developmentControls.setbacks.rearM}m | Sides: ${report.developmentControls.setbacks.leftM}m`,
-      status: 'COMPLIANT',
+      status: 'REQUIRED MIN (verify)', // provided = required; not an independent check
       clause: report.developmentControls.setbacks.clause
     },
     {
@@ -289,7 +289,7 @@ export function generateFeasibilityPdf(report: FeasibilityReport): void {
 
   y += 4;
 
-  // Section 6: Official Audit Trail & Clauses Cited
+  // Section 6: Audit Trail & Clauses Cited (compiled sources; indicative)
   checkPageBreak(40);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
@@ -302,7 +302,7 @@ export function generateFeasibilityPdf(report: FeasibilityReport): void {
   doc.setTextColor(71, 85, 105);
   report.auditTrail.slice(0, 5).forEach(aud => {
     checkPageBreak(8);
-    doc.text(`• [${aud.ruleId}] ${aud.title} — Clause: ${aud.clause} (${aud.sourceDoc}) [Verified: ${aud.lastVerified}]`, margin, y);
+    doc.text(`• [${aud.ruleId}] ${aud.title} — Clause: ${aud.clause} (${aud.sourceDoc}) [Last reviewed: ${aud.lastVerified}]`, margin, y);
     y += 4.5;
   });
 

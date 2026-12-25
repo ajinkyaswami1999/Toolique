@@ -1,54 +1,53 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { RefreshCw, Copy, Check } from 'lucide-react';
+
+/**
+ * Shadow-free rooftop area needed per kWp, including row spacing, walkways and
+ * edge clearance for typical mono-PERC / TOPCon modules (MNRE rooftop guidance:
+ * ~10 m² ≈ 100 sq ft per kWp). The modules themselves cover only ~5 m² per kWp.
+ */
+const ROOF_AREA_M2_PER_KWP = 10;
+const SQFT_PER_M2 = 10.7639;
+const DAYS_PER_MONTH = 30;
 
 export default function SolarPanelCalculator() {
   const [inputType, setInputType] = useState<'consumption' | 'bill'>('consumption');
   const [monthlyConsumption, setMonthlyConsumption] = useState<number>(300); // 300 kWh/units default
   const [monthlyBill, setMonthlyBill] = useState<number>(2000); // ₹2000 default
   const [electricityRate, setElectricityRate] = useState<number>(7); // ₹7/unit standard
-  
+
   const [peakSunHours, setPeakSunHours] = useState<number>(4.5); // 4.5 hours average in India
   const [panelRating, setPanelRating] = useState<number>(400); // 400 Watt panels default
   const [efficiency, setEfficiency] = useState<number>(75); // 75% system efficiency factor
-
-  // Outputs
-  const [systemSizeKw, setSystemSizeKw] = useState<number>(0);
-  const [panelCount, setPanelCount] = useState<number>(0);
-  const [roofAreaSqM, setRoofAreaSqM] = useState<number>(0);
-  const [roofAreaSqFt, setRoofAreaSqFt] = useState<number>(0);
-  const [dailyGeneration, setDailyGeneration] = useState<number>(0);
   const [copied, setCopied] = useState<boolean>(false);
 
-  useEffect(() => {
-    // 1. Determine monthly consumption in kWh
-    let monthlyKwh = monthlyConsumption;
-    if (inputType === 'bill') {
-      monthlyKwh = monthlyBill / electricityRate;
-    }
+  const { systemSizeKw, panelCount, installedKw, roofAreaSqM, roofAreaSqFt, dailyGeneration } = useMemo(() => {
+    const finite = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
+    // 1. Monthly consumption in kWh
+    const monthlyKwh = inputType === 'bill' ? monthlyBill / electricityRate : monthlyConsumption;
+    const dailyKwh = monthlyKwh / DAYS_PER_MONTH;
 
-    // Daily consumption in kWh
-    const dailyKwh = monthlyKwh / 30;
+    // 2. Required PV array size (kWp) = daily kWh / (peak sun hours × performance ratio)
+    const required = finite(dailyKwh / (peakSunHours * (efficiency / 100)));
 
-    // 2. Required PV Solar Array size (kW)
-    // Sized to cover daily consumption considering peak sun hours and loss factors
-    const systemSize = dailyKwh / (peakSunHours * (efficiency / 100));
-    setSystemSizeKw(isNaN(systemSize) || systemSize < 0 ? 0 : systemSize);
+    // 3. Panel count (rounded up) and the actual installed capacity
+    const panels = finite(Math.ceil((required * 1000) / panelRating));
+    const installed = (panels * panelRating) / 1000;
 
-    // 3. Panel count calculation
-    const panels = Math.ceil((systemSize * 1000) / panelRating);
-    setPanelCount(isNaN(panels) || panels < 0 ? 0 : panels);
+    // 4. Roof area based on installed kWp (~10 m² per kWp incl. spacing)
+    const areaM2 = installed * ROOF_AREA_M2_PER_KWP;
 
-    // 4. Roof Area estimation
-    // A standard 400W solar panel is approx 2.0 sq meters (or 21.5 sq ft) including walk space spacing
-    const areaM2 = panels * 2.0;
-    const areaFt2 = areaM2 * 10.7639;
-    setRoofAreaSqM(isNaN(areaM2) ? 0 : areaM2);
-    setRoofAreaSqFt(isNaN(areaFt2) ? 0 : areaFt2);
+    // 5. Expected daily generation of the installed array
+    const dailyGen = installed * peakSunHours * (efficiency / 100);
 
-    // 5. Expected daily generation
-    const dailyGen = systemSize * peakSunHours * (efficiency / 100);
-    setDailyGeneration(isNaN(dailyGen) ? 0 : dailyGen);
-
+    return {
+      systemSizeKw: required,
+      panelCount: panels,
+      installedKw: installed,
+      roofAreaSqM: areaM2,
+      roofAreaSqFt: areaM2 * SQFT_PER_M2,
+      dailyGeneration: finite(dailyGen),
+    };
   }, [inputType, monthlyConsumption, monthlyBill, electricityRate, peakSunHours, panelRating, efficiency]);
 
   const handleCopy = () => {
@@ -60,10 +59,13 @@ Solar Panel Watt Rating: ${panelRating} W
 System Efficiency: ${efficiency}%
 --------------------------------------
 Recommended PV System Size: ${systemSizeKw.toFixed(2)} kW
-Total Solar Panels Required: ${panelCount} Panels
+Total Solar Panels Required: ${panelCount} Panels (${installedKw.toFixed(2)} kWp installed)
 Approximate Roof Space Needed: ${roofAreaSqFt.toFixed(0)} sq ft (${roofAreaSqM.toFixed(1)} m²)
 Estimated Daily Solar Generation: ${dailyGeneration.toFixed(2)} kWh / Units
-Est. Monthly Generation: ${(dailyGeneration * 30).toFixed(0)} kWh`;
+Est. Monthly Generation: ${(dailyGeneration * DAYS_PER_MONTH).toFixed(0)} kWh
+--------------------------------------
+Assumptions: roof area ≈ ${ROOF_AREA_M2_PER_KWP} m² (~100 sq ft) of shadow-free space per kWp incl. spacing;
+generation = kWp × peak sun hours × system efficiency. Indicative estimate — get a site survey from an MNRE-empanelled installer.`;
 
     navigator.clipboard.writeText(summary).then(() => {
       setCopied(true);
@@ -252,7 +254,20 @@ Est. Monthly Generation: ${(dailyGeneration * 30).toFixed(0)} kWh`;
                 {roofAreaSqM.toFixed(1)} m²
               </span>
             </div>
+            <div className="flex justify-between text-zinc-650 dark:text-zinc-400">
+              <span>Installed Capacity ({panelCount} × {panelRating} W):</span>
+              <span className="font-bold text-zinc-800 dark:text-zinc-200">
+                {installedKw.toFixed(2)} kWp
+              </span>
+            </div>
           </div>
+
+          <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400 border-t border-zinc-100 dark:border-zinc-850 pt-3">
+            Assumptions: ~{ROOF_AREA_M2_PER_KWP} m² (≈100 sq ft) of shadow-free roof per kWp including row spacing and
+            walkways (modules alone cover ~5 m²/kWp); {DAYS_PER_MONTH}-day month; generation = kWp × peak sun hours ×
+            system efficiency. Indicative only — actual yield depends on tilt, orientation, shading and local irradiance.
+            Get a site survey from an MNRE-empanelled installer.
+          </p>
         </div>
       </div>
     </div>

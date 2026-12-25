@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import ComplianceDisclaimer from '../../components/compliance/ComplianceDisclaimer';
 import {
   ShieldCheck,
   AlertTriangle,
@@ -24,8 +25,8 @@ const DPDP_QUESTIONS: AssessmentQuestion[] = [
   {
     id: 'notice',
     pillar: 'Notice & Consent',
-    title: 'Itemized & Bilingual Consent Notice (Section 5)',
-    description: 'Do you give users an itemized notice in clear language (and in English + scheduled Indian languages) specifying data collected, exact purpose, and withdrawal mechanism before seeking consent?',
+    title: 'Itemised Consent Notice (Section 5)',
+    description: 'Do you give users an itemised notice in clear and plain language, available in English or any Eighth Schedule language (s.5(3)), describing the personal data and purpose, how to withdraw consent / seek grievance redressal, and how to complain to the Board?',
     section: 'Sec 5(1)',
     weight: 15
   },
@@ -72,17 +73,17 @@ const DPDP_QUESTIONS: AssessmentQuestion[] = [
   {
     id: 'grievance',
     pillar: 'Grievance Redressal',
-    title: 'Data Principal Grievance Officer & Redressal (Section 8(10))',
-    description: 'Have you published the contact details of a Grievance Officer on your website/app with a defined redressal timeline for user complaints?',
+    title: 'Grievance Redressal Mechanism (Section 8(9)-(10))',
+    description: 'Have you published the business contact information of your DPO or a person able to answer queries, and set up a grievance mechanism that responds within the period you publish (not exceeding 90 days under Rule 14)?',
     section: 'Sec 8(10)',
     weight: 10
   },
   {
     id: 'rights',
     pillar: 'Principal Rights',
-    title: 'Rights to Access, Correction & Erasure (Sections 11–13)',
+    title: 'Rights to Access, Correction, Erasure & Nomination (Sections 11–14)',
     description: 'Can users easily request a summary of personal data, nominate an individual in event of death/incapacity, and correct or erase their profile information?',
-    section: 'Sec 11-13',
+    section: 'Sec 11-14',
     weight: 5
   }
 ];
@@ -132,7 +133,7 @@ export default function DPDPReadinessEvaluator() {
     let color = 'rose';
 
     if (finalScore >= 80) {
-      level = 'Low Risk (Audit Ready)';
+      level = 'Lower Risk (self-assessed)';
       color = 'emerald';
     } else if (finalScore >= 55) {
       level = 'Moderate Risk (Gaps Identified)';
@@ -148,10 +149,10 @@ export default function DPDPReadinessEvaluator() {
     };
   }, [answers]);
 
-  // Significant Data Fiduciary (SDF) Assessment (Section 10)
+  // Significant Data Fiduciary indicators (Section 10). Only the Central Government notifies SDFs.
   const isLikelySDF = useMemo(() => {
-    return userVolume === 'high' || (userVolume === 'medium' && processesSensitiveData);
-  }, [userVolume, processesSensitiveData]);
+    return userVolume === 'high' || (userVolume === 'medium' && (processesSensitiveData || involvesChildren));
+  }, [userVolume, processesSensitiveData, involvesChildren]);
 
   // Statutory Penalty Calculator (Section 33 & Schedule)
   const statutoryPenaltyEstimate = useMemo(() => {
@@ -178,8 +179,8 @@ export default function DPDPReadinessEvaluator() {
       default:
         return {
           max: '₹50 Crores',
-          section: 'Section 33 read with Schedule (Item 5)',
-          desc: 'General non-compliance with statutory provisions of the DPDP Act or directions of the Data Protection Board.'
+          section: 'Section 33 read with Schedule (Item 7, residual)',
+          desc: 'Breach of any other provision of the DPDP Act or the rules made under it.'
         };
     }
   }, [breachSeverityEstimate]);
@@ -189,46 +190,47 @@ export default function DPDPReadinessEvaluator() {
   };
 
   const handleCopy = (text: string, key: string) => {
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
   const generatedNoticeText = useMemo(() => {
-    return `STATUTORY NOTICE UNDER SECTION 5(1) OF THE DIGITAL PERSONAL DATA PROTECTION ACT, 2023 (DPDP ACT)
+    return `DRAFT NOTICE UNDER SECTION 5(1) OF THE DIGITAL PERSONAL DATA PROTECTION ACT, 2023 (read with Rule 3, DPDP Rules, 2025)
 
 1. DATA FIDUCIARY IDENTIFICATION:
 This notice is issued by ${companyName} ("Data Fiduciary") to inform you ("Data Principal") regarding the collection, processing, and storage of your personal data.
 
 2. SPECIFIC PERSONAL DATA COLLECTED:
-Under Section 5(1)(i), we collect the following limited personal data elements:
+Under Section 5(1)(i), we describe the personal data we seek and the purpose of processing:
 ${dataPoints}
 
 3. SPECIFIC PURPOSE OF PROCESSING:
-Under Section 5(1)(ii), your personal data will be processed solely for the lawful and specified purpose of:
+Your personal data will be processed for the following specified purpose(s):
 ${purposeList}
 
 4. DATA PRINCIPAL RIGHTS & CONSENT WITHDRAWAL:
-Under Section 6(4) of the DPDP Act, you possess the unconditional right to withdraw your consent at any time through our settings portal. Withdrawal of consent shall not affect the lawfulness of processing based on consent before its withdrawal.
+Under Section 6(4), you may withdraw your consent at any time, with ease comparable to giving it (Section 5(1)(ii)). Withdrawal does not affect the legality of processing based on consent before its withdrawal (Section 6(5)). You also have rights to access (Section 11), correction and erasure (Section 12), grievance redressal (Section 13) and nomination (Section 14).
 
 5. GRIEVANCE REDRESSAL & DATA PROTECTION OFFICER (DPO):
-If you have any questions, wish to exercise your rights under Sections 11–13, or wish to file a grievance, contact our Data Protection Officer at:
+If you have any questions, wish to exercise your rights under Sections 11–14, or wish to file a grievance, contact us at:
 Email: ${dpoEmail}
 Official Address: Regulatory Compliance Cell, ${companyName}
 
 6. APPEAL TO THE DATA PROTECTION BOARD OF INDIA:
-If your grievance is not resolved to your satisfaction within statutory timelines, you have the right to file an official complaint before the Data Protection Board of India (DPB).`;
+After exhausting our grievance redressal mechanism, you may make a complaint to the Data Protection Board of India in the manner specified by the Board (Sections 5(1)(iii) and 13(3)).`;
   }, [companyName, dataPoints, purposeList, dpoEmail]);
 
   return (
     <div className="space-y-8 text-left">
+      <ComplianceDisclaimer sources="the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025" />
       {/* Overview Metric Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Compliance Score Card */}
         <div className="saas-card p-6 space-y-3 relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black uppercase tracking-wider text-zinc-400">
-              DPDP Compliance Score
+              Self-Assessment Score
             </span>
             <span className={`px-2.5 py-0.5 rounded-full text-xs font-black ${
               riskColor === 'emerald'
@@ -245,7 +247,7 @@ If your grievance is not resolved to your satisfaction within statutory timeline
               {score}%
             </span>
             <span className="text-xs text-zinc-500 font-bold">
-              ({compliantCount} of {totalCount} Controls Met)
+              ({compliantCount} of {totalCount} controls self-reported)
             </span>
           </div>
           <div className="w-full bg-zinc-100 dark:bg-zinc-800 h-2.5 rounded-full overflow-hidden">
@@ -267,12 +269,12 @@ If your grievance is not resolved to your satisfaction within statutory timeline
             <Building className="w-4 h-4 text-indigo-500" />
           </div>
           <div className="text-xl font-black text-zinc-900 dark:text-white">
-            {isLikelySDF ? 'Significant Data Fiduciary (SDF)' : 'Standard Data Fiduciary'}
+            {isLikelySDF ? 'Factors suggesting possible SDF notification' : 'Few SDF factors indicated'}
           </div>
           <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
             {isLikelySDF
-              ? 'Triggered Section 10 obligations: Mandatory DPO based in India, statutory independent audits, and algorithmic DPIA.'
-              : 'Standard statutory fiduciary duties apply under Sections 5–8 (notice, purpose limitation, and breach intimation).'}
+              ? 'Only the Central Government can notify an SDF (s.10(1)). If notified, s.10(2) applies: DPO based in India, independent data auditor, periodic DPIA and audit (annually under Rule 13).'
+              : 'General Data Fiduciary duties apply under Sections 5–8 (notice, consent, safeguards, breach intimation). SDF status depends on Central Government notification.'}
           </p>
         </div>
 
@@ -301,7 +303,7 @@ If your grievance is not resolved to your satisfaction within statutory timeline
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800">
               <h2 className="text-sm font-black uppercase tracking-wider text-zinc-900 dark:text-white flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-indigo-500" />
-                <span>DPDP Act 2023 Statutory Controls Audit</span>
+                <span>DPDP Act 2023 Controls Self-Assessment</span>
               </h2>
               <span className="text-[10px] font-mono text-zinc-400">8 Key Obligations</span>
             </div>
@@ -377,7 +379,7 @@ If your grievance is not resolved to your satisfaction within statutory timeline
           <div className="saas-card p-6 space-y-5">
             <h2 className="text-sm font-black uppercase tracking-wider text-zinc-900 dark:text-white flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800">
               <Building className="w-4 h-4 text-emerald-500" />
-              <span>SDF Classification Parameters</span>
+              <span>SDF Factor Indicators</span>
             </h2>
 
             <div className="space-y-4">
@@ -394,7 +396,7 @@ If your grievance is not resolved to your satisfaction within statutory timeline
                     <button
                       key={lvl.id}
                       type="button"
-                      onClick={() => setUserVolume(lvl.id as any)}
+                      onClick={() => setUserVolume(lvl.id as 'low' | 'medium' | 'high')}
                       className={`p-2 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${
                         userVolume === lvl.id
                           ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 shadow-xs'
@@ -432,10 +434,10 @@ If your grievance is not resolved to your satisfaction within statutory timeline
                 <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-800 dark:text-amber-300 space-y-1">
                   <span className="font-bold flex items-center gap-1.5">
                     <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                    Section 10 SDF Triggers Active
+                    Factors suggesting possible SDF notification
                   </span>
                   <p className="text-[11px] leading-relaxed">
-                    Under DPDP guidelines, high-volume entities processing sensitive data face mandatory resident DPO appointment, annual statutory data audits, and algorithmic DPIA filings.
+                    Volume and sensitivity of personal data are among the s.10(1) factors. Only a Central Government notification makes an entity an SDF; if notified, it must appoint an India-based DPO, an independent data auditor, and carry out an annual DPIA and audit (Rule 13).
                   </p>
                 </div>
               )}
@@ -455,13 +457,13 @@ If your grievance is not resolved to your satisfaction within statutory timeline
               </label>
               <select
                 value={breachSeverityEstimate}
-                onChange={(e) => setBreachSeverityEstimate(e.target.value as any)}
+                onChange={(e) => setBreachSeverityEstimate(e.target.value as 'safeguard_failure' | 'breach_unreported' | 'children_violation' | 'minor')}
                 className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-bold text-zinc-900 dark:text-white focus:outline-none focus:border-indigo-500"
               >
                 <option value="safeguard_failure">Failure to take reasonable security safeguards (Max ₹250 Cr)</option>
                 <option value="breach_unreported">Failure to intimate breach to DPB & Principals (Max ₹200 Cr)</option>
                 <option value="children_violation">Breach of obligations regarding children's data (Max ₹200 Cr)</option>
-                <option value="minor">General statutory non-compliance (Max ₹50 Cr)</option>
+                <option value="minor">Any other provision of the Act or rules - Item 7 (Max ₹50 Cr)</option>
               </select>
 
               <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 text-xs space-y-1">
@@ -484,10 +486,10 @@ If your grievance is not resolved to your satisfaction within statutory timeline
           <div>
             <h2 className="text-sm font-black uppercase tracking-wider text-zinc-900 dark:text-white flex items-center gap-2">
               <FileText className="w-4 h-4 text-indigo-500" />
-              <span>Section 5 Statutory Consent Notice Studio</span>
+              <span>Section 5 Consent Notice Draft</span>
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5">
-              Generate statutory itemized notices required by Section 5 of the DPDP Act 2023 before obtaining consent.
+              Draft an itemised notice for Section 5 of the DPDP Act 2023 and Rule 3. Review with counsel before use.
             </p>
           </div>
 

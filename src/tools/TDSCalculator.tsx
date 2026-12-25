@@ -1,101 +1,33 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Calculator, Copy, Check, AlertTriangle } from 'lucide-react';
-
-interface SectionDetail {
-  code: string;
-  name: string;
-  rates: {
-    individual: number;
-    company: number;
-  };
-  threshold: number;
-  description: string;
-}
+import { TDS_RULES, TDS_FY_LABEL, computeTds, type TdsSection } from '../utils/tax/tds';
 
 export default function TDSCalculator() {
   const [grossAmount, setGrossAmount] = useState<number>(100000);
-  const [section, setSection] = useState<string>('194J-Prof');
+  const [aggregateBefore, setAggregateBefore] = useState<number>(0);
+  const [section, setSection] = useState<TdsSection>('194J-Prof');
   const [payeeType, setPayeeType] = useState<'individual' | 'company'>('individual');
+  const [panAvailable, setPanAvailable] = useState<boolean>(true);
   const [copied, setCopied] = useState<boolean>(false);
 
-  const [results, setResults] = useState({
-    tdsRate: 0,
-    tdsAmount: 0,
-    netPayable: 0,
-    isBelowThreshold: false,
-  });
+  const sections = TDS_RULES;
+  const rule = sections[section];
+  const isMonthly = rule.monthlyThreshold !== undefined;
 
-  const sections: Record<string, SectionDetail> = {
-    '194C': {
-      code: '194C',
-      name: 'Contractors / Sub-Contractors',
-      rates: { individual: 1, company: 2 },
-      threshold: 30000, // single invoice threshold, or 100k annual
-      description: 'Payments to contractors for work, advertising, broadcasting, carriage of goods, catering, etc.',
-    },
-    '194J-Prof': {
-      code: '194J',
-      name: 'Professional Fees / Royalty',
-      rates: { individual: 10, company: 10 },
-      threshold: 30000,
-      description: 'Fees for professional services, royalty, non-compete fees, director compensation.',
-    },
-    '194J-Tech': {
-      code: '194J',
-      name: 'Technical Services / Call Centre',
-      rates: { individual: 2, company: 2 },
-      threshold: 30000,
-      description: 'Fees for technical services, call centre operations, royalty (in some categories).',
-    },
-    '194I-Rent': {
-      code: '194I',
-      name: 'Rent on Land & Building',
-      rates: { individual: 10, company: 10 },
-      threshold: 240000,
-      description: 'Rent paid for use of land, building (including factory), or furniture/fittings.',
-    },
-    '194I-Mach': {
-      code: '194I',
-      name: 'Rent on Plant & Machinery',
-      rates: { individual: 2, company: 2 },
-      threshold: 240000,
-      description: 'Rent paid for use of plant, machinery, or equipment.',
-    },
-    '194H': {
-      code: '194H',
-      name: 'Commission or Brokerage',
-      rates: { individual: 5, company: 5 },
-      threshold: 15000,
-      description: 'Payments for commission or brokerage on products/services (excluding insurance).',
-    }
-  };
-
-  useEffect(() => {
-    const selectedSec = sections[section];
-    if (!selectedSec) return;
-
-    const rate = payeeType === 'individual' ? selectedSec.rates.individual : selectedSec.rates.company;
-    const isBelow = grossAmount < selectedSec.threshold;
-
-    // Technically in India, if below threshold, TDS is 0
-    const tdsAmount = isBelow ? 0 : (grossAmount * rate) / 100;
-    const netPayable = grossAmount - tdsAmount;
-
-    setResults({
-      tdsRate: rate,
-      tdsAmount: Number(tdsAmount.toFixed(2)),
-      netPayable: Number(netPayable.toFixed(2)),
-      isBelowThreshold: isBelow,
-    });
-  }, [grossAmount, section, payeeType]);
+  const results = useMemo(
+    () => computeTds(grossAmount, section, payeeType, panAvailable, isMonthly ? 0 : aggregateBefore),
+    [grossAmount, section, payeeType, panAvailable, aggregateBefore, isMonthly]
+  );
 
   const copyResults = () => {
-    const selectedSec = sections[section];
-    const text = `TDS Calculation Report (Toolique)
+    const selectedSec = rule;
+    const text = `TDS Calculation Report (Toolique) — ${TDS_FY_LABEL} rates
 ----------------------------------------
 Selected Section : Sec ${selectedSec.code} - ${selectedSec.name}
 Payee Category   : ${payeeType === 'individual' ? 'Individual / HUF' : 'Company / Partnership Firm'}
+PAN Furnished    : ${panAvailable ? 'Yes' : 'No (s.206AA: 20%)'}
 Gross Amount     : ₹${grossAmount.toLocaleString('en-IN')}
+Threshold        : ${selectedSec.thresholdLabel}
 ----------------------------------------
 TDS Rate Applied : ${results.tdsRate}% ${results.isBelowThreshold ? '(Threshold not met)' : ''}
 Calculated TDS   : ₹${results.tdsAmount.toLocaleString('en-IN')}
@@ -116,7 +48,7 @@ Net Payable      : ₹${results.netPayable.toLocaleString('en-IN')}
         {/* Gross Invoice Amount */}
         <div>
           <label className="block text-sm font-semibold text-slate-600 dark:text-slate-350 mb-2">
-            Gross Invoice Amount (₹)
+            {isMonthly ? 'Monthly Rent (₹)' : 'Gross Invoice Amount (₹)'}
           </label>
           <div className="relative">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 font-bold">₹</span>
@@ -137,7 +69,7 @@ Net Payable      : ₹${results.netPayable.toLocaleString('en-IN')}
           </label>
           <select
             value={section}
-            onChange={(e) => setSection(e.target.value)}
+            onChange={(e) => setSection(e.target.value as TdsSection)}
             className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-teal-500 bg-transparent text-slate-800 dark:text-white font-medium text-sm"
           >
             {Object.entries(sections).map(([key, value]) => (
@@ -147,9 +79,33 @@ Net Payable      : ₹${results.netPayable.toLocaleString('en-IN')}
             ))}
           </select>
           <p className="text-[11px] text-slate-500 dark:text-slate-450 mt-1.5 leading-normal italic">
-            {sections[section]?.description}
+            {rule.description} Threshold: {rule.thresholdLabel}.
           </p>
         </div>
+
+        {!isMonthly && (
+          <div>
+            <label className="block text-sm font-semibold text-slate-600 dark:text-slate-350 mb-2">
+              Already Paid to This Payee Earlier in the FY (₹)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={aggregateBefore}
+              onChange={(e) => setAggregateBefore(Math.max(0, Number(e.target.value)))}
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-teal-500 bg-transparent text-slate-800 dark:text-white font-medium text-sm"
+            />
+            <p className="text-[11px] text-slate-500 dark:text-slate-450 mt-1.5 leading-normal">
+              Annual thresholds apply to the aggregate paid in the financial year. Once crossed, TDS may also be due on
+              earlier payments.
+            </p>
+          </div>
+        )}
+
+        <label className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-350">
+          <input type="checkbox" checked={panAvailable} onChange={(e) => setPanAvailable(e.target.checked)} />
+          Payee has furnished PAN (otherwise 20% u/s 206AA)
+        </label>
 
         {/* Payee Type */}
         <div>
@@ -179,6 +135,11 @@ Net Payable      : ₹${results.netPayable.toLocaleString('en-IN')}
             </button>
           </div>
         </div>
+
+        <p className="text-[10px] text-slate-400 dark:text-slate-500 leading-relaxed">
+          Rates and thresholds as per {TDS_FY_LABEL} (Finance Act 2025). From 1 Apr 2026 TDS falls under section 393 of the
+          Income-tax Act 2025 — verify current rates on incometaxindia.gov.in.
+        </p>
       </div>
 
       {/* Results Section */}
@@ -216,7 +177,7 @@ Net Payable      : ₹${results.netPayable.toLocaleString('en-IN')}
               <div>
                 <div className="font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wide">Below Mandatory Threshold</div>
                 <div className="mt-0.5">
-                  The invoice value ₹{grossAmount.toLocaleString('en-IN')} is below the mandatory TDS threshold (Sec {sections[section]?.code} limit: ₹{sections[section]?.threshold.toLocaleString('en-IN')}). TDS is not required to be deducted under tax laws unless cumulative annual payments exceed thresholds.
+                  ₹{grossAmount.toLocaleString('en-IN')} does not exceed the TDS threshold for Sec {rule.code} ({rule.thresholdLabel}). No TDS is required unless the threshold is crossed later in the financial year.
                 </div>
               </div>
             </div>

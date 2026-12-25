@@ -25,36 +25,103 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
-import { toolsList } from '../data/tools';
+import { searchTools as toolsList } from '../data/tools/searchIndex';
+import { TOOL_COUNT_LABEL } from '../data/siteStats';
 import { workflows } from '../data/workflows';
 import { academyCategories } from '../features/academy/data/categories';
 import { getToolCanonicalPath } from '../utils/canonicalRouting';
 import LucideIcon from '../components/LucideIcon';
-import { 
-  getFavoritesFromDB, 
-  saveFavoritesToDB,
+import {
+  getFavoritesFromDB,
   getNoteFromDB,
   saveNoteToDB,
   getRecentlyUsedToolsFromDB,
-  clearRecentlyUsedToolsFromDB,
   formatRelativeTime
 } from '../utils/indexedDB';
-import type { RecentToolItem } from '../utils/indexedDB';
+import { useFavorites } from '../hooks/useFavorites';
+import { useRecentTools } from '../hooks/useRecentTools';
+
+const ACADEMY_PROGRESS_KEY = 'toolique_academy_progress';
+
+function toNonNegativeInt(value: unknown): number | undefined {
+  const n = typeof value === 'string' ? Number(value) : value;
+  return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.floor(n) : undefined;
+}
+
+const DEFAULT_WORKSPACE_NAME = 'Developer & Creator Workspace';
+
+function readUserName(): string {
+  try {
+    const saved = localStorage.getItem('toolique_user_name');
+    return saved && saved.trim() ? saved.trim() : DEFAULT_WORKSPACE_NAME;
+  } catch {
+    return DEFAULT_WORKSPACE_NAME;
+  }
+}
+
+function measureLocalStorageKB(): number {
+  try {
+    let totalBytes = 0;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key) continue;
+      totalBytes += ((localStorage.getItem(key) || '').length + key.length) * 2;
+    }
+    return Math.round(totalBytes / 1024);
+  } catch {
+    return 0;
+  }
+}
+
+interface AcademySummary {
+  xp: number;
+  level: number;
+  streak: number;
+  longestStreak: number;
+  completedQuestions: string[];
+}
+
+function summarizeAcademy(progress: Record<string, unknown>): AcademySummary {
+  const xp = toNonNegativeInt(progress.xp) ?? 0;
+  return {
+    xp,
+    level: toNonNegativeInt(progress.level) || Math.floor(xp / 100) + 1,
+    streak: toNonNegativeInt(progress.streak) ?? 0,
+    longestStreak: toNonNegativeInt(progress.longestStreak) ?? 0,
+    completedQuestions: Array.isArray(progress.completedQuestions)
+      ? progress.completedQuestions.filter((q): q is string => typeof q === 'string')
+      : [],
+  };
+}
+
+function readAcademyProgress(): Record<string, unknown> {
+  try {
+    const raw = localStorage.getItem(ACADEMY_PROGRESS_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
 
 type DashboardTab = 'favorites' | 'recent' | 'workflows' | 'academy' | 'scratchpad' | 'storage';
 
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<DashboardTab>('favorites');
-  const [streak, setStreak] = useState<number>(1);
-  const [longestStreak, setLongestStreak] = useState<number>(1);
-  const [xp, setXp] = useState<number>(120);
-  const [level, setLevel] = useState<number>(1);
-  const [completedQuestions, setCompletedQuestions] = useState<string[]>([]);
-  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  // Academy progress & streak: only real values recorded by the Academy
+  // (no invented defaults). Missing data shows an honest empty state.
+  const [initialAcademy] = useState<AcademySummary>(() => summarizeAcademy(readAcademyProgress()));
+  const [streak, setStreak] = useState<number>(initialAcademy.streak);
+  const [longestStreak, setLongestStreak] = useState<number>(initialAcademy.longestStreak);
+  const [xp, setXp] = useState<number>(initialAcademy.xp);
+  const [level, setLevel] = useState<number>(initialAcademy.level);
+  const [completedQuestions, setCompletedQuestions] = useState<string[]>(initialAcademy.completedQuestions);
+  // Favorites & recent history come from the shared store (single source of truth)
+  const { favoriteIds, toggleFavorite: toggleFavoriteId, setFavoriteIds } = useFavorites();
   const [favSearchQuery, setFavSearchQuery] = useState<string>('');
   
   // Recently Used Tools
-  const [recentTools, setRecentTools] = useState<RecentToolItem[]>([]);
+  const { recentTools, setRecentTools, clearRecentTools } = useRecentTools();
   const [recentSearchQuery, setRecentSearchQuery] = useState<string>('');
 
   // Scratchpad
@@ -64,138 +131,51 @@ export default function Dashboard() {
   const [isMonospace, setIsMonospace] = useState<boolean>(false);
 
   // Storage Stats
-  const [storageSizeKB, setStorageSizeKB] = useState<number>(0);
+  const [storageSizeKB, setStorageSizeKB] = useState<number>(() => measureLocalStorageKB());
 
   // Custom Workspace Name
-  const [userName, setUserName] = useState<string>('Developer & Creator Workspace');
+  const [userName, setUserName] = useState<string>(() => readUserName());
   const [isEditingName, setIsEditingName] = useState<boolean>(false);
   const [tempName, setTempName] = useState<string>('');
 
-  // Load profile state on mount
-  useEffect(() => {
-    loadAllData();
-
-    // Listen for global favorites update from FAB or Tool Cards
-    const handleFavUpdate = () => {
-      loadFavorites();
-    };
-
-    // Listen for recent tools updates
-    const handleRecentUpdate = () => {
-      loadRecentTools();
-    };
-
-    window.addEventListener('toolique_favorites_updated', handleFavUpdate);
-    window.addEventListener('toolique_recent_updated', handleRecentUpdate);
-
-    return () => {
-      window.removeEventListener('toolique_favorites_updated', handleFavUpdate);
-      window.removeEventListener('toolique_recent_updated', handleRecentUpdate);
-    };
-  }, []);
-
-  const loadAllData = async () => {
-    try {
-      // 0. Custom Workspace Name
-      const savedName = localStorage.getItem('toolique_user_name');
-      if (savedName && savedName.trim()) {
-        setUserName(savedName.trim());
-      }
-
-      // 1. Academy Progress & Streaks
-      const academyRaw = localStorage.getItem('toolique_academy_progress');
-      if (academyRaw) {
-        const parsed = JSON.parse(academyRaw);
-        setXp(parsed.xp || 120);
-        setLevel(parsed.level || Math.max(1, Math.floor((parsed.xp || 120) / 100) + 1));
-        setStreak(parsed.streak || parseInt(localStorage.getItem('toolique_daily_streak') || '1'));
-        setLongestStreak(parsed.longestStreak || 1);
-        setCompletedQuestions(parsed.completedQuestions || []);
-      } else {
-        const legacyStreak = parseInt(localStorage.getItem('toolique_daily_streak') || '1');
-        const legacyXp = parseInt(localStorage.getItem('toolique_academy_xp') || '120');
-        setStreak(legacyStreak);
-        setLongestStreak(legacyStreak);
-        setXp(legacyXp);
-        setLevel(Math.max(1, Math.floor(legacyXp / 100) + 1));
-      }
-
-      // 2. Favorites
-      await loadFavorites();
-
-      // 3. Recently Used Tools
-      await loadRecentTools();
-
-      // 4. Scratchpad Notes from IndexedDB / localStorage
-      const savedNote = await getNoteFromDB('main_scratchpad');
-      if (savedNote !== null) {
-        setNotes(savedNote);
-      } else {
-        const legacyNote = localStorage.getItem('toolique_user_notes') || '';
-        setNotes(legacyNote);
-      }
-
-      // 5. Calculate Storage Size
-      calculateStorageUsage();
-    } catch (err) {
-      console.error('Error loading dashboard data:', err);
-    }
-  };
-
-  const loadFavorites = async () => {
-    try {
-      const favs = await getFavoritesFromDB();
-      if (favs && favs.length > 0) {
-        setFavoriteIds(favs);
-      } else {
-        const defaults = ['GSTCalculator', 'SIPCalculator', 'SQLFormatter', 'JSONFormatter', 'ApiTester'];
-        setFavoriteIds(defaults);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const loadRecentTools = async () => {
-    try {
-      const recent = await getRecentlyUsedToolsFromDB();
-      setRecentTools(recent);
-    } catch (e) {
-      console.error('Error loading recent tools:', e);
-    }
+  const applyAcademyProgress = (progress: Record<string, unknown>) => {
+    const summary = summarizeAcademy(progress);
+    setXp(summary.xp);
+    setLevel(summary.level);
+    setStreak(summary.streak);
+    setLongestStreak(summary.longestStreak);
+    setCompletedQuestions(summary.completedQuestions);
   };
 
   const calculateStorageUsage = () => {
-    try {
-      let totalBytes = 0;
-      for (const key in localStorage) {
-        if (localStorage.hasOwnProperty(key)) {
-          totalBytes += (localStorage[key].length + key.length) * 2;
-        }
-      }
-      setStorageSizeKB(Math.round(totalBytes / 1024));
-    } catch {
-      setStorageSizeKB(12);
-    }
+    setStorageSizeKB(measureLocalStorageKB());
   };
 
+  // Async part of the initial load (sync values use lazy state initialisers)
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      // One-time migration of any legacy IndexedDB-only favorites / history
+      await Promise.all([getFavoritesFromDB(), getRecentlyUsedToolsFromDB()]);
+      const savedNote = await getNoteFromDB('main_scratchpad');
+      if (cancelled) return;
+      setNotes(savedNote ?? (localStorage.getItem('toolique_user_notes') || ''));
+      setStorageSizeKB(measureLocalStorageKB());
+    })().catch((err) => console.error('Error loading dashboard data:', err));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Toggle Favorite
-  const toggleFavorite = async (toolId: string) => {
-    let updated: string[];
-    if (favoriteIds.includes(toolId)) {
-      updated = favoriteIds.filter((id) => id !== toolId);
-    } else {
-      updated = [...favoriteIds, toolId];
-    }
-    setFavoriteIds(updated);
-    await saveFavoritesToDB(updated);
+  const toggleFavorite = (toolId: string) => {
+    toggleFavoriteId(toolId);
   };
 
   // Clear Recent History
   const handleClearRecentHistory = async () => {
     if (window.confirm('Clear your recently used tools history?')) {
-      await clearRecentlyUsedToolsFromDB();
-      setRecentTools([]);
+      await clearRecentTools();
     }
   };
 
@@ -204,7 +184,9 @@ export default function Dashboard() {
     await saveNoteToDB('main_scratchpad', notes);
     try {
       localStorage.setItem('toolique_user_notes', notes);
-    } catch {}
+    } catch {
+      // storage unavailable: IndexedDB copy above still saved
+    }
     setIsSaved(true);
     setTimeout(() => setIsSaved(false), 2000);
     calculateStorageUsage();
@@ -237,19 +219,19 @@ export default function Dashboard() {
       localStorage.removeItem('toolique_academy_xp');
       localStorage.removeItem('toolique_academy_progress');
       localStorage.removeItem('toolique_user_notes');
-      localStorage.removeItem('toolique_favorites');
-      localStorage.removeItem('toolique_note_main_scratchpad');
-      localStorage.removeItem('toolique_recent_history');
       localStorage.removeItem('toolique_user_name');
-      
-      setUserName('Developer & Creator Workspace');
-      setStreak(1);
-      setLongestStreak(1);
+      // Go through the shared stores so every widget and the IndexedDB mirror update
+      setFavoriteIds([]);
+      setRecentTools([]);
+      void saveNoteToDB('main_scratchpad', '');
+      localStorage.removeItem('toolique_note_main_scratchpad');
+
+      setUserName(DEFAULT_WORKSPACE_NAME);
+      setStreak(0);
+      setLongestStreak(0);
       setXp(0);
       setLevel(1);
       setNotes('');
-      setFavoriteIds([]);
-      setRecentTools([]);
       setCompletedQuestions([]);
       calculateStorageUsage();
     }
@@ -263,7 +245,7 @@ export default function Dashboard() {
 
   const handleSaveName = () => {
     const trimmed = tempName.trim();
-    const finalName = trimmed || 'Developer & Creator Workspace';
+    const finalName = trimmed || DEFAULT_WORKSPACE_NAME;
     setUserName(finalName);
     localStorage.setItem('toolique_user_name', finalName);
     setIsEditingName(false);
@@ -275,7 +257,7 @@ export default function Dashboard() {
   };
 
   const handleResetName = () => {
-    const defaultName = 'Developer & Creator Workspace';
+    const defaultName = DEFAULT_WORKSPACE_NAME;
     setUserName(defaultName);
     localStorage.removeItem('toolique_user_name');
     setIsEditingName(false);
@@ -307,57 +289,73 @@ export default function Dashboard() {
     URL.revokeObjectURL(url);
   };
 
-  // Import Profile Backup
+  // Import Profile Backup: validates the file and actually applies every section
   const importProfile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
     reader.onload = async (event) => {
       try {
-        const data = JSON.parse(event.target?.result as string);
-        if (data.userName) {
-          localStorage.setItem('toolique_user_name', data.userName);
-          setUserName(data.userName);
+        const data: unknown = JSON.parse(String(event.target?.result ?? ''));
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+          throw new Error('Backup must be a JSON object');
         }
-        if (data.streak !== undefined) {
-          localStorage.setItem('toolique_daily_streak', data.streak.toString());
-          setStreak(data.streak);
+        const backup = data as Record<string, unknown>;
+        const applied: string[] = [];
+
+        if (typeof backup.userName === 'string' && backup.userName.trim()) {
+          const name = backup.userName.trim().slice(0, 80);
+          localStorage.setItem('toolique_user_name', name);
+          setUserName(name);
+          applied.push('workspace name');
         }
-        if (data.longestStreak !== undefined) {
-          setLongestStreak(data.longestStreak);
+
+        if (Array.isArray(backup.favoriteIds)) {
+          const knownIds = new Set(toolsList.map((t) => t.id));
+          const ids = backup.favoriteIds.filter((id): id is string => typeof id === 'string' && knownIds.has(id));
+          setFavoriteIds(ids);
+          applied.push(`${ids.length} favorites`);
         }
-        if (data.xp !== undefined) {
-          localStorage.setItem('toolique_academy_xp', data.xp.toString());
-          setXp(data.xp);
-          setLevel(data.level || Math.max(1, Math.floor(data.xp / 100) + 1));
+
+        if (Array.isArray(backup.recentTools)) {
+          const list = setRecentTools(backup.recentTools);
+          applied.push(`${list.length} recent tools`);
         }
-        if (data.favoriteIds) {
-          await saveFavoritesToDB(data.favoriteIds);
-          setFavoriteIds(data.favoriteIds);
+
+        if (typeof backup.notes === 'string') {
+          await saveNoteToDB('main_scratchpad', backup.notes);
+          localStorage.setItem('toolique_user_notes', backup.notes);
+          setNotes(backup.notes);
+          applied.push('scratchpad notes');
         }
-        if (data.recentTools) {
-          localStorage.setItem('toolique_recent_history', JSON.stringify(data.recentTools));
-          setRecentTools(data.recentTools);
+
+        // Merge academy fields into the real Academy progress record (keeps
+        // bookmarks, notes and XP history that the backup does not contain).
+        const academyPatch: Record<string, unknown> = {};
+        for (const key of ['xp', 'level', 'streak', 'longestStreak'] as const) {
+          const v = toNonNegativeInt(backup[key]);
+          if (v !== undefined) academyPatch[key] = v;
         }
-        if (data.notes !== undefined) {
-          await saveNoteToDB('main_scratchpad', data.notes);
-          setNotes(data.notes);
+        if (Array.isArray(backup.completedQuestions)) {
+          academyPatch.completedQuestions = backup.completedQuestions.filter((q): q is string => typeof q === 'string');
         }
-        if (data.completedQuestions) {
-          setCompletedQuestions(data.completedQuestions);
-          localStorage.setItem('toolique_academy_progress', JSON.stringify({
-            xp: data.xp,
-            level: data.level,
-            streak: data.streak,
-            longestStreak: data.longestStreak,
-            completedQuestions: data.completedQuestions
-          }));
+        if (Object.keys(academyPatch).length > 0) {
+          const merged = { ...readAcademyProgress(), ...academyPatch };
+          localStorage.setItem(ACADEMY_PROGRESS_KEY, JSON.stringify(merged));
+          applyAcademyProgress(merged);
+          applied.push('academy progress');
         }
+
         calculateStorageUsage();
-        alert('Workspace successfully restored from backup!');
-      } catch (err) {
+        alert(applied.length > 0
+          ? `Workspace restored: ${applied.join(', ')}.`
+          : 'No recognised workspace data found in this file.');
+      } catch {
         alert('Invalid backup JSON file.');
+      } finally {
+        input.value = ''; // allow re-importing the same file
       }
     };
     reader.readAsText(file);
@@ -412,6 +410,7 @@ export default function Dashboard() {
       <SEO 
         title="Personal Workspace & Local Developer Dashboard | Toolique" 
         description="Your client-side productivity hub. Manage bookmarked utilities, recently used tools, active multi-step workflows, learning academy progress, notes scratchpad, and private backup exports."
+        noindex
       />
 
       {/* Header Profile & Local Sandbox Banner */}
@@ -511,12 +510,23 @@ export default function Dashboard() {
         {/* Streak Counter */}
         <div className="saas-card p-5 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[10px] font-black uppercase tracking-wider text-zinc-400">Practice Streak</span>
-            <div className="text-2xl font-black text-zinc-900 dark:text-white flex items-center gap-2">
-              <span>{streak} Days</span>
-              <Flame className="w-5 h-5 text-orange-500 fill-orange-500 animate-bounce" />
-            </div>
-            <p className="text-[10px] text-zinc-450 dark:text-zinc-500 font-semibold">Best Record: {longestStreak} days</p>
+            <span className="text-[10px] font-black uppercase tracking-wider text-zinc-400">Academy Practice Streak</span>
+            {streak > 0 ? (
+              <>
+                <div className="text-2xl font-black text-zinc-900 dark:text-white flex items-center gap-2">
+                  <span>{streak} {streak === 1 ? 'Day' : 'Days'}</span>
+                  <Flame className="w-5 h-5 text-orange-500 fill-orange-500" />
+                </div>
+                <p className="text-[10px] text-zinc-450 dark:text-zinc-500 font-semibold">Best Record: {longestStreak} {longestStreak === 1 ? 'day' : 'days'}</p>
+              </>
+            ) : (
+              <>
+                <div className="text-2xl font-black text-zinc-400 dark:text-zinc-500">No streak yet</div>
+                <p className="text-[10px] text-zinc-450 dark:text-zinc-500 font-semibold">
+                  Solve an <Link to="/academy" className="text-indigo-600 dark:text-indigo-400 hover:underline">Academy</Link> question to start one
+                </p>
+              </>
+            )}
           </div>
           <div className="p-3 rounded-2xl bg-orange-500/10 text-orange-500 border border-orange-500/20">
             <Flame className="w-6 h-6 fill-current" />
@@ -949,7 +959,7 @@ export default function Dashboard() {
                     to="/tools"
                     className="px-4 py-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 font-extrabold text-xs shadow-sm hover:scale-105 transition"
                   >
-                    Browse 250+ Tools
+                    Browse {TOOL_COUNT_LABEL} Tools
                   </Link>
                 </div>
               </div>
@@ -1189,7 +1199,7 @@ export default function Dashboard() {
                     Set a custom name or alias for your personal dashboard and browser workspace.
                   </p>
                 </div>
-                {userName !== 'Developer & Creator Workspace' && (
+                {userName !== DEFAULT_WORKSPACE_NAME && (
                   <button
                     type="button"
                     onClick={handleResetName}
@@ -1220,7 +1230,7 @@ export default function Dashboard() {
                 <button
                   type="button"
                   onClick={() => {
-                    const finalName = userName.trim() || 'Developer & Creator Workspace';
+                    const finalName = userName.trim() || DEFAULT_WORKSPACE_NAME;
                     setUserName(finalName);
                     localStorage.setItem('toolique_user_name', finalName);
                     alert(`Workspace name updated to "${finalName}"!`);

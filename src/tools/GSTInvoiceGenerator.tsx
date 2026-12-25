@@ -16,13 +16,15 @@ import {
   Edit3 
 } from 'lucide-react';
 import { CopyButton, ShareWhatsApp } from '../components/common';
+import { numberToIndianWords, validateGstInvoiceNumber, GST_INVOICE_NO_MAX } from '../utils/tax/amountInWords';
+import { GST_MAIN_SLABS, GST_SPECIAL_SLABS, GST_LEGACY_SLABS } from '../utils/tax/gst';
 
 export interface IndianState {
   code: string;
   name: string;
 }
 
-export const INDIAN_STATES: IndianState[] = [
+const INDIAN_STATES: IndianState[] = [
   { code: '01', name: 'Jammu & Kashmir' },
   { code: '02', name: 'Himachal Pradesh' },
   { code: '03', name: 'Punjab' },
@@ -70,55 +72,7 @@ export interface InvoiceItem {
   unit: string;
   rate: number;
   discount: number; // percentage
-  gstRate: number; // 0, 5, 12, 18, 28
-}
-
-export function numberToIndianWords(num: number): string {
-  if (!num || isNaN(num) || num <= 0) return 'INR Zero Rupees Only';
-  
-  const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 
-             'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
-  const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
-
-  function convertLessThousand(n: number): string {
-    let str = '';
-    if (n >= 100) {
-      str += a[Math.floor(n / 100)] + ' Hundred ';
-      n %= 100;
-    }
-    if (n >= 20) {
-      str += b[Math.floor(n / 10)] + ' ';
-      n %= 10;
-    }
-    if (n > 0) {
-      str += a[n] + ' ';
-    }
-    return str.trim();
-  }
-
-  const integerPart = Math.floor(num);
-  const decimalPart = Math.round((num - integerPart) * 100);
-
-  let result = '';
-  const crore = Math.floor(integerPart / 10000000);
-  let rem = integerPart % 10000000;
-  const lakh = Math.floor(rem / 100000);
-  rem = rem % 100000;
-  const thousand = Math.floor(rem / 1000);
-  const hundred = rem % 1000;
-
-  if (crore > 0) result += convertLessThousand(crore) + ' Crore ';
-  if (lakh > 0) result += convertLessThousand(lakh) + ' Lakh ';
-  if (thousand > 0) result += convertLessThousand(thousand) + ' Thousand ';
-  if (hundred > 0) result += convertLessThousand(hundred) + ' ';
-
-  result = result.trim() + ' Rupees';
-
-  if (decimalPart > 0) {
-    result += ' and ' + convertLessThousand(decimalPart) + ' Paise';
-  }
-
-  return 'INR ' + result.trim() + ' Only';
+  gstRate: number; // 0, 5, 18, 40 (current); 3 / 0.25 special; 12 / 28 legacy (before 22 Sep 2025)
 }
 
 export default function GSTInvoiceGenerator() {
@@ -185,7 +139,9 @@ export default function GSTInvoiceGenerator() {
         if (p.upiId) setUpiId(p.upiId);
         if (p.signatoryName) setSignatoryName(p.signatoryName);
       }
-    } catch {}
+    } catch {
+      // storage unavailable (private mode / quota) — ignore
+    }
   }, []);
 
   // Auto-detect State from GSTIN
@@ -234,7 +190,7 @@ export default function GSTInvoiceGenerator() {
     setItems(items.filter(item => item.id !== id));
   };
 
-  const handleUpdateItem = (id: string, field: keyof InvoiceItem, value: any) => {
+  const handleUpdateItem = <K extends keyof InvoiceItem>(id: string, field: K, value: InvoiceItem[K]) => {
     setItems(items.map(item => {
       if (item.id === id) {
         return { ...item, [field]: value };
@@ -294,6 +250,7 @@ export default function GSTInvoiceGenerator() {
   const grandTotal = totalTaxable + totalTax;
 
   const totalInWords = useMemo(() => numberToIndianWords(grandTotal), [grandTotal]);
+  const invoiceNoError = validateGstInvoiceNumber(invoiceNo);
 
   // Generate UPI QR Code
   useEffect(() => {
@@ -324,7 +281,9 @@ export default function GSTInvoiceGenerator() {
       localStorage.setItem('toolique_gst_seller_profile', JSON.stringify(profile));
       setIsSavedProfile(true);
       setTimeout(() => setIsSavedProfile(false), 2500);
-    } catch {}
+    } catch {
+      // storage unavailable (private mode / quota) — ignore
+    }
   };
 
   // Generate jsPDF Download
@@ -521,7 +480,9 @@ export default function GSTInvoiceGenerator() {
         doc.addImage(upiQrDataUrl, 'PNG', 75, y + 4, 22, 22);
         doc.setFontSize(6.5);
         doc.text('Scan & Pay UPI', 86, y + 28, { align: 'center' });
-      } catch {}
+      } catch {
+      // storage unavailable (private mode / quota) — ignore
+    }
     }
 
     // Right Column: Tax Breakdown & Total
@@ -832,9 +793,12 @@ UPI ID       : ${upiId}`;
                 <input
                   type="text"
                   value={invoiceNo}
+                  maxLength={GST_INVOICE_NO_MAX}
                   onChange={(e) => setInvoiceNo(e.target.value)}
+                  aria-invalid={invoiceNoError ? true : undefined}
                   className="saas-input w-full font-mono font-bold"
                 />
+                {invoiceNoError && <p className="text-[9px] text-rose-500 font-bold mt-1">{invoiceNoError}</p>}
               </div>
               <div>
                 <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Invoice Date</label>
@@ -1025,14 +989,18 @@ UPI ID       : ${upiId}`;
                           <span className="text-[10px] font-bold text-zinc-400 uppercase">GST Slab:</span>
                           <select
                             value={item.gstRate}
-                            onChange={(e) => handleUpdateItem(item.id, 'gstRate', parseInt(e.target.value, 10))}
-                            className="saas-select py-1 text-xs font-bold w-24"
+                            onChange={(e) => handleUpdateItem(item.id, 'gstRate', parseFloat(e.target.value))}
+                            className="saas-select py-1 text-xs font-bold w-32"
                           >
-                            <option value={0}>0% (Nil)</option>
-                            <option value={5}>5%</option>
-                            <option value={12}>12%</option>
-                            <option value={18}>18%</option>
-                            <option value={28}>28%</option>
+                            {GST_MAIN_SLABS.map((r) => (
+                              <option key={r} value={r}>{r === 0 ? '0% (Nil)' : `${r}%`}</option>
+                            ))}
+                            {GST_SPECIAL_SLABS.map((r) => (
+                              <option key={r.rate} value={r.rate}>{r.rate}% ({r.label})</option>
+                            ))}
+                            {GST_LEGACY_SLABS.map((r) => (
+                              <option key={r.rate} value={r.rate}>{r.rate}% (legacy, pre-22 Sep 2025)</option>
+                            ))}
                           </select>
                         </div>
                       </div>

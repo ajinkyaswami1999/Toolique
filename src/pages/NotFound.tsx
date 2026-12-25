@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import SEO from '../components/SEO';
-import { toolsList } from '../data/tools';
+import { searchTools as toolsList } from '../data/tools/searchIndex';
 import { getToolCanonicalPath } from '../utils/canonicalRouting';
+import { TOOL_COUNT_LABEL } from '../data/siteStats';
 import { 
   FileQuestion, 
   Search, 
@@ -40,7 +41,7 @@ export default function NotFound() {
       if (filteredTools.length > 0) {
         navigate(getToolCanonicalPath(filteredTools[0].category, filteredTools[0].slug));
       } else {
-        navigate(`/tools?search=${encodeURIComponent(searchQuery.trim())}`);
+        navigate(`/tools?q=${encodeURIComponent(searchQuery.trim())}`);
       }
     }
   };
@@ -71,11 +72,11 @@ export default function NotFound() {
       color: 'from-emerald-500/10 via-teal-500/10 to-emerald-500/5 text-teal-600 dark:text-teal-400 border-teal-500/20'
     },
     {
-      title: 'AI Studio & Playground',
-      description: 'Client-sandboxed AI SQL & test generators',
+      title: 'Template Studio & Playground',
+      description: 'Offline SQL, test-case & regex templates',
       icon: Sparkles,
       href: '/ai',
-      badge: 'AI Powered',
+      badge: 'Offline',
       color: 'from-purple-500/10 via-pink-500/10 to-purple-500/5 text-purple-600 dark:text-purple-400 border-purple-500/20'
     }
   ];
@@ -84,7 +85,8 @@ export default function NotFound() {
     <div className="min-h-[80vh] flex flex-col items-center justify-center py-10 px-4">
       <SEO
         title="404 - Page Not Found | Toolique"
-        description="The requested page could not be found on Toolique. Browse our directory of 250+ free online calculators, developer utilities, and 3D printing tools."
+        description={`The requested page could not be found on Toolique. Browse our directory of ${TOOL_COUNT_LABEL} free online calculators, developer utilities, and 3D printing tools.`}
+        noindex
       />
 
       <div className="w-full max-w-3xl mx-auto space-y-8 text-center">
@@ -113,7 +115,7 @@ export default function NotFound() {
             Oops! Lost in the digital void.
           </h2>
           <p className="text-slate-600 dark:text-slate-400 text-sm md:text-base max-w-xl mx-auto leading-relaxed">
-            The page you're looking for might have been moved, renamed, or doesn't exist. Search our 250+ free tools below or return to the main dashboard.
+            The page you're looking for might have been moved, renamed, or doesn't exist. Search our {TOOL_COUNT_LABEL} free tools below or return to the main dashboard.
           </p>
         </div>
 
@@ -125,7 +127,7 @@ export default function NotFound() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search 250+ tools (e.g. GST, Filament, Matrix, Base64)..."
+              placeholder={`Search ${TOOL_COUNT_LABEL} tools (e.g. GST, Filament, Matrix, Base64)...`}
               className="w-full pl-12 pr-24 py-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md focus:ring-2 focus:ring-teal-500 focus:border-transparent text-slate-800 dark:text-slate-100 text-sm placeholder:text-slate-400 outline-none transition-all"
             />
             {searchQuery && (
@@ -192,7 +194,7 @@ export default function NotFound() {
             className="px-6 py-3 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 font-bold text-sm shadow-sm transition-all flex items-center gap-2"
           >
             <Wrench className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-            <span>Browse All 250+ Tools</span>
+            <span>Browse All {TOOL_COUNT_LABEL} Tools</span>
           </Link>
         </div>
 

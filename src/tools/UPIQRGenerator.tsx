@@ -106,13 +106,16 @@ export default function UPIQRGenerator() {
     return /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/.test(trimmed);
   }, [upiId]);
 
+  const hasAmount = amount.trim() !== '' && Number.isFinite(Number(amount)) && Number(amount) > 0;
+
   // Construct NPCI Standard UPI Intent URI
   const getUPIString = useCallback(() => {
     const cleanId = upiId.trim();
     const encodedName = encodeURIComponent(payeeName.trim());
     let upiLink = `upi://pay?pa=${cleanId}&pn=${encodedName}&cu=INR`;
 
-    if (amount.trim() && !isNaN(Number(amount)) && Number(amount) > 0) {
+    // Omit `am` entirely when no positive amount is entered, so the payer can type any amount.
+    if (hasAmount) {
       upiLink += `&am=${Number(amount).toFixed(2)}`;
     }
 
@@ -129,7 +132,7 @@ export default function UPIQRGenerator() {
     }
 
     return upiLink;
-  }, [upiId, payeeName, amount, note, merchantCode, transactionRef]);
+  }, [upiId, payeeName, amount, hasAmount, note, merchantCode, transactionRef]);
 
   // Generate QR Canvas with optional NPCI center logo badge
   const renderQRCode = useCallback(async () => {
@@ -162,8 +165,8 @@ export default function UPIQRGenerator() {
           // Outer badge background with rounded border
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          if (typeof (ctx as any).roundRect === 'function') {
-            (ctx as any).roundRect(x - 3, y - 3, badgeWidth + 6, badgeHeight + 6, 8);
+          if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(x - 3, y - 3, badgeWidth + 6, badgeHeight + 6, 8);
           } else {
             ctx.rect(x - 3, y - 3, badgeWidth + 6, badgeHeight + 6);
           }
@@ -585,7 +588,7 @@ export default function UPIQRGenerator() {
                 className="rounded-lg mx-auto"
                 style={{ width: '220px', height: '220px' }}
               />
-              {amount ? (
+              {hasAmount ? (
                 <div className="mt-2.5 pt-2 border-t border-zinc-100 flex items-center justify-center gap-1 font-mono font-black text-emerald-700 text-base">
                   <span>Pay Exactly: ₹{Number(amount).toFixed(2)}</span>
                 </div>

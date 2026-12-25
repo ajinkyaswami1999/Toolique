@@ -32,6 +32,7 @@ import { javascriptQuestions } from '../data/questions/javascript';
 import { reactQuestions } from '../data/questions/react';
 import { qaQuestions } from '../data/questions/qa';
 import { useAcademyProgress } from '../hooks/useAcademyProgress';
+import type { Question } from '../types';
 import DailyQuestionSystem from '../components/DailyQuestionSystem';
 import JoinVisualizer from '../components/JoinVisualizer';
 import { 
@@ -42,6 +43,18 @@ import {
   SQLNormalizationVisualizer, 
   SQLPlayground 
 } from '../components/SQLVisualizers';
+
+// Map category ID to its question list
+function getTrackQuestions(trackId: string | undefined): Question[] {
+  switch (trackId) {
+    case 'sql': return sqlQuestions;
+    case 'python': return pythonQuestions;
+    case 'javascript': return javascriptQuestions;
+    case 'react': return reactQuestions;
+    case 'qa': return qaQuestions;
+    default: return [];
+  }
+}
 
 export default function AcademyCategory() {
   const { category: categoryId } = useParams();
@@ -62,34 +75,10 @@ export default function AcademyCategory() {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
   const category = academyCategories.find(c => c.id === categoryId?.toLowerCase());
-
-  if (!category) {
-    return (
-      <div className="text-center py-20 space-y-4 max-w-md mx-auto">
-        <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
-        <h2 className="text-2xl font-black text-zinc-900 dark:text-white">Track Not Found</h2>
-        <p className="text-zinc-500 text-xs">The learning track you are looking for does not exist.</p>
-        <Link to="/academy" className="saas-button-primary text-xs w-full justify-center">
-          Return to Academy
-        </Link>
-      </div>
-    );
-  }
-
-  // Map category ID to its question list
-  const getQuestions = () => {
-    switch (category.id) {
-      case 'sql': return sqlQuestions;
-      case 'python': return pythonQuestions;
-      case 'javascript': return javascriptQuestions;
-      case 'react': return reactQuestions;
-      case 'qa': return qaQuestions;
-      default: return [];
-    }
-  };
-
-  const questions = getQuestions();
-  const solvedCount = progress.completedQuestions.filter(id => id.startsWith(category.id)).length;
+  const questions = useMemo(() => getTrackQuestions(category?.id), [category?.id]);
+  // Count only this track's questions; question ids use short prefixes (py-, js-)
+  // that don't always match the category id, so match against the real list.
+  const solvedCount = questions.filter(q => progress.completedQuestions.includes(q.id)).length;
   const progressPct = questions.length > 0 ? (solvedCount / questions.length) * 100 : 0;
 
   // Extract all distinct topics
@@ -124,6 +113,20 @@ export default function AcademyCategory() {
       return true;
     });
   }, [questions, selectedDifficulty, selectedTopic, statusFilter, searchQuery, progress.completedQuestions]);
+
+  // All hooks above run unconditionally; the not-found return must come after them.
+  if (!category) {
+    return (
+      <div className="text-center py-20 space-y-4 max-w-md mx-auto">
+        <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
+        <h2 className="text-2xl font-black text-zinc-900 dark:text-white">Track Not Found</h2>
+        <p className="text-zinc-500 text-xs">The learning track you are looking for does not exist.</p>
+        <Link to="/academy" className="saas-button-primary text-xs w-full justify-center">
+          Return to Academy
+        </Link>
+      </div>
+    );
+  }
 
   // Group questions by difficulty for segmented display
   const difficulties = ['beginner', 'intermediate', 'advanced', 'interview'] as const;
@@ -380,7 +383,7 @@ export default function AcademyCategory() {
                 ].map((st) => (
                   <button
                     key={st.id}
-                    onClick={() => setActiveVisualSubTab(st.id as any)}
+                    onClick={() => setActiveVisualSubTab(st.id as typeof activeVisualSubTab)}
                     className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition cursor-pointer whitespace-nowrap ${
                       activeVisualSubTab === st.id
                         ? 'bg-white dark:bg-zinc-950 text-indigo-600 dark:text-indigo-400 shadow-xs'
@@ -470,7 +473,7 @@ export default function AcademyCategory() {
                   <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-400" />
                   <select
                     value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value as any)}
+                    onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
                     className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-xs font-bold text-zinc-700 dark:text-zinc-300 focus:outline-none cursor-pointer"
                   >
                     <option value="all">All Status</option>
@@ -518,7 +521,7 @@ export default function AcademyCategory() {
                   ].map(tab => (
                     <button
                       key={tab.id}
-                      onClick={() => setSelectedDifficulty(tab.id as any)}
+                      onClick={() => setSelectedDifficulty(tab.id as typeof selectedDifficulty)}
                       className={`px-3 py-1 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                         selectedDifficulty === tab.id
                           ? 'bg-indigo-600 text-white shadow-xs'

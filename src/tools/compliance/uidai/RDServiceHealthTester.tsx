@@ -14,6 +14,7 @@ import {
   Check
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { probePort } from '../../../utils/rdservice/rdClient';
 
 interface PortCheck {
   port: number;
@@ -32,52 +33,21 @@ export default function RDServiceHealthTester() {
   const [deviceModel, setDeviceModel] = useState<string>('mantra_mfs110');
   const [copied, setCopied] = useState(false);
 
-  // Probe a single loopback URL with RDSERVICE then GET fallback
-  const probeLoopbackUrl = async (url: string): Promise<string | null> => {
-    for (const method of ['RDSERVICE', 'GET'] as const) {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 1400);
-      try {
-        const resp = await fetch(url, { method, signal: controller.signal });
-        clearTimeout(timeoutId);
-        if (resp.ok) {
-          return await resp.text();
-        }
-      } catch {
-        clearTimeout(timeoutId);
-      }
-    }
-    return null;
-  };
-
-  // Scan local loopback ports across HTTPS/HTTP and 127.0.0.1/localhost
+  // Probe each port with the shared RD Service client (HTTPS then HTTP, 127.0.0.1 and localhost)
   const handleScanPorts = async () => {
     setIsScanning(true);
-    const updated = ports.map((p) => ({ ...p, status: 'checking' as const, serviceInfo: undefined }));
-    setPorts(updated);
+    setPorts(COMMON_PORTS.map((port) => ({ port, status: 'checking' as const })));
 
     const results = await Promise.all(
-      updated.map(async (p) => {
-        const candidates = [
-          `https://127.0.0.1:${p.port}`,
-          `https://localhost:${p.port}`,
-          `http://127.0.0.1:${p.port}`,
-          `http://localhost:${p.port}`,
-        ];
-        for (const url of candidates) {
-          const text = await probeLoopbackUrl(url);
-          if (text) {
-            const proto = url.startsWith('https') ? 'HTTPS' : 'HTTP';
-            return {
-              ...p,
-              status: 'open' as const,
-              serviceInfo: text.includes('RDService') || text.includes('RDSERVICE')
-                ? `UIDAI RD Service (${proto})`
-                : `Active (${proto})`,
-            };
-          }
-        }
-        return { ...p, status: 'closed' as const };
+      COMMON_PORTS.map(async (port): Promise<PortCheck> => {
+        const svc = await probePort(port);
+        if (!svc) return { port, status: 'closed' };
+        const model = svc.deviceInfo?.mi ? ` ${svc.deviceInfo.mi}` : '';
+        return {
+          port,
+          status: 'open',
+          serviceInfo: `${svc.vendorName}${model} (${svc.protocol.toUpperCase()}, ${svc.status})`,
+        };
       })
     );
 
@@ -186,6 +156,11 @@ export default function RDServiceHealthTester() {
                       <span className="text-slate-400">Idle</span>
                     )}
                   </div>
+                  {p.serviceInfo && (
+                    <div className="text-[10px] text-slate-500 mt-1 truncate" title={p.serviceInfo}>
+                      {p.serviceInfo}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

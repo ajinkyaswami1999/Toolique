@@ -2,6 +2,17 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { CopyButton } from '../components/common/CopyButton';
 import { ShareWhatsApp } from '../components/common/ShareWhatsApp';
 import { downloadPdfReport } from '../utils/pdf/reportGenerator';
+import {
+  parseISODate,
+  formatISODate,
+  diffYMD,
+  todayISO,
+  addDays,
+  addMonths,
+  toDayNumber,
+  type CalendarDate,
+} from '../utils/dates';
+import { escapeHtml } from '../utils/escapeHtml';
 import { 
   Calendar, Download, Printer, 
   Sparkles, Trash
@@ -25,17 +36,12 @@ interface Milestone {
   passed: boolean;
 }
 
-// --- Date Normalization Utilities ---
-const normalizeMonthOffset = (baseDate: Date, monthsOffset: number): Date => {
-  const d = new Date(baseDate.getTime());
-  const expectedMonth = (d.getMonth() + monthsOffset) % 12;
-  d.setMonth(d.getMonth() + monthsOffset);
-  const normalizedExpected = expectedMonth < 0 ? expectedMonth + 12 : expectedMonth;
-  if (d.getMonth() !== normalizedExpected) {
-    d.setDate(0); // roll back to last day of previous month
-  }
-  return d;
-};
+// --- Calendar-date helpers (timezone-proof: all arithmetic on plain Y-M-D) ---
+const calToUTCDate = (c: CalendarDate) => new Date(Date.UTC(c.year, c.month - 1, c.day));
+const weekdayOf = (c: CalendarDate) => calToUTCDate(c).getUTCDay();
+const formatCal = (c: CalendarDate, opts: Intl.DateTimeFormatOptions) =>
+  calToUTCDate(c).toLocaleDateString('en-IN', { ...opts, timeZone: 'UTC' });
+const isoFromToday = (days: number) => formatISODate(addDays(parseISODate(todayISO())!, days));
 
 // --- Seeded Indian Holiday Rules ---
 const StandardIndianHolidays: HolidayRule[] = [
@@ -55,12 +61,8 @@ export default function DateCalculator({ initialMode }: { initialMode?: string }
   const [mode, setMode] = useState<CalcMode>((initialMode as CalcMode) || 'diff');
   
   // Date range inputs
-  const [startDateStr, setStartDateStr] = useState<string>(() => new Date().toISOString().split('T')[0]);
-  const [endDateStr, setEndDateStr] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 30);
-    return d.toISOString().split('T')[0];
-  });
+  const [startDateStr, setStartDateStr] = useState<string>(() => todayISO());
+  const [endDateStr, setEndDateStr] = useState<string>(() => isoFromToday(30));
   
   // Counting methods
   const [inclusiveMethod, setInclusiveMethod] = useState<InclusiveCounting>('exclude_start_include_end');
@@ -87,17 +89,13 @@ export default function DateCalculator({ initialMode }: { initialMode?: string }
 
   // Age input
   const [dobStr, setDobStr] = useState<string>('1998-01-15');
-  const [ageAsOfStr, setAgeAsOfStr] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [ageAsOfStr, setAgeAsOfStr] = useState<string>(() => todayISO());
 
   // Live Countdown inputs
-  const [countdownDateStr, setCountdownDateStr] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 100);
-    return d.toISOString().split('T')[0];
-  });
+  const [countdownDateStr, setCountdownDateStr] = useState<string>(() => isoFromToday(100));
   const [countdownTimeStr, setCountdownTimeStr] = useState<string>('00:00');
   const [countdownTime, setCountdownTime] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-  const intervalRef = useRef<any>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // SLA & Business hours
   const [startTimeStr, setStartTimeStr] = useState<string>('09:00');
@@ -144,7 +142,7 @@ export default function DateCalculator({ initialMode }: { initialMode?: string }
     }
 
     // 3. "age if born on Y"
-    const ageMatch = txt.match(/age\s*(?:if\s*born\s*on|of)\s*([\d\/\-]+|[a-z0-9\s]+)/i);
+    const ageMatch = txt.match(/age\s*(?:if\s*born\s*on|of)\s*([\d/-]+|[a-z0-9\s]+)/i);
     if (ageMatch) {
       setMode('age');
       setNaturalParsedMessage(`Switched to Age Calculator mode.`);
@@ -162,186 +160,107 @@ export default function DateCalculator({ initialMode }: { initialMode?: string }
     setNaturalParsedMessage("Could not parse. Try: '100 days after 2026-08-20' or '30 working days from today'");
   };
 
-  // Compile active list of holidays based on selected state + custom entries
-  const resolvedHolidays = useMemo(() => {
-    const list: Date[] = [];
-    const currentYear = new Date(startDateStr).getFullYear();
-
-    // Add national and matching state holidays
-    StandardIndianHolidays.forEach((rule) => {
-      if (!rule.state || rule.state === selectedState) {
-        list.push(new Date(currentYear, rule.month - 1, rule.day));
-      }
-    });
-
-    // Add manual custom holidays
-    customHolidays.forEach((h) => {
-      const d = new Date(h.date);
-      if (!isNaN(d.getTime())) {
-        list.push(d);
-      }
-    });
-
-    return list;
-  }, [startDateStr, selectedState, customHolidays]);
+  // Holiday lookup: fixed-date rules apply to every year; custom holidays by exact ISO date.
+  const isHoliday = useMemo(() => {
+    const ruleKeys = new Set(
+      StandardIndianHolidays.filter((rule) => !rule.state || rule.state === selectedState).map(
+        (rule) => `${rule.month}-${rule.day}`
+      )
+    );
+    const customKeys = new Set(
+      customHolidays.map((h) => parseISODate(h.date)).filter((d): d is CalendarDate => d !== null).map(formatISODate)
+    );
+    return (c: CalendarDate) => ruleKeys.has(`${c.month}-${c.day}`) || customKeys.has(formatISODate(c));
+  }, [selectedState, customHolidays]);
 
   // --- DIFFERENCE ENGINE ---
   const differenceResults = useMemo(() => {
     if (mode !== 'diff' && mode !== 'working_days' && mode !== 'weekday') return null;
 
-    const start = new Date(startDateStr);
-    const end = new Date(endDateStr);
+    const start = parseISODate(startDateStr);
+    const end = parseISODate(endDateStr);
+    if (!start || !end) return null;
 
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) return null;
+    const isNegative = toDayNumber(end) < toDayNumber(start);
+    const lo = isNegative ? end : start;
+    const hi = isNegative ? start : end;
 
-    const utcStart = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
-    const utcEnd = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+    // Which boundary days are counted (applied chronologically).
+    const includeFirst = inclusiveMethod === 'include_both' || inclusiveMethod === 'include_start_exclude_end';
+    const includeLast = inclusiveMethod === 'include_both' || inclusiveMethod === 'exclude_start_include_end';
 
-    const diffMs = utcEnd - utcStart;
-    let calendarDays = Math.round(diffMs / 86400000);
-    const isNegative = calendarDays < 0;
+    const firstCounted = toDayNumber(lo) + (includeFirst ? 0 : 1);
+    const lastCounted = toDayNumber(hi) - (includeLast ? 0 : 1);
+    const totalDays = Math.max(0, lastCounted - firstCounted + 1);
 
-    // Apply inclusive counting methods
-    let countingOffset = 0;
-    if (inclusiveMethod === 'include_both') {
-      countingOffset = isNegative ? -1 : 1;
-    } else if (inclusiveMethod === 'exclude_both') {
-      countingOffset = isNegative ? 1 : -1;
-    }
+    // Calendar Y-M-D breakdown spanning exactly `totalDays` days (never negative).
+    const ymd = diffYMD(lo, addDays(lo, totalDays));
 
-    const totalDays = calendarDays + countingOffset;
-
-    // Calendar Difference Y-M-D Breakdown
-    const d1 = new Date(isNegative ? end : start);
-    const d2 = new Date(isNegative ? start : end);
-
-    if (inclusiveMethod === 'include_both') {
-      d2.setDate(d2.getDate() + 1);
-    } else if (inclusiveMethod === 'exclude_both') {
-      d2.setDate(d2.getDate() - 1);
-    }
-
-    let years = d2.getFullYear() - d1.getFullYear();
-    let months = d2.getMonth() - d1.getMonth();
-    let days = d2.getDate() - d1.getDate();
-
-    if (days < 0) {
-      months -= 1;
-      const prevMonthLast = new Date(d2.getFullYear(), d2.getMonth(), 0);
-      days += prevMonthLast.getDate();
-    }
-    if (months < 0) {
-      years -= 1;
-      months += 12;
-    }
-
-    // Working days loops
+    // Working days / weekends / holidays over the counted days
     let workingDays = 0;
     let weekendDays = 0;
     let holidayDays = 0;
-
-    // Adjust boundaries for loops
-    const current = new Date(d1.getTime());
-    const endBound = new Date(d2.getTime());
-
-    while (current < endBound) {
-      const dayOfWeek = current.getDay();
-      const isWorking = workingDaysCheckboxes[dayOfWeek];
-      const isHol = resolvedHolidays.some(h => 
-        h.getFullYear() === current.getFullYear() && 
-        h.getMonth() === current.getMonth() && 
-        h.getDate() === current.getDate()
-      );
-
-      if (isWorking) {
-        if (isHol) {
-          holidayDays++;
-        } else {
-          workingDays++;
-        }
+    let leapDaysCrossed = 0;
+    for (let n = 0; n < totalDays; n++) {
+      const current = addDays(lo, n + (includeFirst ? 0 : 1));
+      if (current.month === 2 && current.day === 29) leapDaysCrossed++;
+      if (workingDaysCheckboxes[weekdayOf(current)]) {
+        if (isHoliday(current)) holidayDays++;
+        else workingDays++;
       } else {
         weekendDays++;
-      }
-      current.setDate(current.getDate() + 1);
-    }
-
-    // Leap day tracking
-    let leapDaysCrossed = 0;
-    const loopStartYear = Math.min(start.getFullYear(), end.getFullYear());
-    const loopEndYear = Math.max(start.getFullYear(), end.getFullYear());
-    for (let yr = loopStartYear; yr <= loopEndYear; yr++) {
-      const isLeap = (yr % 4 === 0 && yr % 100 !== 0) || (yr % 400 === 0);
-      if (isLeap) {
-        const leapDate = new Date(yr, 1, 29); // Feb 29
-        if (leapDate >= d1 && leapDate <= d2) {
-          leapDaysCrossed++;
-        }
       }
     }
 
     return {
-      totalDays: Math.abs(totalDays),
-      years,
-      months,
-      days,
+      totalDays,
+      years: ymd.years,
+      months: ymd.months,
+      days: ymd.days,
       workingDays,
       weekendDays,
       holidayDays,
       leapDaysCrossed,
       isNegative,
-      startDay: start.toLocaleDateString('en-IN', { weekday: 'long' }),
-      endDay: end.toLocaleDateString('en-IN', { weekday: 'long' }),
-      totalWeeks: Math.floor(Math.abs(totalDays) / 7),
-      remainingWeeksDays: Math.abs(totalDays) % 7
+      startDay: formatCal(start, { weekday: 'long' }),
+      endDay: formatCal(end, { weekday: 'long' }),
+      totalWeeks: Math.floor(totalDays / 7),
+      remainingWeeksDays: totalDays % 7
     };
-  }, [mode, startDateStr, endDateStr, inclusiveMethod, workingDaysCheckboxes, resolvedHolidays]);
+  }, [mode, startDateStr, endDateStr, inclusiveMethod, workingDaysCheckboxes, isHoliday]);
 
   // --- AGE ENGINE ---
   const ageResults = useMemo(() => {
     if (mode !== 'age') return null;
 
-    const dob = new Date(dobStr);
-    const asOf = new Date(ageAsOfStr);
+    const dob = parseISODate(dobStr);
+    const asOf = parseISODate(ageAsOfStr);
+    if (!dob || !asOf || toDayNumber(asOf) < toDayNumber(dob)) return null;
 
-    if (isNaN(dob.getTime()) || isNaN(asOf.getTime())) return null;
+    const { years, months, days, totalDays: totalDaysAlive } = diffYMD(dob, asOf);
 
-    let years = asOf.getFullYear() - dob.getFullYear();
-    let months = asOf.getMonth() - dob.getMonth();
-    let days = asOf.getDate() - dob.getDate();
-
-    if (days < 0) {
-      months -= 1;
-      const prevMonthLast = new Date(asOf.getFullYear(), asOf.getMonth(), 0);
-      days += prevMonthLast.getDate();
+    // Next birthday (Feb 29 birthdays fall on Feb 28 in common years)
+    let nextAge = years + 1;
+    let nextBday = addMonths(dob, nextAge * 12);
+    const thisYearBday = addMonths(dob, years * 12);
+    if (toDayNumber(thisYearBday) === toDayNumber(asOf)) {
+      nextBday = thisYearBday;
+      nextAge = years;
     }
-    if (months < 0) {
-      years -= 1;
-      months += 12;
-    }
-
-    // Days until next birthday
-    const nextBday = new Date(asOf.getFullYear(), dob.getMonth(), dob.getDate());
-    if (nextBday < asOf) {
-      nextBday.setFullYear(nextBday.getFullYear() + 1);
-    }
-    const daysUntilBday = Math.round((nextBday.getTime() - asOf.getTime()) / 86400000);
-    const nextAge = years + 1;
+    const daysUntilBday = toDayNumber(nextBday) - toDayNumber(asOf);
 
     // Core milestones
     const milestoneAges = [18, 21, 25, 30, 40, 50, 60, 75];
     const milestones: Milestone[] = milestoneAges.map((age) => {
-      const mDate = new Date(dob.getTime());
-      mDate.setFullYear(dob.getFullYear() + age);
-      const diffDays = Math.round((mDate.getTime() - asOf.getTime()) / 86400000);
+      const mDate = addMonths(dob, age * 12);
+      const diffDays = toDayNumber(mDate) - toDayNumber(asOf);
       return {
         age,
-        dateStr: mDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+        dateStr: formatCal(mDate, { day: '2-digit', month: 'short', year: 'numeric' }),
         daysDiff: Math.abs(diffDays),
         passed: diffDays < 0
       };
     });
-
-    const totalDaysAlive = Math.round((asOf.getTime() - dob.getTime()) / 86400000);
 
     return {
       years,
@@ -350,7 +269,7 @@ export default function DateCalculator({ initialMode }: { initialMode?: string }
       totalDaysAlive,
       daysUntilBday,
       nextAge,
-      nextBdayWeekday: nextBday.toLocaleDateString('en-IN', { weekday: 'long' }),
+      nextBdayWeekday: formatCal(nextBday, { weekday: 'long' }),
       milestones
     };
   }, [mode, dobStr, ageAsOfStr]);
@@ -359,45 +278,39 @@ export default function DateCalculator({ initialMode }: { initialMode?: string }
   const arithmeticResults = useMemo(() => {
     if (mode !== 'arithmetic') return null;
 
-    const start = new Date(startDateStr);
-    if (isNaN(start.getTime())) return null;
+    const start = parseISODate(startDateStr);
+    if (!start) return null;
 
     const factor = arithmeticOp === 'add' ? 1 : -1;
-    const result = new Date(start.getTime());
+    const amount = Math.max(0, Math.floor(Number.isFinite(offsetValue) ? offsetValue : 0));
+    let result: CalendarDate = start;
 
     if (offsetUnit === 'days') {
-      result.setDate(result.getDate() + (offsetValue * factor));
+      result = addDays(start, amount * factor);
     } else if (offsetUnit === 'weeks') {
-      result.setDate(result.getDate() + (offsetValue * 7 * factor));
+      result = addDays(start, amount * 7 * factor);
     } else if (offsetUnit === 'months') {
-      const finalDate = normalizeMonthOffset(start, offsetValue * factor);
-      result.setTime(finalDate.getTime());
+      result = addMonths(start, amount * factor);
     } else if (offsetUnit === 'years') {
-      const finalDate = normalizeMonthOffset(start, offsetValue * 12 * factor);
-      result.setTime(finalDate.getTime());
+      result = addMonths(start, amount * 12 * factor);
     } else if (offsetUnit === 'working_days') {
-      // Loop adding/subtracting working days
+      // Step day by day, counting only working, non-holiday days
       let count = 0;
-      while (count < offsetValue) {
-        result.setDate(result.getDate() + factor);
-        const dayOfWeek = result.getDay();
-        const isWorking = workingDaysCheckboxes[dayOfWeek];
-        const isHol = resolvedHolidays.some(h => 
-          h.getFullYear() === result.getFullYear() && 
-          h.getMonth() === result.getMonth() && 
-          h.getDate() === result.getDate()
-        );
-        if (isWorking && !isHol) {
+      let guard = 0;
+      while (count < amount && guard < 100000) {
+        result = addDays(result, factor);
+        guard++;
+        if (workingDaysCheckboxes[weekdayOf(result)] && !isHoliday(result)) {
           count++;
         }
       }
     }
 
     return {
-      resultStr: result.toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' }),
-      resultRaw: result.toISOString().split('T')[0]
+      resultStr: formatCal(result, { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' }),
+      resultRaw: formatISODate(result)
     };
-  }, [mode, startDateStr, offsetValue, offsetUnit, arithmeticOp, workingDaysCheckboxes, resolvedHolidays]);
+  }, [mode, startDateStr, offsetValue, offsetUnit, arithmeticOp, workingDaysCheckboxes, isHoliday]);
 
   // --- Countdown Live timer loop ---
   useEffect(() => {
@@ -407,7 +320,7 @@ export default function DateCalculator({ initialMode }: { initialMode?: string }
     }
 
     const updateCountdown = () => {
-      const target = new Date(`${countdownDateStr}T${countdownTimeStr}`);
+      const target = new Date(`${countdownDateStr}T${countdownTimeStr}:00+05:30`); // target interpreted in IST
       const now = new Date();
       let diffMs = target.getTime() - now.getTime();
       const isPast = diffMs < 0;
@@ -433,82 +346,69 @@ export default function DateCalculator({ initialMode }: { initialMode?: string }
   const slaResults = useMemo(() => {
     if (mode !== 'sla_deadline') return null;
 
-    const start = new Date(startDateStr);
-    if (isNaN(start.getTime())) return null;
+    const startCal = parseISODate(startDateStr);
+    if (!startCal) return null;
 
     // Parse business hours
     const [startBHour, startBMin] = startTimeStr.split(':').map(Number);
     const [endBHour, endBMin] = endTimeStr.split(':').map(Number);
 
     const bhPerDay = (endBHour + endBMin / 60) - (startBHour + startBMin / 60);
+    if (!Number.isFinite(bhPerDay) || bhPerDay <= 0 || !workingDaysCheckboxes.some(Boolean)) return null;
 
-    // Calculate deadline by stepping through hours
-    let remainingHours = slaTargetHours;
-    const current = new Date(start.getTime());
+    // Step through working days, consuming business hours until the SLA is met
+    let remainingHours = Math.max(0, slaTargetHours);
+    let current = startCal;
+    let deadlineMinutes = startBHour * 60 + startBMin;
+    let guard = 0;
 
-    // Loop day-by-day and hour-by-hour to solve SLA
-    while (remainingHours > 0) {
-      const dayOfWeek = current.getDay();
-      const isWorking = workingDaysCheckboxes[dayOfWeek];
-      const isHol = resolvedHolidays.some(h => 
-        h.getFullYear() === current.getFullYear() && 
-        h.getMonth() === current.getMonth() && 
-        h.getDate() === current.getDate()
-      );
-
-      if (isWorking && !isHol) {
-        // Business hours apply for this day
+    while (remainingHours > 0 && guard < 100000) {
+      guard++;
+      if (workingDaysCheckboxes[weekdayOf(current)] && !isHoliday(current)) {
         if (remainingHours <= bhPerDay) {
-          current.setHours(startBHour + Math.floor(remainingHours));
-          const mins = Math.round((remainingHours % 1) * 60);
-          current.setMinutes(startBMin + mins);
-          remainingHours = 0;
-        } else {
-          remainingHours -= bhPerDay;
+          deadlineMinutes = startBHour * 60 + startBMin + Math.round(remainingHours * 60);
+          break;
         }
+        remainingHours -= bhPerDay;
       }
-      if (remainingHours > 0) {
-        current.setDate(current.getDate() + 1);
-        current.setHours(startBHour);
-        current.setMinutes(startBMin);
-      }
+      current = addDays(current, 1);
     }
 
+    const hh = String(Math.floor(deadlineMinutes / 60)).padStart(2, '0');
+    const mm = String(deadlineMinutes % 60).padStart(2, '0');
     return {
-      deadlineStr: current.toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      deadlineStr: `${formatCal(current, { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' })}, ${hh}:${mm}`
     };
-  }, [mode, startDateStr, startTimeStr, endTimeStr, slaTargetHours, workingDaysCheckboxes, resolvedHolidays]);
+  }, [mode, startDateStr, startTimeStr, endTimeStr, slaTargetHours, workingDaysCheckboxes, isHoliday]);
 
   // --- DATE RANGE GENERATOR ---
   const triggerRangeGenerator = () => {
-    const start = new Date(startDateStr);
-    const end = new Date(endDateStr);
-    if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end) return;
+    const start = parseISODate(startDateStr);
+    const end = parseISODate(endDateStr);
+    if (!start || !end || toDayNumber(start) > toDayNumber(end)) return;
 
+    const fmt = (c: CalendarDate) => formatCal(c, { day: '2-digit', month: 'short', year: 'numeric' });
+    const endN = toDayNumber(end);
     const list: string[] = [];
-    const current = new Date(start.getTime());
+    const MAX_ROWS = 5000;
 
-    while (current <= end) {
-      if (generatorRepeat === 'daily') {
-        list.push(current.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }));
-        current.setDate(current.getDate() + 1);
-      } else if (generatorRepeat === 'weekly') {
-        list.push(current.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }));
-        current.setDate(current.getDate() + 7);
-      } else if (generatorRepeat === 'weekdays') {
-        const dow = current.getDay();
-        if (dow >= 1 && dow <= 5) {
-          list.push(current.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }));
+    if (generatorRepeat === 'monthly' || generatorRepeat === 'quarterly') {
+      // Anchor every step on the start date so Jan 31 -> Feb 28 -> Mar 31 (no drift)
+      const step = generatorRepeat === 'monthly' ? 1 : 3;
+      for (let i = 0; list.length < MAX_ROWS; i++) {
+        const d = addMonths(start, i * step);
+        if (toDayNumber(d) > endN) break;
+        list.push(fmt(d));
+      }
+    } else {
+      const step = generatorRepeat === 'weekly' ? 7 : 1;
+      for (let n = toDayNumber(start); n <= endN && list.length < MAX_ROWS; n += step) {
+        const d = addDays(start, n - toDayNumber(start));
+        if (generatorRepeat === 'weekdays') {
+          const dow = weekdayOf(d);
+          if (dow < 1 || dow > 5) continue;
         }
-        current.setDate(current.getDate() + 1);
-      } else if (generatorRepeat === 'monthly') {
-        list.push(current.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }));
-        const next = normalizeMonthOffset(current, 1);
-        current.setTime(next.getTime());
-      } else if (generatorRepeat === 'quarterly') {
-        list.push(current.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }));
-        const next = normalizeMonthOffset(current, 3);
-        current.setTime(next.getTime());
+        list.push(fmt(d));
       }
     }
     setGeneratorList(list);
@@ -516,7 +416,7 @@ export default function DateCalculator({ initialMode }: { initialMode?: string }
 
   // --- Export Actions Handlers ---
   const getFormattedReport = () => {
-    let text = '';
+    let text: string;
     if (mode === 'diff' && differenceResults) {
       text = `Date Difference Audit Report (Toolique)
 ----------------------------------------------
@@ -561,11 +461,12 @@ Next Birthday   : ${ageResults.daysUntilBday} Days remaining (Age turning ${ageR
         </head>
         <body>
           <h2>DATE CALCULATION RESULTS</h2>
-          <div class="row"><span>Start Date</span><span>${startDateStr}</span></div>
+          <div class="row"><span>Start Date</span><span>${escapeHtml(startDateStr)}</span></div>
           ${mode === 'diff' && differenceResults ? `
-            <div class="row"><span>Total Days</span><span>${differenceResults.totalDays} Days</span></div>
-            <div class="row"><span>Calendar Duration</span><span>${differenceResults.years}y, ${differenceResults.months}m, ${differenceResults.days}d</span></div>
-            <div class="row"><span>Working Days</span><span>${differenceResults.workingDays}</span></div>
+            <div class="row"><span>End Date</span><span>${escapeHtml(endDateStr)}</span></div>
+            <div class="row"><span>Total Days</span><span>${escapeHtml(differenceResults.totalDays)} Days</span></div>
+            <div class="row"><span>Calendar Duration</span><span>${escapeHtml(differenceResults.years)}y, ${escapeHtml(differenceResults.months)}m, ${escapeHtml(differenceResults.days)}d</span></div>
+            <div class="row"><span>Working Days</span><span>${escapeHtml(differenceResults.workingDays)}</span></div>
           ` : ''}
           <script>window.print(); window.close();</script>
         </body>
@@ -908,7 +809,7 @@ Next Birthday   : ${ageResults.daysUntilBday} Days remaining (Age turning ${ageR
                     <label className="text-[10px] font-bold text-zinc-400 uppercase block">Unit</label>
                     <select
                       value={offsetUnit}
-                      onChange={(e) => setOffsetUnit(e.target.value as any)}
+                      onChange={(e) => setOffsetUnit(e.target.value as typeof offsetUnit)}
                       className="w-full p-2 border rounded bg-transparent text-xs font-bold focus:outline-none"
                     >
                       <option value="days">Calendar Days</option>
@@ -959,7 +860,7 @@ Next Birthday   : ${ageResults.daysUntilBday} Days remaining (Age turning ${ageR
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-zinc-400 uppercase block">Target Time (HH:MM)</label>
+                  <label className="text-[10px] font-bold text-zinc-400 uppercase block">Target Time (HH:MM, IST)</label>
                   <input
                     type="text"
                     value={countdownTimeStr}
@@ -977,7 +878,7 @@ Next Birthday   : ${ageResults.daysUntilBday} Days remaining (Age turning ${ageR
                   <label className="text-[10px] font-bold text-zinc-400 uppercase block">Frequency</label>
                   <select
                     value={generatorRepeat}
-                    onChange={(e) => setGeneratorRepeat(e.target.value as any)}
+                    onChange={(e) => setGeneratorRepeat(e.target.value as typeof generatorRepeat)}
                     className="w-full p-2.5 border rounded-xl bg-transparent text-xs font-bold focus:outline-none"
                   >
                     <option value="daily">Every Single Day</option>

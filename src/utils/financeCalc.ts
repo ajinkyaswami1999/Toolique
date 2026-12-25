@@ -1,7 +1,8 @@
 /**
  * Standardized Indian Financial Calculation Engine
- * Compliant with GST Act 2017, Income Tax Act (TDS rules), and RBI Banking Guidelines.
+ * GST (CGST/SGST/IGST splits), reducing-balance EMI, SIP, CAGR and TDS helpers.
  */
+import { computeTds, type PayeeType, type TdsSection } from './tax/tds';
 
 export interface GstCalculationResult {
   baseAmount: number;
@@ -27,9 +28,9 @@ export function calculateGst(
   const safeAmount = Math.max(0, amount);
   const safeRate = Math.max(0, rate);
 
-  let baseAmount = 0;
-  let totalGst = 0;
-  let grandTotal = 0;
+  let baseAmount: number;
+  let totalGst: number;
+  let grandTotal: number;
 
   if (isInclusive) {
     // Reverse GST Formula: Base = Total * 100 / (100 + Rate)
@@ -91,7 +92,7 @@ export function calculateEmi(
 
   const monthlyRate = annualInterestRate / (12 * 100);
 
-  let monthlyEmi = 0;
+  let monthlyEmi: number;
   if (monthlyRate === 0) {
     monthlyEmi = principal / tenureMonths;
   } else {
@@ -146,7 +147,7 @@ export function calculateSip(
   const monthlyRate = annualExpectedReturn / (12 * 100);
   const totalInvested = monthlyInvestment * months;
 
-  let maturityValue = 0;
+  let maturityValue: number;
   if (monthlyRate === 0) {
     maturityValue = totalInvested;
   } else {
@@ -218,47 +219,47 @@ export interface TdsCalculationResult {
 }
 
 /**
- * Indian Income Tax TDS Calculation Engine.
+ * Indian Income Tax TDS Calculation Engine (FY 2025-26 rates/thresholds — see utils/tax/tds.ts).
  */
 export function calculateTds(
   grossAmount: number,
-  section: '194C' | '194J-Prof' | '194J-Tech' | '194I-Rent' | '194I-Mach' | '194H',
-  payeeType: 'individual' | 'company' = 'individual',
-  panAvailable: boolean = true
+  section: TdsSection,
+  payeeType: PayeeType = 'individual',
+  panAvailable: boolean = true,
+  aggregateBefore: number = 0
 ): TdsCalculationResult {
-  const rules = {
-    '194C': { rates: { individual: 1, company: 2 }, threshold: 30000 },
-    '194J-Prof': { rates: { individual: 10, company: 10 }, threshold: 30000 },
-    '194J-Tech': { rates: { individual: 2, company: 2 }, threshold: 30000 },
-    '194I-Rent': { rates: { individual: 10, company: 10 }, threshold: 240000 },
-    '194I-Mach': { rates: { individual: 2, company: 2 }, threshold: 240000 },
-    '194H': { rates: { individual: 5, company: 5 }, threshold: 15000 },
-  };
-
-  const selectedRule = rules[section];
-  const isBelowThreshold = grossAmount < selectedRule.threshold;
-
-  let effectiveRate = isBelowThreshold
-    ? 0
-    : payeeType === 'individual'
-    ? selectedRule.rates.individual
-    : selectedRule.rates.company;
-
-  // Section 206AA: Higher rate of 20% if PAN not furnished and above threshold
-  if (!panAvailable && !isBelowThreshold) {
-    effectiveRate = Math.max(20, effectiveRate);
-  }
-
-  const tdsAmount = (grossAmount * effectiveRate) / 100;
-  const netPayable = grossAmount - tdsAmount;
-
+  const res = computeTds(grossAmount, section, payeeType, panAvailable, aggregateBefore);
   return {
-    grossAmount,
-    section,
-    tdsRate: effectiveRate,
-    tdsAmount: Math.round(tdsAmount),
-    netPayable: Math.round(netPayable),
-    isBelowThreshold,
-    threshold: selectedRule.threshold,
+    grossAmount: res.grossAmount,
+    section: res.section,
+    tdsRate: res.tdsRate,
+    tdsAmount: res.tdsAmount,
+    netPayable: res.netPayable,
+    isBelowThreshold: res.isBelowThreshold,
+    threshold: res.threshold,
   };
+}
+
+export interface RoiResult {
+  gain: number;
+  /** Simple (absolute) ROI in %, or null when the investment is not positive. */
+  roiPercent: number | null;
+  /**
+   * Annualised ROI (CAGR) in %: (final / initial)^(1 / years) − 1. Null when it is undefined
+   * (no positive investment, zero/negative period or negative final value).
+   */
+  annualisedPercent: number | null;
+  /** True for holding periods under a year, where annualising exaggerates short-term moves. */
+  shortPeriod: boolean;
+}
+
+export function calculateRoi(initial: number, finalValue: number, years: number): RoiResult {
+  const gain = finalValue - initial;
+  if (!(initial > 0)) return { gain, roiPercent: null, annualisedPercent: null, shortPeriod: false };
+  const roiPercent = Number(((gain / initial) * 100).toFixed(2));
+  let annualisedPercent: number | null = null;
+  if (years > 0 && finalValue >= 0) {
+    annualisedPercent = finalValue === 0 ? -100 : Number(((Math.pow(finalValue / initial, 1 / years) - 1) * 100).toFixed(2));
+  }
+  return { gain: Number(gain.toFixed(2)), roiPercent, annualisedPercent, shortPeriod: years > 0 && years < 1 };
 }

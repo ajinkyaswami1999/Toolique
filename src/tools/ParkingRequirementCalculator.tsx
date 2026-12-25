@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { SQFT_PER_SQM, FEET_PER_METER } from '../utils/civilMath';
+import { adaRequiredAccessibleSpaces, adaVanAccessibleSpaces } from '../utils/accessibilityCodes';
 import { Copy, Check, Info, ShieldCheck, Ruler, LayoutGrid } from 'lucide-react';
 
 type UnitType = 'sqm' | 'sqft';
@@ -21,35 +23,35 @@ const PARKING_SPECS: Record<ParkingAngle, ParkingSpec> = {
 
 interface BldgConfig {
   label: string;
-  ratioSqm: number; // 1 space per X sqm
-  ratioSqft: number; // 1 space per X sqft
+  /** Default: 1 space per X m² of floor area (indicative starting value — editable) */
+  ratioSqm: number;
   desc: string;
 }
 
+// Indicative starting ratios only. Parking norms in India are set by each city's
+// DCR / building bye-laws (often in ECS per 100 m² or per dwelling unit) and vary widely;
+// the user can override the ratio. A single ratio in m² is used for both unit systems so
+// the result does not change when the area unit is switched.
 const BLDG_PRESETS: Record<BldgType, BldgConfig> = {
   office: {
     label: 'Office / Business',
-    ratioSqm: 100, // 1 ECS per 100 sqm (NBC India)
-    ratioSqft: 300, // 1 spot per 300 sqft (US Zoning)
-    desc: 'Bylaws mandate 1 ECS per 100 sqm of built-up area for commercial offices.'
+    ratioSqm: 100,
+    desc: 'Indicative: 1 ECS per 100 m² of floor area. Check your city DCR / bye-laws.'
   },
   retail: {
     label: 'Retail / Shopping Mall',
-    ratioSqm: 50, // 1 ECS per 50 sqm (NBC India)
-    ratioSqft: 250, // 1 spot per 250 sqft
-    desc: 'High traffic commercial zones require denser parking allocations.'
+    ratioSqm: 50,
+    desc: 'Indicative: 1 ECS per 50 m². High-traffic commercial zones usually need denser parking.'
   },
   residential: {
     label: 'Residential Apartment',
-    ratioSqm: 75, // approx 1 per flat
-    ratioSqft: 500, // dwelling unit factor
-    desc: 'Based on tenement dimensions. Standard is 1 space per 2-bedroom unit.'
+    ratioSqm: 75,
+    desc: 'Indicative: 1 ECS per 75 m². Many bye-laws instead specify ECS per dwelling unit by unit size.'
   },
   hotel: {
     label: 'Hotel / Hospitality',
     ratioSqm: 120,
-    ratioSqft: 400,
-    desc: 'Based on guest rooms. 1 space per 4 rooms plus banquet space factors.'
+    desc: 'Indicative: 1 ECS per 120 m². Bye-laws often use rooms and banquet area instead.'
   }
 };
 
@@ -59,32 +61,25 @@ export default function ParkingRequirementCalculator() {
   const [floorArea, setFloorArea] = useState<number>(25000);
   const [layoutAngle, setLayoutAngle] = useState<ParkingAngle>('90');
   const [copied, setCopied] = useState(false);
+  const [customRatioSqm, setCustomRatioSqm] = useState<number | null>(null);
 
   const calculate = () => {
     const preset = BLDG_PRESETS[bldgType];
-    const ratio = unit === 'sqm' ? preset.ratioSqm : preset.ratioSqft;
-    
-    // Total spaces required
-    const totalSpaces = Math.max(1, Math.ceil(floorArea / ratio));
+    const ratioSqm = customRatioSqm && customRatioSqm > 0 ? customRatioSqm : preset.ratioSqm;
+    // Always compute in m² so switching the display unit does not change the answer
+    const areaSqm = unit === 'sqm' ? floorArea : floorArea / SQFT_PER_SQM;
+    const validArea = Number.isFinite(areaSqm) && areaSqm > 0;
 
-    // ADA Accessible parking ratio calculation
-    // 1-25 spaces: 1 accessible, 26-50: 2, 51-75: 3, 76-100: 4, 101-150: 5, 151-200: 6
-    let accessibleSpots = 1;
-    if (totalSpaces > 150) {
-      accessibleSpots = Math.ceil(totalSpaces * 0.02) + 2;
-    } else if (totalSpaces > 100) {
-      accessibleSpots = 5;
-    } else if (totalSpaces > 75) {
-      accessibleSpots = 4;
-    } else if (totalSpaces > 50) {
-      accessibleSpots = 3;
-    } else if (totalSpaces > 25) {
-      accessibleSpots = 2;
-    }
+    // Total spaces required
+    const totalSpaces = validArea ? Math.ceil(areaSqm / ratioSqm - 1e-9) : 0;
+
+    // ADA 2010 Table 208.2 accessible spaces + §208.2.4 van-accessible (1 per 6)
+    const accessibleSpots = adaRequiredAccessibleSpaces(totalSpaces);
+    const vanAccessibleSpots = adaVanAccessibleSpaces(accessibleSpots);
 
     // Physical Dimension metrics
     const spec = PARKING_SPECS[layoutAngle];
-    const factor = unit === 'sqft' ? 3.28084 : 1; // meter to feet
+    const factor = unit === 'sqft' ? FEET_PER_METER : 1; // meter to feet
 
     const dBayWidth = spec.bayWidth * factor;
     const dBayLength = spec.bayLength * factor;
@@ -93,11 +88,13 @@ export default function ParkingRequirementCalculator() {
     // Estimate minimum parking lot footprint area (bay area + drive aisle share)
     // Area per bay + fractional share of driveway aisle
     const footprintPerBay = spec.bayWidth * (spec.bayLength + (spec.aisleWidth / 2));
-    const totalFootprint = totalSpaces * footprintPerBay * (unit === 'sqft' ? 10.7639 : 1);
+    const totalFootprint = totalSpaces * footprintPerBay * (unit === 'sqft' ? SQFT_PER_SQM : 1);
 
     return {
       totalSpaces,
       accessibleSpots,
+      vanAccessibleSpots,
+      ratioSqm,
       bayWidth: Number(dBayWidth.toFixed(1)),
       bayLength: Number(dBayLength.toFixed(1)),
       aisleWidth: Number(dAisleWidth.toFixed(1)),
@@ -109,7 +106,8 @@ export default function ParkingRequirementCalculator() {
   const results = calculate();
 
   const handleUnitChange = (newUnit: UnitType) => {
-    const factor = newUnit === 'sqft' ? 10.7639 : 1 / 10.7639;
+    if (newUnit === unit) return;
+    const factor = newUnit === 'sqft' ? SQFT_PER_SQM : 1 / SQFT_PER_SQM;
     setUnit(newUnit);
     setFloorArea(Number((floorArea * factor).toFixed(0)));
   };
@@ -125,7 +123,8 @@ Layout Pattern: ${results.specName}
 
 Parking Stall Schedule:
 - Total Parking Spots Required: ${results.totalSpaces} Spaces
-- Accessible (ADA) Bays: ${results.accessibleSpots} Spaces
+- Parking Ratio Used: 1 space per ${results.ratioSqm} sq m (indicative — verify with local DCR)
+- Accessible Bays (ADA 2010 Table 208.2): ${results.accessibleSpots} Spaces (of which ${results.vanAccessibleSpots} van-accessible)
 - Estimated Lot Footprint: ${results.totalAreaNeeded} ${areaUnit}
 
 Stall Design Specifications:
@@ -154,7 +153,7 @@ Stall Design Specifications:
               </label>
               <select
                 value={bldgType}
-                onChange={(e) => setBldgType(e.target.value as BldgType)}
+                onChange={(e) => { setBldgType(e.target.value as BldgType); setCustomRatioSqm(null); }}
                 className="saas-input font-bold"
               >
                 {Object.entries(BLDG_PRESETS).map(([k, preset]) => (
@@ -206,6 +205,22 @@ Stall Design Specifications:
           <p className="text-[11px] text-zinc-400 leading-relaxed italic">
             {BLDG_PRESETS[bldgType].desc}
           </p>
+
+          <div>
+            <label className="block text-xs font-semibold text-zinc-455 dark:text-zinc-500 mb-1.5">
+              Parking ratio — 1 space per X sq m (assumption; enter your local DCR value)
+            </label>
+            <input
+              type="number"
+              min={1}
+              value={customRatioSqm ?? BLDG_PRESETS[bldgType].ratioSqm}
+              onChange={(e) => {
+                const v = parseFloat(e.target.value);
+                setCustomRatioSqm(Number.isFinite(v) && v > 0 ? v : null);
+              }}
+              className="saas-input font-bold"
+            />
+          </div>
 
           <div className="border-t pt-4">
             <label className="block text-xs font-semibold text-zinc-455 dark:text-zinc-500 mb-1.5">
@@ -319,7 +334,7 @@ Stall Design Specifications:
                 <div className="flex flex-col gap-2 mt-3">
                   <div className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded border border-indigo-500/30 text-indigo-500 bg-indigo-500/10 self-start">
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>ADA Accessible Stalls: {results.accessibleSpots} Bays</span>
+                    <span>Accessible Stalls (ADA 2010 §208.2): {results.accessibleSpots} Bays, incl. {results.vanAccessibleSpots} van-accessible</span>
                   </div>
                 </div>
               </div>
@@ -351,7 +366,7 @@ Stall Design Specifications:
                 <div className="flex justify-between">
                   <span className="text-zinc-400">Regulatory Target Factor</span>
                   <span className="font-bold font-mono text-zinc-950 dark:text-white">
-                    1 space per {unit === 'sqm' ? BLDG_PRESETS[bldgType].ratioSqm : BLDG_PRESETS[bldgType].ratioSqft} {unit === 'sqm' ? 'sq m' : 'sq ft'}
+                    1 space per {results.ratioSqm} sq m ({(results.ratioSqm * SQFT_PER_SQM).toFixed(0)} sq ft)
                   </span>
                 </div>
               </div>
@@ -359,7 +374,7 @@ Stall Design Specifications:
               <div className="border-t border-zinc-100 dark:border-zinc-800 pt-4 text-[11px] text-zinc-400 leading-relaxed flex gap-2">
                 <Info className="w-5 h-5 text-indigo-500 shrink-0" />
                 <p>
-                  Zoning requirements balance floor area and accessibility needs. Perpendicular layouts maximize overall spot counts, whereas angled layouts require less driveway aisle clearance and support smoother flow.
+                  Parking ratios are indicative; the applicable city DCR / building bye-laws govern. Accessible-space counts follow the US ADA 2010 table (Indian guidance may differ). Zoning requirements balance floor area and accessibility needs. Perpendicular layouts maximize overall spot counts, whereas angled layouts require less driveway aisle clearance and support smoother flow.
                 </p>
               </div>
             </div>

@@ -1,31 +1,25 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { 
   Wallet, Info, Printer, Download, Sparkles
 } from 'lucide-react';
 import { downloadPdfReport } from '../utils/pdf';
 import { CopyButton, ShareWhatsApp } from '../components/common';
+import { escapeHtml } from '../utils/escapeHtml';
+import {
+  computeIncomeTax,
+  getStandardDeduction,
+  FINANCIAL_YEARS,
+  DEFAULT_FY,
+  TAX_CONFIGS,
+  type FinancialYear,
+} from '../utils/tax/incomeTax';
+import { annualProfessionalTax, monthlyEpf, PT_STATES, PT_CUSTOM, PT_ANNUAL_CAP, EPF_WAGE_CEILING } from '../utils/tax/professionalTax';
 
 // --- Interfaces & Types ---
 type UnitType = 'monthly' | 'annual';
 type SalaryMode = 'ctc_to_inhand' | 'gross_to_inhand' | 'reverse_takehome';
 type TaxRegime = 'new' | 'old';
 type SalaryPreset = 'basic_employee' | 'high_basic' | 'low_basic' | 'custom';
-
-interface TaxSlab {
-  limit: number;
-  rate: number;
-}
-
-interface TaxRegimeConfig {
-  standardDeduction: number;
-  rebateLimit: number;
-  slabs: TaxSlab[];
-}
-
-interface FYTaxConfig {
-  newRegime: TaxRegimeConfig;
-  oldRegime: TaxRegimeConfig;
-}
 
 interface OfferScenario {
   id: string;
@@ -37,126 +31,25 @@ interface OfferScenario {
   gratuity: number;
 }
 
-// --- Centralized Indian Tax Rules Config ---
-const IndianTaxRules: Record<string, FYTaxConfig> = {
-  'FY 2025-26': {
-    newRegime: {
-      standardDeduction: 75000,
-      rebateLimit: 700000,
-      slabs: [
-        { limit: 300000, rate: 0.0 },
-        { limit: 700000, rate: 0.05 },
-        { limit: 1000000, rate: 0.10 },
-        { limit: 1200000, rate: 0.15 },
-        { limit: 1500000, rate: 0.20 },
-        { limit: Infinity, rate: 0.30 }
-      ]
-    },
-    oldRegime: {
-      standardDeduction: 50000,
-      rebateLimit: 500000,
-      slabs: [
-        { limit: 250000, rate: 0.0 },
-        { limit: 500000, rate: 0.05 },
-        { limit: 1000000, rate: 0.20 },
-        { limit: Infinity, rate: 0.30 }
-      ]
-    }
-  },
-  'FY 2026-27': {
-    newRegime: {
-      standardDeduction: 75000,
-      rebateLimit: 700000,
-      slabs: [
-        { limit: 300000, rate: 0.0 },
-        { limit: 700000, rate: 0.05 },
-        { limit: 1000000, rate: 0.10 },
-        { limit: 1200000, rate: 0.15 },
-        { limit: 1500000, rate: 0.20 },
-        { limit: Infinity, rate: 0.30 }
-      ]
-    },
-    oldRegime: {
-      standardDeduction: 50000,
-      rebateLimit: 500000,
-      slabs: [
-        { limit: 250000, rate: 0.0 },
-        { limit: 500000, rate: 0.05 },
-        { limit: 1000000, rate: 0.20 },
-        { limit: Infinity, rate: 0.30 }
-      ]
-    }
-  },
-  'FY 2027-28': {
-    newRegime: {
-      standardDeduction: 75000,
-      rebateLimit: 700000,
-      slabs: [
-        { limit: 300000, rate: 0.0 },
-        { limit: 700000, rate: 0.05 },
-        { limit: 1000000, rate: 0.10 },
-        { limit: 1200000, rate: 0.15 },
-        { limit: 1500000, rate: 0.20 },
-        { limit: Infinity, rate: 0.30 }
-      ]
-    },
-    oldRegime: {
-      standardDeduction: 50000,
-      rebateLimit: 500000,
-      slabs: [
-        { limit: 250000, rate: 0.0 },
-        { limit: 500000, rate: 0.05 },
-        { limit: 1000000, rate: 0.20 },
-        { limit: Infinity, rate: 0.30 }
-      ]
-    }
-  }
+// --- Tax helpers (shared engine in utils/tax) ---
+const FY_PREFIX = 'FY ';
+const toFy = (label: string): FinancialYear => {
+  const key = label.replace(FY_PREFIX, '') as FinancialYear;
+  return FINANCIAL_YEARS.includes(key) ? key : DEFAULT_FY;
 };
 
-// --- State-Wise Professional Tax Calculations ---
-const PTaxRules: Record<string, { name: string; calc: (grossMonthly: number) => number }> = {
-  maharashtra: {
-    name: 'Maharashtra (₹200/mo)',
-    calc: (gross) => (gross > 10000 ? 200 : gross > 7500 ? 175 : 0)
-  },
-  karnataka: {
-    name: 'Karnataka (₹200/mo)',
-    calc: (gross) => (gross > 25000 ? 200 : 0)
-  },
-  tamilnadu: {
-    name: 'Tamil Nadu (₹200/mo)',
-    calc: (gross) => (gross > 15000 ? 200 : 0)
-  },
-  west_bengal: {
-    name: 'West Bengal (₹200/mo)',
-    calc: (gross) => (gross > 40000 ? 200 : gross > 25000 ? 150 : gross > 15000 ? 130 : 0)
-  },
-  delhi: {
-    name: 'Delhi (₹0/mo)',
-    calc: () => 0
-  }
-};
+/** Total annual income tax (incl. rebate, surcharge, cess) for a taxable income. */
+function calculateTax(taxableIncome: number, fyLabel: string, regime: TaxRegime): number {
+  return computeIncomeTax({ fy: toFy(fyLabel), regime, taxableIncome }).totalTax;
+}
 
-// Helper: Progressive Tax Calculator
-function calculateTax(taxableIncome: number, config: TaxRegimeConfig) {
-  if (taxableIncome <= 0) return 0;
-  
-  if (taxableIncome <= config.rebateLimit) {
-    return 0; // Section 87A rebate
-  }
+function standardDeductionFor(fyLabel: string, regime: TaxRegime): number {
+  return getStandardDeduction(toFy(fyLabel), regime);
+}
 
-  let tax = 0;
-  let prevLimit = 0;
-  for (const slab of config.slabs) {
-    if (taxableIncome > slab.limit) {
-      tax += (slab.limit - prevLimit) * slab.rate;
-      prevLimit = slab.limit;
-    } else {
-      tax += (taxableIncome - prevLimit) * slab.rate;
-      break;
-    }
-  }
-  return tax * 1.04; // Add 4% Health & Education Cess
+/** Employer NPS deduction u/s 80CCD(2): up to 14% of basic (+DA) in the new regime, 10% in the old (private sector). */
+function employerNpsDeduction(employerNps: number, basicAnnual: number, regime: TaxRegime): number {
+  return Math.min(Math.max(0, employerNps), basicAnnual * (regime === 'new' ? 0.14 : 0.1));
 }
 
 export default function InHandSalaryCalculator() {
@@ -164,7 +57,8 @@ export default function InHandSalaryCalculator() {
   const [mode, setMode] = useState<SalaryMode>('ctc_to_inhand');
   const [freq, setFreq] = useState<UnitType>('monthly');
   const [taxRegime, setTaxRegime] = useState<TaxRegime>('new');
-  const [fy, setFy] = useState<string>('FY 2026-27');
+  const [fy, setFy] = useState<string>(`${FY_PREFIX}${DEFAULT_FY}`);
+  const [customPtAnnual, setCustomPtAnnual] = useState<number>(PT_ANNUAL_CAP);
   const [stateCode, setStateCode] = useState<string>('maharashtra');
   const [preset, setPreset] = useState<SalaryPreset>('basic_employee');
   const [showAssumptions, setShowAssumptions] = useState<boolean>(false);
@@ -177,7 +71,7 @@ export default function InHandSalaryCalculator() {
   // 3. Salary Breakup earnings (Custom mode edits)
   const [basicPct, setBasicPct] = useState<number>(50); // % of CTC/Gross
   const [hraPct, setHraPct] = useState<number>(20);
-  const [specialAllowance, setSpecialAllowance] = useState<number>(150000);
+  const [specialAllowance, setSpecialAllowance] = useState<number>(180000);
   const [bonusVar, setBonusVar] = useState<number>(100000);
   const [isBonusInCTC, setIsBonusInCTC] = useState<boolean>(true);
 
@@ -211,8 +105,9 @@ export default function InHandSalaryCalculator() {
   const [projectionYears, setProjectionYears] = useState<number>(5);
 
   // --- Preset Manager ---
-  useEffect(() => {
-    if (preset === 'basic_employee') {
+  const applyPreset = (next: SalaryPreset) => {
+    setPreset(next);
+    if (next === 'basic_employee') {
       setBasicPct(50);
       setHraPct(20);
       setSpecialAllowance(180000);
@@ -225,7 +120,7 @@ export default function InHandSalaryCalculator() {
       setHraPct(15);
       setSpecialAllowance(280000);
     }
-  }, [preset]);
+  };
 
   // --- Dynamic Core Calculations ---
   const calculations = useMemo(() => {
@@ -233,17 +128,12 @@ export default function InHandSalaryCalculator() {
     let activeGross = grossInput;
     let employerContributions = 0;
 
-    const taxConfig = IndianTaxRules[fy] || IndianTaxRules['FY 2026-27'];
-
     // If Mode 1: CTC to Gross conversion
     if (mode === 'ctc_to_inhand') {
       const basic = annualCTC * (basicPct / 100);
       
       // Calculate Employer PF
-      let empPf = 0;
-      if (pfApplicable) {
-        empPf = pfType === 'standard' ? Math.min(1800 * 12, basic * 0.12) : basic * 0.12;
-      }
+      const empPf = pfApplicable ? monthlyEpf(basic / 12, pfType === 'standard') * 12 : 0;
 
       // Calculate Gratuity (4.81% of basic)
       const gratuityAccrued = isGratuityInCTC ? basic * 0.0481 : 0;
@@ -265,18 +155,15 @@ export default function InHandSalaryCalculator() {
     const basicMonthly = basicAnnual / 12;
 
     // 2. PF Deductions (Employee side)
-    let pfMonthly = 0;
-    if (pfApplicable) {
-      pfMonthly = pfType === 'standard' ? Math.min(1800, basicMonthly * 0.12) : basicMonthly * 0.12;
-    }
+    // Employee EPF: 12% of basic (+DA); 'standard' caps wages at the ₹15,000 EPF wage ceiling.
+    const pfMonthly = pfApplicable ? monthlyEpf(basicMonthly, pfType === 'standard') : 0;
     const voluntaryPfMonthly = voluntaryPf;
     const totalPfMonthly = pfMonthly + voluntaryPfMonthly;
     const totalPfAnnual = totalPfMonthly * 12;
 
     // 3. Professional Tax (PT)
-    const ptFunc = PTaxRules[stateCode]?.calc || PTaxRules.default.calc;
-    const ptMonthly = ptFunc(monthlyGross);
-    const ptAnnual = ptMonthly * 12;
+    const ptAnnual = annualProfessionalTax(stateCode, monthlyGross, customPtAnnual);
+    const ptMonthly = ptAnnual / 12;
 
     // 4. Tax deductions & HRA exemptions (Old Regime)
     let hraExemption = 0;
@@ -291,18 +178,18 @@ export default function InHandSalaryCalculator() {
     }
 
     // Determine taxable income
-    const standardDed = taxRegime === 'new' ? taxConfig.newRegime.standardDeduction : taxConfig.oldRegime.standardDeduction;
-    let netTaxableIncome = activeGross - standardDed;
+    const standardDed = standardDeductionFor(fy, taxRegime);
+    let netTaxableIncome = activeGross - standardDed - (mode === 'ctc_to_inhand' ? employerNpsDeduction(employerNps, basicAnnual, taxRegime) : 0);
 
     if (taxRegime === 'old') {
       const total80c = Math.min(150000, deduction80c + totalPfAnnual);
-      netTaxableIncome = netTaxableIncome - hraExemption - total80c - deduction80d - deductionNps;
+      netTaxableIncome = netTaxableIncome - hraExemption - total80c - deduction80d - Math.min(50000, deductionNps);
     }
 
     netTaxableIncome = Math.max(0, netTaxableIncome);
 
     // Compute Income Tax
-    const annualTax = calculateTax(netTaxableIncome, taxRegime === 'new' ? taxConfig.newRegime : taxConfig.oldRegime);
+    const annualTax = calculateTax(netTaxableIncome, fy, taxRegime);
     const monthlyTDS = annualTax / 12;
 
     // Final Net take-home
@@ -338,10 +225,9 @@ export default function InHandSalaryCalculator() {
     grossInput,
     fy,
     stateCode,
-    preset,
+    customPtAnnual,
     basicPct,
     hraPct,
-    specialAllowance,
     bonusVar,
     isBonusInCTC,
     isEmployerPfInCTC,
@@ -363,8 +249,6 @@ export default function InHandSalaryCalculator() {
   const reverseSolverResults = useMemo(() => {
     if (mode !== 'reverse_takehome') return null;
     const targetAnnual = desiredTakeHome * 12;
-    const taxConfig = IndianTaxRules[fy] || IndianTaxRules['FY 2026-27'];
-
     // Binary search for Gross Salary
     let low = targetAnnual;
     let high = targetAnnual * 3.0;
@@ -375,27 +259,22 @@ export default function InHandSalaryCalculator() {
       const basic = mid * (basicPct / 100);
 
       // EPF deduction
-      let midPf = 0;
-      if (pfApplicable) {
-        const basicMonthly = (basic / 12);
-        midPf = pfType === 'standard' ? Math.min(1800, basicMonthly * 0.12) : basicMonthly * 0.12;
-      }
+      const midPf = pfApplicable ? monthlyEpf(basic / 12, pfType === 'standard') : 0;
       const midPfAnnual = (midPf + voluntaryPf) * 12;
 
       // PT
-      const ptFunc = PTaxRules[stateCode]?.calc || PTaxRules.default.calc;
-      const midPtAnnual = ptFunc(mid / 12) * 12;
+      const midPtAnnual = annualProfessionalTax(stateCode, mid / 12, customPtAnnual);
 
       // Tax
-      const standardDed = taxRegime === 'new' ? taxConfig.newRegime.standardDeduction : taxConfig.oldRegime.standardDeduction;
+      const standardDed = standardDeductionFor(fy, taxRegime);
       let midTaxable = mid - standardDed;
       if (taxRegime === 'old') {
         const total80c = Math.min(150000, deduction80c + midPfAnnual);
-        midTaxable = midTaxable - total80c - deduction80d - deductionNps;
+        midTaxable = midTaxable - total80c - deduction80d - Math.min(50000, deductionNps);
       }
       midTaxable = Math.max(0, midTaxable);
 
-      const midTax = calculateTax(midTaxable, taxRegime === 'new' ? taxConfig.newRegime : taxConfig.oldRegime);
+      const midTax = calculateTax(midTaxable, fy, taxRegime);
       const constMidTakeHome = mid - midPfAnnual - midPtAnnual - midTax;
 
       if (constMidTakeHome < targetAnnual) {
@@ -408,20 +287,13 @@ export default function InHandSalaryCalculator() {
 
     // Estimate CTC from solved Gross
     const basicSolved = solvedGross * (basicPct / 100);
-    let employerPfSolved = 0;
-    if (pfApplicable) {
-      employerPfSolved = pfType === 'standard' ? Math.min(1800 * 12, basicSolved * 0.12) : basicSolved * 0.12;
-    }
+    const employerPfSolved = pfApplicable ? monthlyEpf(basicSolved / 12, pfType === 'standard') * 12 : 0;
     const gratuitySolved = isGratuityInCTC ? basicSolved * 0.0481 : 0;
     const solvedCTC = solvedGross + employerPfSolved + gratuitySolved + employerNps + otherBenefits + (isBonusInCTC ? bonusVar : 0);
 
-    let pfSolved = 0;
-    if (pfApplicable) {
-      pfSolved = pfType === 'standard' ? Math.min(1800, (basicSolved / 12) * 0.12) : (basicSolved / 12) * 0.12;
-    }
+    const pfSolved = pfApplicable ? monthlyEpf(basicSolved / 12, pfType === 'standard') : 0;
     const pfAnnualSolved = (pfSolved + voluntaryPf) * 12;
-    const ptFunc = PTaxRules[stateCode]?.calc || PTaxRules.default.calc;
-    const ptAnnualSolved = ptFunc(solvedGross / 12) * 12;
+    const ptAnnualSolved = annualProfessionalTax(stateCode, solvedGross / 12, customPtAnnual);
 
     return {
       grossAnnual: solvedGross,
@@ -433,6 +305,7 @@ export default function InHandSalaryCalculator() {
     mode,
     fy,
     stateCode,
+    customPtAnnual,
     basicPct,
     pfApplicable,
     pfType,
@@ -461,22 +334,17 @@ export default function InHandSalaryCalculator() {
 
   // --- Job Offers Comparer Results ---
   const offerComparisonTable = useMemo(() => {
-    const taxConfig = IndianTaxRules[fy] || IndianTaxRules['FY 2026-27'];
-    
     return offers.map((off) => {
       // Basic is 50% of fixed
       const basic = off.fixed * 0.50;
-      let pfVal = 0;
-      if (pfApplicable) {
-        pfVal = pfType === 'standard' ? Math.min(1800 * 12, basic * 0.12) : basic * 0.12;
-      }
-      
-      const ptVal = 2400; // standard Pune/Mumbai PT
-      const standardDed = taxRegime === 'new' ? taxConfig.newRegime.standardDeduction : taxConfig.oldRegime.standardDeduction;
+      const pfVal = pfApplicable ? monthlyEpf(basic / 12, pfType === 'standard') * 12 : 0;
+
+      const ptVal = annualProfessionalTax(stateCode, off.fixed / 12, customPtAnnual);
+      const standardDed = standardDeductionFor(fy, taxRegime);
       
       let taxable = off.fixed - standardDed;
       taxable = Math.max(0, taxable);
-      const tax = calculateTax(taxable, taxRegime === 'new' ? taxConfig.newRegime : taxConfig.oldRegime);
+      const tax = calculateTax(taxable, fy, taxRegime);
       
       const monthlyTakehome = (off.fixed - pfVal - ptVal - tax) / 12;
 
@@ -486,7 +354,7 @@ export default function InHandSalaryCalculator() {
         annualInHand: monthlyTakehome * 12
       };
     });
-  }, [offers, fy, taxRegime, pfApplicable, pfType]);
+  }, [offers, fy, taxRegime, pfApplicable, pfType, stateCode, customPtAnnual]);
 
   // --- Growth forecast projection ---
   const growthProjection = useMemo(() => {
@@ -536,10 +404,11 @@ ESTIMATED IN-HAND    : ₹${Math.round(calculations.netMonthly).toLocaleString('
         </head>
         <body>
           <h2>SALARY BREAKUP REPORT</h2>
-          <div class="row"><span>Gross annual Salary</span><span>₹${calculations.grossAnnual.toLocaleString('en-IN')}</span></div>
-          <div class="row"><span>Employee PF (Annual)</span><span>₹${calculations.pfAnnual.toLocaleString('en-IN')}</span></div>
-          <div class="row"><span>Professional Tax</span><span>₹${calculations.ptAnnual.toLocaleString('en-IN')}</span></div>
-          <div class="row"><span>Income Tax TDS</span><span>₹${calculations.annualTax.toLocaleString('en-IN')}</span></div>
+          <p>${escapeHtml(fy)} · ${escapeHtml(taxRegime.toUpperCase())} regime · Estimate only</p>
+          <div class="row"><span>Gross annual Salary</span><span>₹${escapeHtml(Math.round(calculations.grossAnnual).toLocaleString('en-IN'))}</span></div>
+          <div class="row"><span>Employee PF (Annual)</span><span>₹${escapeHtml(Math.round(calculations.pfAnnual).toLocaleString('en-IN'))}</span></div>
+          <div class="row"><span>Professional Tax</span><span>₹${escapeHtml(Math.round(calculations.ptAnnual).toLocaleString('en-IN'))}</span></div>
+          <div class="row"><span>Income Tax TDS</span><span>₹${escapeHtml(Math.round(calculations.annualTax).toLocaleString('en-IN'))}</span></div>
           <div class="row total"><span>Monthly Take-Home</span><span>₹${Math.round(calculations.netMonthly).toLocaleString('en-IN')}/mo</span></div>
           <script>window.print(); window.close();</script>
         </body>
@@ -600,7 +469,8 @@ ESTIMATED IN-HAND    : ₹${Math.round(calculations.netMonthly).toLocaleString('
       disclaimers: [
         'Salary structure and PF deduction limits depend on company policy and EPFO statutory guidelines.',
         'Income tax calculations include standard deductions and 4% Health & Education Cess under Section 115BAC / old regime.',
-        'Professional tax rates reflect the state jurisdiction selected.',
+        'Professional tax uses indicative state slabs (max ₹2,500/yr) — verify with your state or payslip.',
+        `Tax rules: ${TAX_CONFIGS[toFy(fy)].label} — ${TAX_CONFIGS[toFy(fy)].note}`,
       ],
       fileName: `Salary_Breakup_Report_${Date.now()}.pdf`,
     });
@@ -618,7 +488,7 @@ ESTIMATED IN-HAND    : ₹${Math.round(calculations.netMonthly).toLocaleString('
 
   const handleLpaPreset = (lpaVal: number) => {
     setAnnualCTC(lpaVal * 100000);
-    setPreset('basic_employee');
+    applyPreset('basic_employee');
   };
 
   return (
@@ -703,9 +573,9 @@ ESTIMATED IN-HAND    : ₹${Math.round(calculations.netMonthly).toLocaleString('
                   onChange={(e) => setFy(e.target.value)}
                   className="w-full p-2 border border-zinc-200 dark:border-zinc-800 rounded bg-transparent text-xs font-bold focus:outline-none"
                 >
-                  <option value="FY 2025-26">FY 2025-26</option>
-                  <option value="FY 2026-27">FY 2026-27</option>
-                  <option value="FY 2027-28">FY 2027-28</option>
+                  {FINANCIAL_YEARS.map((y) => (
+                    <option key={y} value={`${FY_PREFIX}${y}`}>{TAX_CONFIGS[y].label}</option>
+                  ))}
                 </select>
               </div>
 
@@ -716,14 +586,31 @@ ESTIMATED IN-HAND    : ₹${Math.round(calculations.netMonthly).toLocaleString('
                   onChange={(e) => setStateCode(e.target.value)}
                   className="w-full p-2 border border-zinc-200 dark:border-zinc-800 rounded bg-transparent text-xs font-bold focus:outline-none"
                 >
-                  <option value="maharashtra">Maharashtra</option>
-                  <option value="karnataka">Karnataka</option>
-                  <option value="tamilnadu">Tamil Nadu</option>
-                  <option value="west_bengal">West Bengal</option>
-                  <option value="delhi">Delhi (No PT)</option>
+                  {Object.entries(PT_STATES).map(([code, st]) => (
+                    <option key={code} value={code}>{st.name}</option>
+                  ))}
+                  <option value={PT_CUSTOM}>Other state – enter amount</option>
                 </select>
               </div>
             </div>
+            {stateCode === PT_CUSTOM ? (
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold text-zinc-400 uppercase">Professional Tax per Year (₹, max {PT_ANNUAL_CAP.toLocaleString('en-IN')})</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={PT_ANNUAL_CAP}
+                  value={customPtAnnual}
+                  onChange={(e) => setCustomPtAnnual(Math.min(PT_ANNUAL_CAP, Math.max(0, parseInt(e.target.value) || 0)))}
+                  className="w-full p-2 border border-zinc-200 dark:border-zinc-800 rounded bg-transparent text-xs font-bold focus:outline-none"
+                />
+              </div>
+            ) : (
+              <p className="text-[9px] text-zinc-400 leading-snug">
+                {PT_STATES[stateCode]?.note ?? 'Professional tax is state-specific (max ₹2,500/yr).'} Indicative slabs — verify with your state or payslip.
+              </p>
+            )}
+            <p className="text-[9px] text-zinc-400 leading-snug">{TAX_CONFIGS[toFy(fy)].note}</p>
 
             {/* Mode Specific Inputs */}
             {mode === 'ctc_to_inhand' && (
@@ -796,7 +683,7 @@ ESTIMATED IN-HAND    : ₹${Math.round(calculations.netMonthly).toLocaleString('
                 <label className="text-[10px] font-bold text-zinc-400 uppercase">Salary Structure Preset</label>
                 <select
                   value={preset}
-                  onChange={(e) => setPreset(e.target.value as SalaryPreset)}
+                  onChange={(e) => applyPreset(e.target.value as SalaryPreset)}
                   className="p-1 rounded border border-zinc-200 text-[9px] font-bold text-zinc-550 bg-transparent"
                 >
                   <option value="basic_employee">Standard (50% Basic)</option>
@@ -824,11 +711,11 @@ ESTIMATED IN-HAND    : ₹${Math.round(calculations.netMonthly).toLocaleString('
                     <label className="text-[9px] font-bold text-zinc-400 uppercase">PF Calculation</label>
                     <select
                       value={pfType}
-                      onChange={(e) => setPfType(e.target.value as any)}
+                      onChange={(e) => setPfType(e.target.value as 'standard' | 'actual')}
                       className="w-full p-1.5 border rounded text-[10px] font-bold bg-transparent text-zinc-550"
                     >
-                      <option value="standard">Capped (₹1,800/mo)</option>
-                      <option value="actual">Actual (12% of basic)</option>
+                      <option value="standard">12% of basic, wage ceiling ₹{EPF_WAGE_CEILING.toLocaleString('en-IN')} (max ₹1,800/mo)</option>
+                      <option value="actual">12% of full basic (+DA)</option>
                     </select>
                   </div>
                   <div className="space-y-1">
@@ -1197,13 +1084,13 @@ ESTIMATED IN-HAND    : ₹${Math.round(calculations.netMonthly).toLocaleString('
                 </tr>
                 <tr className="py-2">
                   <td className="py-2 pl-2">Standard Deduction</td>
-                  <td className="py-2 text-right">₹50,000</td>
-                  <td className="py-2 text-right pr-2">₹75,000</td>
+                  <td className="py-2 text-right">₹{standardDeductionFor(fy, 'old').toLocaleString('en-IN')}</td>
+                  <td className="py-2 text-right pr-2">₹{standardDeductionFor(fy, 'new').toLocaleString('en-IN')}</td>
                 </tr>
                 <tr className="py-2">
                   <td className="py-2 pl-2">Total Tax Slab TDS</td>
-                  <td className="py-2 text-right">₹{Math.round(calculateTax(calculations.grossAnnual - 50000 - calculations.hraExemption - deduction80c, IndianTaxRules[fy]?.oldRegime || IndianTaxRules['FY 2026-27'].oldRegime)).toLocaleString('en-IN')}</td>
-                  <td className="py-2 text-right pr-2">₹{Math.round(calculateTax(calculations.grossAnnual - 75000, IndianTaxRules[fy]?.newRegime || IndianTaxRules['FY 2026-27'].newRegime)).toLocaleString('en-IN')}</td>
+                  <td className="py-2 text-right">₹{Math.round(calculateTax(calculations.grossAnnual - standardDeductionFor(fy, 'old') - calculations.hraExemption - Math.min(150000, deduction80c), fy, 'old')).toLocaleString('en-IN')}</td>
+                  <td className="py-2 text-right pr-2">₹{Math.round(calculateTax(calculations.grossAnnual - standardDeductionFor(fy, 'new'), fy, 'new')).toLocaleString('en-IN')}</td>
                 </tr>
               </tbody>
             </table>

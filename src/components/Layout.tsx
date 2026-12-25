@@ -6,6 +6,7 @@ import FloatingActionMenu from './floating/FloatingActionMenu';
 import ChristmasSnowfall from './christmas/ChristmasSnowfall';
 import ChristmasSantaSleigh from './christmas/ChristmasSantaSleigh';
 import { useChristmasTheme } from '../utils/festiveTheme';
+import ConsentBanner from './ConsentBanner';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -73,6 +74,9 @@ export default function Layout({ children }: LayoutProps) {
 
       {/* Global Speed Dial Floating Action Menu */}
       <FloatingActionMenu />
+
+      {/* Analytics consent (Google Analytics loads only after acceptance) */}
+      <ConsentBanner />
     </div>
   );
 }
